@@ -77,7 +77,7 @@ async function scan(context = window.document.body) {
 }
 
 test('every core route has zero axe violations', async () => {
-  for (const route of ['home', 'map', 'grow', 'labs', 'parent', 'wellbeing', 'quests', 'stories', 'encyclopedia']) {
+  for (const route of ['home', 'map', 'grow', 'labs', 'parent', 'wellbeing', 'quests', 'stories', 'encyclopedia', 'english']) {
     await go(route);
     assert.ok(window.document.querySelector('#app').children.length > 0, `${route} rendered`);
     const found = await scan();
@@ -155,4 +155,12 @@ test('the encyclopedia filters by search and category and opens a card', async (
   [...doc.querySelectorAll('.chips .chip')].find(b => b.textContent.includes('Space')).click();
   assert.ok(doc.querySelectorAll('.enc-list .enc-card').length === 8, 'category narrows to 8');
   assert.ok(doc.querySelector('.enc-today .enc-card[open]'), 'fact of the day is open');
+});
+
+test('the English coach lists every topic group, the check and the booster, and Talk Time', async () => {
+  await go('english');
+  const doc = window.document, txt = doc.body.textContent;
+  for (const w of ['Check my English level', 'Start the booster', 'Verbs & tenses', 'Everyday communication', 'Talk Time']) assert.ok(txt.includes(w), w);
+  assert.ok(doc.querySelectorAll('.sk-btn').length >= 25, 'topic buttons');
+  assert.ok(doc.querySelectorAll('details.enc-card').length === 10, 'ten Talk Time prompts');
 });

@@ -8,6 +8,7 @@ import { HINDI_MORE, SCIENCE_MORE, GK_MORE } from './bank-more.js';
 import { SST, INTERACTIVE } from './bank-t.js';
 import { MISC } from './misc.js';
 import { CLASS3 } from './bank-c3.js';
+import { ENGLISH_PLUS } from './bank-eng.js';
 
 export const STRAND_INFO = {
   m: { name: L('Maths', 'गणित'), color: 'm' },
@@ -26,7 +27,7 @@ const EXPLORE = {
   'm.tables': 'arithmetic', 'm.int_add': 'number-line-integers', 'm.eq1': 'equality-explorer', 'm.ratio_div': 'ratio-and-proportion',
   's.matter': 'states-of-matter-basics', 's.space': 'gravity-and-orbits', 's.force': 'forces-and-motion-basics', 's.light': 'bending-light',
 };
-export const SKILLS = [...MATH, ...ENGLISH, ...HINDI, ...HINDI_MORE, ...SCIENCE, ...SCIENCE_MORE, ...LOGIC, ...CODE, ...AI_LIT, ...GK, ...GK_MORE, ...SST, ...INTERACTIVE, ...CLASS3]
+export const SKILLS = [...MATH, ...ENGLISH, ...HINDI, ...HINDI_MORE, ...SCIENCE, ...SCIENCE_MORE, ...LOGIC, ...CODE, ...AI_LIT, ...GK, ...GK_MORE, ...SST, ...INTERACTIVE, ...CLASS3, ...ENGLISH_PLUS]
   .map(s => (EXPLORE[s.id] ? { ...s, explore: PHET + EXPLORE[s.id] } : s));
 export const BY_ID = Object.fromEntries(SKILLS.map(s => [s.id, s]));
 export { MISC };

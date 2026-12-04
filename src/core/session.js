@@ -61,7 +61,7 @@ export function createSession(app, plan, opts = {}) {
       const sk = picked.sk;
       const s = sk && st[sk.id];
       if (!s) { i++; continue; }
-      if (!s.seen && step.kind === 'learn' && !opts.test) {
+      if (!s.seen && (step.kind === 'learn' || step.teach) && !opts.test) {
         s.seen = true;
         const ex = sk.gen(rng(seed += 101));
         return (cur = { type: 'lesson', skill: sk, example: ex, index: i, total: plan.length });

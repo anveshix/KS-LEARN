@@ -25,6 +25,8 @@ import { createConsentFlow } from './consent-ui.js';
 import { createAccountFlow } from './account-ui.js';
 import { createLabsUI } from './labs-ui.js';
 import { createEncyclopediaUI } from './encyclopedia-ui.js';
+import { createEnglishUI } from './english-ui.js';
+import { checkPlan, boosterPlan, applyCheck } from '../core/english.js';
 import { createWellbeingUI } from './wellbeing-ui.js';
 import { createQuestsUI } from './quests-ui.js';
 import { createStoriesUI } from './stories-ui.js';
@@ -101,6 +103,8 @@ const wellbeingUI = createWellbeingUI(uiCtx());
 const questsUI = createQuestsUI(uiCtx());
 const storiesUI = createStoriesUI(uiCtx());
 const encUI = createEncyclopediaUI(uiCtx());
+const engUI = createEnglishUI({ ...uiCtx(), getSkills: () => skills, T, skillStatus, unlocked, startCheck: () => startEnglishCheck(), startBooster: w => startEnglishBooster(w),
+  speak: x => voice.speak(x), canSpeak: () => voice.available() });
 const root = () => document.getElementById('app');
 function mount(...nodes) { const r = root(); r.replaceChildren(...nodes); window.scrollTo(0, 0); }
 function toast(msg, ms = 2600) {
@@ -394,7 +398,7 @@ function viewHome() {
     h('div', { class: 'hello-row' },
       h('h1', { class: 'hello' }, `${u(T.hello)}, ${p.name}`),
       h('span', { class: 'program-chip' }, ui(T.program, 'bi'))),
-    h('div', { class: 'bento' }, mission, levelTile(), tStreak, tStars, td.done ? off : null, gapCard, strands, test, td.done ? null : off, labsTile, encUI.homeTile(), questTile, calmTile, storyTile, badgeShelf())), nav('home'));
+    h('div', { class: 'bento' }, mission, levelTile(), tStreak, tStars, td.done ? off : null, gapCard, strands, test, td.done ? null : off, labsTile, engUI.homeTile(), encUI.homeTile(), questTile, calmTile, storyTile, badgeShelf())), nav('home'));
   if (!isEmpty(pending)) celebrate(pending);
 }
 
@@ -454,6 +458,19 @@ function startTest() {
   for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
   const picks = Array.from({ length: 15 }, (_, i) => order[i % order.length]);
   begin(createSession(app, picks.map(sk => ({ kind: 'skill', skill: sk.id })), { test: true }), 'test');
+}
+function startEnglishCheck() {
+  if (!writable()) return;
+  ensureState(skills, state.skills, state.profile, now());
+  begin(createSession(app, checkPlan(skills), { test: true }), 'test');
+  run.levelCheck = true;
+}
+function startEnglishBooster(weak = []) {
+  if (!writable()) return;
+  ensureState(skills, state.skills, state.profile, now());
+  const plan = boosterPlan(skills, state.skills, weak, 18);
+  if (!plan.length) { toast(u(T.contentGapNote), 5000); return; }
+  begin(createSession(app, plan, {}), 'practice');
 }
 function begin(s, mode) {
   run = { s, mode, results: [] };
@@ -680,6 +697,11 @@ function finish() {
       h('div', {}, h('b', {}, `+${st.stars + (rw ? rw.gold + rw.bonus : 0)}`), h('small', {}, u(T.stars))))];
   if (rw && !isEmpty(rw)) rows.push(h('div', { class: 'rw-box' }, rewardLines(rw)));
   if (st.mastered.length) rows.push(h('h2', {}, u(T.newMastered)), h('ul', {}, [...new Set(st.mastered)].map(id => h('li', {}, t(byId[id].title)))));
+  if (run.levelCheck && run.results.length) {
+    const rep = engUI.levelReport(run.results), reset = applyCheck(state.skills, run.results);
+    if (reset.length) persist();
+    rows.push(engUI.reportCard(rep, reset));
+  }
   if (run.mode === 'test' && run.results.length) {
     rows.push(h('h2', {}, u(T.testReview)), h('ol', { class: 'review-list' }, run.results.map(r => h('li', { class: r.ok ? 'ok' : 'no' },
       h('p', {}, t(r.q.prompt)), !r.ok && h('p', {}, h('b', {}, `${u(T.correctAnswer)}: `), answerText(r.q)), !r.ok && h('p', { class: 'muted' }, t(r.q.explain))))));
@@ -983,6 +1005,7 @@ function render() {
   if (r === 'map') return viewMap();
   if (r === 'labs') return labsUI.viewLabs();
   if (r.startsWith('labs/')) return labsUI.viewLab(r.slice(5));
+  if (r === 'english') return engUI.viewEnglish();
   if (r === 'encyclopedia') return encUI.viewEncyclopedia();
   if (r === 'grow') return viewGrow();
   if (r === 'wellbeing') return wellbeingUI.viewWellbeing();
