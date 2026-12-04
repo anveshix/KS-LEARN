@@ -75,3 +75,12 @@ In priority order for NEP 2020:
    numeric, fraction, ordering and matching.
 
 Until then the honest sentence is: **“Class 3–7, with class 8 in progress.” Class 3 is a thin starter set (10 skills); deepen it next.**
+
+## Class 6 focus: hard class-5 practice
+
+`HARD_FROM = { 6: 5 }` in `src/core/planner.js`. For a class-6 learner about 35% of each mission
+is **hard** practice: class-5 skills (unlocked) plus the learner's own mastered class-6 skills,
+round-robin across every strand, weakest first, rotated by day so different skills appear each
+time. Hardness is chosen at draw time (`src/core/challenge.js`): the generator is sampled
+several times and the most demanding question (bigger numbers, more misconception traps) is
+served. Nothing above class 6 is served, and each such card is labelled "💪 challenge".

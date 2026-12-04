@@ -24,6 +24,7 @@ import { refit } from '../core/bkt.js';
 import { createConsentFlow } from './consent-ui.js';
 import { createAccountFlow } from './account-ui.js';
 import { createLabsUI } from './labs-ui.js';
+import { createEncyclopediaUI } from './encyclopedia-ui.js';
 import { createWellbeingUI } from './wellbeing-ui.js';
 import { createQuestsUI } from './quests-ui.js';
 import { createStoriesUI } from './stories-ui.js';
@@ -99,6 +100,7 @@ const uiCtx = () => ({
 const wellbeingUI = createWellbeingUI(uiCtx());
 const questsUI = createQuestsUI(uiCtx());
 const storiesUI = createStoriesUI(uiCtx());
+const encUI = createEncyclopediaUI(uiCtx());
 const root = () => document.getElementById('app');
 function mount(...nodes) { const r = root(); r.replaceChildren(...nodes); window.scrollTo(0, 0); }
 function toast(msg, ms = 2600) {
@@ -392,7 +394,7 @@ function viewHome() {
     h('div', { class: 'hello-row' },
       h('h1', { class: 'hello' }, `${u(T.hello)}, ${p.name}`),
       h('span', { class: 'program-chip' }, ui(T.program, 'bi'))),
-    h('div', { class: 'bento' }, mission, levelTile(), tStreak, tStars, td.done ? off : null, gapCard, strands, test, td.done ? null : off, labsTile, questTile, calmTile, storyTile, badgeShelf())), nav('home'));
+    h('div', { class: 'bento' }, mission, levelTile(), tStreak, tStars, td.done ? off : null, gapCard, strands, test, td.done ? null : off, labsTile, encUI.homeTile(), questTile, calmTile, storyTile, badgeShelf())), nav('home'));
   if (!isEmpty(pending)) celebrate(pending);
 }
 
@@ -582,7 +584,7 @@ function question(cur) {
   const helpBtn = h('button', { class: 'btn ghost small', onclick: e => { if (run.s.askParent()) { persist(); e.currentTarget.disabled = true; toast(u(T.helpSent)); } } }, u(T.help));
   actions.append(voice.available() && h('button', { class: 'btn ghost small', onclick: () => voice.speak(q.say ? q.say : `${prompt} ${q.kind === 'mcq' ? q.options.map((o, i) => `${'ABCDE'[i]}. ${t(o.t)}.`).join(' ') : ''}`) }, u(T.listen)), run.mode !== 'test' && helpBtn, nextBtn);
   const card = h('section', { class: `card q s-${sk.strand}` },
-    h('div', { class: 'eyebrow' }, `${strandName(sk.strand)} · ${t(sk.title)}${cur.review ? ` · ${u(T.review)}` : ''}${cur.ahead ? ` · ${u(T.aheadWork)}` : ''}`),
+    h('div', { class: 'eyebrow' }, `${strandName(sk.strand)} · ${t(sk.title)}${cur.review ? ` · ${u(T.review)}` : ''}${cur.ahead ? ` · ${u(T.aheadWork)}` : ''}${cur.hard ? ` · ${u(T.challenge)}` : ''}`),
     askBlock(q, m, seen), ctl.opts, ctl.row, fb, actions);
   mount(h('main', { class: 'wrap narrow' }, progressHead(cur), card));
   if (q.say && voice.available()) voice.speak(q.say);
@@ -981,6 +983,7 @@ function render() {
   if (r === 'map') return viewMap();
   if (r === 'labs') return labsUI.viewLabs();
   if (r.startsWith('labs/')) return labsUI.viewLab(r.slice(5));
+  if (r === 'encyclopedia') return encUI.viewEncyclopedia();
   if (r === 'grow') return viewGrow();
   if (r === 'wellbeing') return wellbeingUI.viewWellbeing();
   if (r === 'quests') return questsUI.viewQuests();

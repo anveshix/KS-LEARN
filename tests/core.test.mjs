@@ -184,3 +184,31 @@ test('content packs extend the graph only when every item passes', () => {
   assert.ok(validatePack(dup, SKILLS, MISC).some(e => /already exists/.test(e)));
   assert.deepEqual(validatePack({ nope: 1 }, SKILLS), ['Not a KS-LEARN content pack.']);
 });
+
+// ---------- class 6 focus: class-5 hard practice, every strand, fresh each day ----------
+import { HARD_FROM } from '../src/core/planner.js';
+import { hardest, difficulty } from '../src/core/challenge.js';
+import { makeQuestion } from '../src/core/session.js';
+import { rng as _rng } from '../src/core/rng.js';
+
+test('class 6 missions carry hard class-5 practice across several strands and rotate by day', () => {
+  const p = { name: 'T', cls: 6, ay0: 2026, lang: 'bi', dailyQ: 18, off: [], created: null };
+  const date = new Date('2026-11-16T10:00:00'), st = ensureState(SKILLS, {}, p, date);
+  const by = Object.fromEntries(SKILLS.map(s => [s.id, s]));
+  const m1 = buildMission(SKILLS, st, p, date, '2026-11-16'), m2 = buildMission(SKILLS, st, p, date, '2026-11-17');
+  const hard = m => m.filter(x => x.hard);
+  assert.ok(hard(m1).length >= 4, 'hard steps present');
+  assert.ok(new Set(hard(m1).map(x => by[x.skill].strand)).size >= 3, 'several domains');
+  assert.ok(hard(m1).every(x => by[x.skill].grade <= 6 && by[x.skill].grade >= HARD_FROM[6]), 'only class 5 and 6');
+  assert.notDeepEqual(hard(m1).map(x => x.skill), hard(m2).map(x => x.skill), 'different skills next day');
+  assert.equal(m1.length, 18);
+  assert.ok(m1.every(x => !x.skill || by[x.skill].grade <= 6), 'nothing above class 6');
+});
+
+test('hard draws are never easier than a plain draw and stay deterministic', () => {
+  const sk = SKILLS.find(s => s.id === 'm.addsub5'), st = ensureState(SKILLS, {}, { cls: 6, ay0: 2026 }, new Date('2026-11-16'));
+  const a = hardest(sk.gen, 777), b = hardest(sk.gen, 777);
+  assert.deepEqual(a, b);
+  assert.ok(difficulty(a) >= difficulty(sk.gen(_rng(777))));
+  assert.equal(makeQuestion(sk, st, 5, false, true).skill, 'm.addsub5');
+});

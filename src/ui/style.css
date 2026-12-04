@@ -562,3 +562,14 @@ body { -webkit-tap-highlight-color: transparent; }
   .wb-prompt-orb, .wb-node, .story-choice { animation: none !important; }
   .story-node.in, .story-end.in { animation: none; }
 }
+
+/* Encyclopedia */
+.enc-search { width: 100%; font: 500 1rem var(--body); color: var(--ink); background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
+.enc-list { display: grid; gap: 12px; margin-top: 12px; }
+.enc-card summary { display: flex; align-items: center; gap: 10px; cursor: pointer; font: 700 1.05rem var(--display); list-style: none; flex-wrap: wrap; }
+.enc-card summary::-webkit-details-marker { display: none; }
+.enc-card summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
+.enc-ico { font-size: 1.6rem; }
+.enc-tag { font-size: .75rem; padding: 3px 9px; margin-left: auto; cursor: default; }
+.enc-wow { background: var(--bg); border-radius: 12px; padding: 10px 12px; }
+.enc-today { border-top: 3px solid var(--accent); }
