@@ -28,7 +28,7 @@ class from being maths-only; three strands preserve the multidisciplinary intent
 
 | Class | Skills | Strands | Maths | Language | Supported |
 |---|---:|---:|---:|---:|---|
-| 3 | 4 | 1 | 4 | 0 | **No** — maths only |
+| 3 | 10 | 4 | 4 | 2 | Yes — FLN starter set (EVS, English, Hindi) |
 | 4 | 28 | 8 | 6 | 12 | Yes |
 | 5 | 54 | 8 | 20 | 16 | Yes |
 | 6 | 29 | 8 | 11 | 3 | Yes |
@@ -36,7 +36,7 @@ class from being maths-only; three strands preserve the multidisciplinary intent
 | 8 | 3 | 2 | 2 | 0 | **No** |
 | 9–12 | 0 | 0 | 0 | 0 | **No** |
 
-`SUPPORTED_CLASSES = [4, 5, 6, 7]` in `src/core/planner.js` is the single source of truth.
+`SUPPORTED_CLASSES = [3, 4, 5, 6, 7]` in `src/core/planner.js` is the single source of truth.
 The setup form, the parent settings and the gate all read it. The class list no longer offers
 9–12, which never had content.
 
@@ -74,4 +74,4 @@ In priority order for NEP 2020:
 5. **Item formats** — speaking, listening, drawing and performance tasks, not only MCQ,
    numeric, fraction, ordering and matching.
 
-Until then the honest sentence is: **“Class 4–7, with class 3 and 8 in progress.”**
+Until then the honest sentence is: **“Class 3–7, with class 8 in progress.” Class 3 is a thin starter set (10 skills); deepen it next.**

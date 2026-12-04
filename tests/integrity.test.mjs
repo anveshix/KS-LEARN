@@ -164,10 +164,9 @@ test('no above-class content is offered silently; stretch work is labelled', () 
 });
 
 test('a class with no content at all reports a gap instead of pretending', () => {
-  const p = profile(3), date = new Date('2026-11-16T10:00:00');
+  const p = profile(2), date = new Date('2026-11-16T10:00:00');
   const gaps = contentGaps(SKILLS, p, date);
-  for (const s of ['e', 'h', 's', 'l', 'c', 'g', 't']) assert.ok(gaps.includes(s), `${s} in ${JSON.stringify(gaps)}`);
-  assert.ok(!gaps.includes('m'), 'class 3 does have maths');
+  for (const s of ['m', 'e', 'h', 's', 'l', 'c', 'g', 't']) assert.ok(gaps.includes(s), `${s} in ${JSON.stringify(gaps)}`);
   assert.ok(!gaps.includes('sorting'), 'only real strands');
 });
 
@@ -187,7 +186,7 @@ test('the content gate matches the declared supported classes', () => {
 test('class rows below the minimum are named, not hidden', () => {
   const { matrix: m } = gate(SKILLS);
   const thin = Object.keys(m).map(Number).filter(g => g >= 3 && g <= 9 && !SUPPORTED_CLASSES.includes(g));
-  assert.deepEqual(thin, [3, 8], 'class 3 and class 8 are the known gaps');
+  assert.deepEqual(thin, [8], 'class 8 is the known gap');
 });
 
 // ---------- labels ----------

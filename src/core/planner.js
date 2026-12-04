@@ -6,7 +6,7 @@ import { priority, retention, paramsOf } from './bkt.js';
 export const STRANDS = ['m', 'e', 'h', 's', 'l', 'c', 'g', 't'];
 // Classes this release can honestly teach: published minima are met and enforced by
 // tools/content-gate.mjs. Everything else is "content in progress", never a blank class.
-export const SUPPORTED_CLASSES = [4, 5, 6, 7];
+export const SUPPORTED_CLASSES = [3, 4, 5, 6, 7];
 export const academicYear = d => (d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear() - 1);
 export const classNow = (profile, date) => Math.min(12, profile.cls + Math.max(0, academicYear(date) - profile.ay0));
 
