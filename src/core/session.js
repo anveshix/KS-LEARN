@@ -4,12 +4,13 @@ import { check } from './check.js';
 import { update, guessRate } from './mastery.js';
 import { rankFrontier, aheadFrontier, classNow } from './planner.js';
 import { evidenceFor } from './scaffold.js';
+import { hardest } from './challenge.js';
 
 // Question history for measurement sessions lives in memory only: a test must not write
 // anything, not even its own recent-question list, into the saved document.
 const testRecent = new WeakMap();
 
-export function makeQuestion(sk, st, seed, track = true) {
+export function makeQuestion(sk, st, seed, track = true, hard = false) {
   const s = st[sk.id];
   // A test is not practice: its question history is kept out of the saved state.
   let recent;
@@ -19,7 +20,8 @@ export function makeQuestion(sk, st, seed, track = true) {
     if (!recent) { recent = []; testRecent.set(st, recent); }
   }
   let q;
-  for (let i = 0; i < 12; i++) {
+  if (hard) q = hardest(sk.gen, seed, recent);
+  else for (let i = 0; i < 12; i++) {
     q = sk.gen(rng(seed + i * 7919));
     if (!q.key || !recent.includes(q.key)) break;
   }
@@ -40,7 +42,7 @@ export function createSession(app, plan, opts = {}) {
 
   // Within-class first; an explicit, labelled stretch skill only when the class is exhausted.
   function pickSkill(step) {
-    if (step.kind === 'review' || step.kind === 'skill') return { sk: app.byId[step.skill], ahead: step.ahead === true };
+    if (step.kind === 'review' || step.kind === 'skill') return { sk: app.byId[step.skill], ahead: step.ahead === true, hard: step.hard === true };
     const cls = classNow(app.state.profile, app.now());
     let f = rankFrontier(app.skills, st, step.strand, cls), ahead = false;
     if (!f.length) { f = aheadFrontier(app.skills, st, step.strand, cls); ahead = f.length > 0; }
@@ -59,14 +61,14 @@ export function createSession(app, plan, opts = {}) {
       const sk = picked.sk;
       const s = sk && st[sk.id];
       if (!s) { i++; continue; }
-      if (!s.seen && step.kind === 'learn' && !opts.test) {
+      if (!s.seen && (step.kind === 'learn' || step.teach) && !opts.test) {
         s.seen = true;
         const ex = sk.gen(rng(seed += 101));
         return (cur = { type: 'lesson', skill: sk, example: ex, index: i, total: plan.length });
       }
-      const q = makeQuestion(sk, st, (seed += 104729), !opts.test);
+      const q = makeQuestion(sk, st, (seed += 104729), !opts.test, picked.hard === true);
       t0 = app.now().getTime(); firstTry = true;
-      return (cur = { type: 'q', skill: sk, q, review: step.kind === 'review', ahead: picked.ahead, index: i, total: plan.length });
+      return (cur = { type: 'q', skill: sk, q, review: step.kind === 'review', ahead: picked.ahead, hard: picked.hard === true, index: i, total: plan.length });
     }
     return (cur = { type: 'done', stats });
   }

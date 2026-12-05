@@ -6,7 +6,11 @@ import { priority, retention, paramsOf } from './bkt.js';
 export const STRANDS = ['m', 'e', 'h', 's', 'l', 'c', 'g', 't'];
 // Classes this release can honestly teach: published minima are met and enforced by
 // tools/content-gate.mjs. Everything else is "content in progress", never a blank class.
-export const SUPPORTED_CLASSES = [4, 5, 6, 7];
+export const SUPPORTED_CLASSES = [3, 4, 5, 6, 7];
+// Focus tiers: a learner in class N gets "hard" practice drawn from class HARD_FROM[N] and from
+// the hardest tier of their own class, so skills are stretched beyond the class standard
+// without serving another class's syllabus. Class 6 practises at class 5 level, hard.
+export const HARD_FROM = { 6: 5 };
 export const academicYear = d => (d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear() - 1);
 export const classNow = (profile, date) => Math.min(12, profile.cls + Math.max(0, academicYear(date) - profile.ay0));
 
@@ -83,15 +87,35 @@ export function buildMission(skills, st, profile, date, day) {
   if (lang.length) picks.push(lang[di % lang.length]);
   if (rot.length) picks.push(rot[di % rot.length]);
   if (rot.length > 1 && total >= 24) picks.push(rot[(di + 1) % rot.length]);
+  const hf = HARD_FROM[cls];
   const due = dueReviews(skills, st, day).filter(sk => on(sk.strand));
   const nReview = Math.min(due.length, Math.max(2, Math.round(total * 0.25)));
-  const plan = due.slice(0, nReview).map(sk => ({ kind: 'review', skill: sk.id }));
+  const rv = sk => ({ kind: 'review', skill: sk.id, ...(hf && sk.grade >= hf ? { hard: true } : {}) });
+  const plan = due.slice(0, nReview).map(rv);
+  // Hard practice: round-robin across every strand (so every domain grows), weakest skills
+  // first, rotated by day so a different set of skills appears each time.
+  const hardSteps = n => {
+    if (!hf || n <= 0) return [];
+    const pool = skills.filter(sk => on(sk.strand) && st[sk.id] && (sk.grade === hf ? unlocked(sk, st) : sk.grade === cls && st[sk.id].m));
+    const by = {};
+    for (const sk of pool.sort((a, b) => st[a.id].p - st[b.id].p || a.id.localeCompare(b.id))) (by[sk.strand] ||= []).push(sk);
+    const lanes = STRANDS.filter(s => by[s]), out = [];
+    for (let k = 0; out.length < n && lanes.length && k < 200; k++) {
+      const lane = by[lanes[(k + di) % lanes.length]];
+      const sk = lane[(Math.floor(k / lanes.length) + di) % lane.length];
+      if (!out.some(x => x.skill === sk.id) || out.length >= pool.length) out.push({ kind: 'skill', skill: sk.id, hard: true });
+    }
+    return out;
+  };
   let left = total - plan.length;
-  if (!picks.length) { const p = plan.concat(due.slice(nReview, nReview + left).map(sk => ({ kind: 'review', skill: sk.id }))); return p.length ? p : mixed(); }
+  if (!picks.length) { const p = plan.concat(hardSteps(Math.round(total * 0.4)), due.slice(nReview, nReview + left).map(rv)).slice(0, total); return p.length ? p : mixed(); }
+  const hs = hardSteps(Math.round(total * 0.35)).slice(0, Math.max(0, left - 4));
+  plan.push(...hs); left -= hs.length;
+  const left0 = left;
   const weights = picks.map((s, i) => (s === 'm' ? 1.4 : 1));
   const wsum = weights.reduce((a, b) => a + b, 0);
   picks.forEach((s, i) => {
-    const n = i === picks.length - 1 ? left : Math.max(2, Math.round((total - nReview) * weights[i] / wsum));
+    const n = i === picks.length - 1 ? left : Math.max(2, Math.round(left0 * weights[i] / wsum));
     const step = stepFor(s);
     if (step) for (let k = 0; k < Math.min(n, left); k++) plan.push({ ...step });
     left -= Math.min(n, left);

@@ -18,7 +18,7 @@ for (const f of ['dist/ks-learn.html', 'dist/pwa/index.html']) {
   need(!/fetch\(|XMLHttpRequest|WebSocket\(|sendBeacon|EventSource\(/.test(js), `${f}: network call found`);
   const hosts = new Set((html.match(/https?:\/\/[a-z0-9.-]+/gi) || []).map(u => u.replace(/^https?:\/\//, '')));
   for (const h of hosts) need(['phet.colorado.edu', 'www.w3.org'].includes(h), `${f}: unexpected host ${h}`);
-  need(statSync(f).size < 900 * 1024, `${f}: larger than 900 KB`);
+  need(statSync(f).size < 1000 * 1024, `${f}: larger than 1000 KB`);
 }
 for (const f of ['manifest.webmanifest', 'sw.js', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'og-image.png', '_headers']) need(existsSync(`dist/pwa/${f}`), `dist/pwa/${f} missing`);
 const man = JSON.parse(readFileSync('dist/pwa/manifest.webmanifest', 'utf8'));

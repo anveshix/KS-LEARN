@@ -19,7 +19,7 @@ export function auditQuestion(sk, q, MISC) {
   if (/undefined|NaN|\[object/.test(JSON.stringify(q))) errs.push('undefined/NaN in question');
   if (q.kind === 'mcq') {
     if (q.options.length < 2 || q.answer < 0 || q.answer >= q.options.length) errs.push('bad mcq key');
-    const keys = q.options.map(o => (typeof o.t === 'object' ? o.t.en : o.t).trim().toLowerCase());
+    const keys = q.options.map(o => (typeof o.t === 'object' ? o.t.en : o.t).trim()).map(k => (sk.exact ? k : k.toLowerCase()));
     if (new Set(keys).size !== keys.length) errs.push('duplicate options');
     for (const o of q.options) if (o.m && !MISC[o.m]) errs.push(`unknown misconception ${o.m}`);
     if (!check(q, q.answer).ok) errs.push('key does not check');

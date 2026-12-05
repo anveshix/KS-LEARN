@@ -8,13 +8,18 @@ import { build } from 'esbuild';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, mkdirSync, rmSync, copyFileSync } from 'node:fs';
 import { ICON } from './icon.mjs';
+import { packEncyclopedia } from './enc-pack.mjs';
 
 const VERSION = JSON.parse(readFileSync('package.json', 'utf8')).version;
 const sha = (s, enc = 'base64') => createHash('sha256').update(s).digest(enc);
+const encPlugin = { name: 'enc-packed', setup(b) {
+  b.onResolve({ filter: /enc-packed\.js$/ }, () => ({ path: 'enc-packed', namespace: 'enc' }));
+  b.onLoad({ filter: /.*/, namespace: 'enc' }, () => ({ contents: `export default ${JSON.stringify(packEncyclopedia())};`, loader: 'js' }));
+} };
 const bundle = async pwa => {
   const { outputFiles } = await build({
     entryPoints: ['src/ui/app.js'], bundle: true, minify: true, format: 'iife', write: false, target: ['es2020'], legalComments: 'none',
-    define: { __PWA__: String(pwa) },
+    define: { __PWA__: String(pwa) }, plugins: [encPlugin],
   });
   return outputFiles[0].text.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
 };

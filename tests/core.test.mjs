@@ -184,3 +184,63 @@ test('content packs extend the graph only when every item passes', () => {
   assert.ok(validatePack(dup, SKILLS, MISC).some(e => /already exists/.test(e)));
   assert.deepEqual(validatePack({ nope: 1 }, SKILLS), ['Not a KS-LEARN content pack.']);
 });
+
+// ---------- class 6 focus: class-5 hard practice, every strand, fresh each day ----------
+import { HARD_FROM } from '../src/core/planner.js';
+import { hardest, difficulty } from '../src/core/challenge.js';
+import { makeQuestion } from '../src/core/session.js';
+import { rng as _rng } from '../src/core/rng.js';
+
+test('class 6 missions carry hard class-5 practice across several strands and rotate by day', () => {
+  const p = { name: 'T', cls: 6, ay0: 2026, lang: 'bi', dailyQ: 18, off: [], created: null };
+  const date = new Date('2026-11-16T10:00:00'), st = ensureState(SKILLS, {}, p, date);
+  const by = Object.fromEntries(SKILLS.map(s => [s.id, s]));
+  const m1 = buildMission(SKILLS, st, p, date, '2026-11-16'), m2 = buildMission(SKILLS, st, p, date, '2026-11-17');
+  const hard = m => m.filter(x => x.hard);
+  assert.ok(hard(m1).length >= 4, 'hard steps present');
+  assert.ok(new Set(hard(m1).map(x => by[x.skill].strand)).size >= 3, 'several domains');
+  assert.ok(hard(m1).every(x => by[x.skill].grade <= 6 && by[x.skill].grade >= HARD_FROM[6]), 'only class 5 and 6');
+  assert.notDeepEqual(hard(m1).map(x => x.skill), hard(m2).map(x => x.skill), 'different skills next day');
+  assert.equal(m1.length, 18);
+  assert.ok(m1.every(x => !x.skill || by[x.skill].grade <= 6), 'nothing above class 6');
+});
+
+test('hard draws are never easier than a plain draw and stay deterministic', () => {
+  const sk = SKILLS.find(s => s.id === 'm.addsub5'), st = ensureState(SKILLS, {}, { cls: 6, ay0: 2026 }, new Date('2026-11-16'));
+  const a = hardest(sk.gen, 777), b = hardest(sk.gen, 777);
+  assert.deepEqual(a, b);
+  assert.ok(difficulty(a) >= difficulty(sk.gen(_rng(777))));
+  assert.equal(makeQuestion(sk, st, 5, false, true).skill, 'm.addsub5');
+});
+
+// ---------- English coach ----------
+import { levelReport, applyCheck, boosterPlan, checkPlan, CHECK_SKILLS, EN_GROUPS } from '../src/core/english.js';
+
+test('English check: level climbs only while each lower class is passed, and groups are reported', () => {
+  const by = Object.fromEntries(SKILLS.map(s => [s.id, s]));
+  assert.equal(checkPlan(SKILLS).length, CHECK_SKILLS.length);
+  const mk = fn => CHECK_SKILLS.map(id => ({ sk: by[id], ok: fn(by[id]) }));
+  assert.equal(levelReport(mk(() => true)).level, 6);
+  assert.equal(levelReport(mk(s => s.grade <= 5)).level, 5);
+  assert.equal(levelReport(mk(s => s.grade <= 4)).level, 4);
+  assert.equal(levelReport(mk(s => s.grade === 6)).level, 2, 'a class 6 pass does not count if the basics fail');
+  const rep = levelReport(mk(s => !['e.tense1', 'e.tense2', 'e.tense_id'].includes(s.id)));
+  assert.ok(rep.weak.includes('e.tense1'));
+  assert.ok(rep.groups.find(g => g.id === 'verbs').pct < rep.groups.find(g => g.id === 'nouns').pct);
+  assert.ok(EN_GROUPS.every(g => g.skills.every(id => by[id])), 'every grouped skill exists');
+});
+
+test('English check un-assumes easy skills that were failed, and the booster teaches weak topics first', () => {
+  const p = { name: 'T', cls: 6, ay0: 2026, lang: 'bi', dailyQ: 18, off: [], created: null };
+  const st = ensureState(SKILLS, {}, p, new Date('2026-11-16T10:00:00'));
+  const by = Object.fromEntries(SKILLS.map(s => [s.id, s]));
+  assert.ok(st['e.plural'].fast && st['e.plural'].p > 0.5, 'class 4 skill is fast-tracked for a class 6 child');
+  const reset = applyCheck(st, [{ sk: by['e.plural'], ok: false }, { sk: by['e.be'], ok: true }]);
+  assert.deepEqual(reset, ['e.plural']);
+  assert.ok(!st['e.plural'].fast && st['e.plural'].p < 0.5 && st['e.be'].fast);
+  const plan = boosterPlan(SKILLS, st, ['e.plural', 'e.tense1']);
+  assert.equal(plan.length, 18);
+  assert.ok(plan[0].teach && plan.every(x => by[x.skill].strand === 'e'));
+  assert.ok(plan.some(x => x.skill === 'e.tense1') && plan.some(x => x.skill === 'e.plural'));
+  assert.ok(boosterPlan(SKILLS, st, []).length === 18, 'no weak topic still gives a plan');
+});
