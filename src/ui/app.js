@@ -29,6 +29,7 @@ import { createEnglishUI } from './english-ui.js';
 import { createStudioUI } from './studio-ui.js';
 import { createProgressUI } from './progress-ui.js';
 import { sync as ecoSync, avatarIcon } from '../core/economy.js';
+import { SKILL_MISSION } from '../core/blocks.js';
 import { checkPlan, boosterPlan, applyCheck } from '../core/english.js';
 import { createWellbeingUI } from './wellbeing-ui.js';
 import { createQuestsUI } from './quests-ui.js';
@@ -106,7 +107,7 @@ const wellbeingUI = createWellbeingUI(uiCtx());
 const questsUI = createQuestsUI(uiCtx());
 const storiesUI = createStoriesUI(uiCtx());
 const encUI = createEncyclopediaUI(uiCtx());
-const studioUI = createStudioUI(uiCtx());
+const studioUI = createStudioUI({ ...uiCtx(), getSkills: () => skills });
 const progUI = createProgressUI({ ...uiCtx(), getSkills: () => skills });
 const engUI = createEnglishUI({ ...uiCtx(), getSkills: () => skills, T, skillStatus, unlocked, startCheck: () => startEnglishCheck(), startBooster: w => startEnglishBooster(w),
   speak: x => voice.speak(x), canSpeak: () => voice.available() });
@@ -746,6 +747,7 @@ function skillSheet(sk) {
       sk.explore && h('a', { href: sk.explore, target: '_blank', rel: 'noopener noreferrer', referrerpolicy: 'no-referrer', class: 'explore' }, u(T.explore)),
       h('div', { class: 'actions' },
         h('button', { class: 'btn ghost', 'aria-label': u(T.close), onclick: () => close() }, '✕'),
+        SKILL_MISSION[sk.id] && classNow(state.profile, now()) >= 4 && h('button', { class: 'btn', onclick: () => { close(); go('studio/' + SKILL_MISSION[sk.id]); } }, `🎨 ${u(L('Try it in Code Studio', 'कोड स्टूडियो में आज़माओ'))}`),
         ok && h('button', { class: 'btn primary', onclick: () => { close(); startSkill(sk.id); } }, u(T.practiseThis)))));
   let release = () => {};
   const close = () => { release(); dlg.remove(); };
@@ -1008,6 +1010,7 @@ function render() {
   if (r.startsWith('labs/')) return labsUI.viewLab(r.slice(5));
   if (r === 'english') return engUI.viewEnglish();
   if (r === 'studio') return studioUI.viewStudio();
+  if (r.startsWith('studio/')) return studioUI.viewStudio(r.slice(7));
   if (r === 'progress') return progUI.viewProgress();
   if (r.startsWith('cert/')) return progUI.viewCert(r.slice(5));
   if (r === 'encyclopedia') return encUI.viewEncyclopedia();

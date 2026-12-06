@@ -681,3 +681,8 @@ body { -webkit-tap-highlight-color: transparent; }
 .studio .stagebox { position: sticky; top: 0; z-index: 3; padding: 6px 0; background: var(--bg); } .studio .stage { max-width: min(300px, 46vh); }
 .bt { min-width: 34px; min-height: 34px; } .bact { margin-left: auto; gap: 3px; } .blk { gap: 6px; padding: 5px 8px; }
 .enc-think { margin-top: 8px; padding: 10px 12px; border-radius: 14px; background: var(--warn-bg); } .enc-think summary { cursor: pointer; color: var(--accent); font-weight: 700; min-height: 40px; display: flex; align-items: center; }
+.grip { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; padding: 4px 2px; font-size: 1.1rem; opacity: .85; } .pbtn { touch-action: none; user-select: none; -webkit-user-select: none; }
+.ghost { position: fixed; z-index: 60; pointer-events: none; padding: 8px 12px; border-radius: 14px; background: var(--accent); color: var(--accent-ink); font-weight: 700; box-shadow: var(--shadow); opacity: .92; }
+.dropline { position: fixed; z-index: 59; height: 5px; border-radius: 3px; background: var(--ink); pointer-events: none; } .dropline[hidden] { display: none; }
+.gal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; margin-top: 10px; } .gal-item { margin: 0; display: grid; gap: 4px; } .thumb { width: 100%; aspect-ratio: 1; border-radius: 12px; border: 2px solid var(--line); }
+.gallery summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; } .gallery .row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }

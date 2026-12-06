@@ -201,3 +201,7 @@ learning continues. Every renewal appends to `audit`.
 - **No new collection:** nothing is sent anywhere; no behavioural tracking, profiling or ranking against other children. Coins come only from stars already earned (so they inherit the anti-farming limits) plus a one-time bonus per level.
 - **Family rewards** are free text typed by the parent; claims are answered by the parent in the PIN-protected area. Both are included in exports and erased with "delete all data".
 - **Certificates** show the child's name already held on the device and a short checksum serial; printing is done by the browser.
+
+## Code Studio gallery
+
+- **Purpose:** let the child keep up to 8 of their own block programs (name, date, blocks; never pictures or screenshots) and replay them. Stored on-device in `state.code.gallery`, rebuilt by `sanitize`, included in exports and erased with "delete all data". Nothing is shared or sent. Names are free text typed by the child, so the parent area's export is the only way they leave the device.

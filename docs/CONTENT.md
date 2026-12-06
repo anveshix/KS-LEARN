@@ -87,7 +87,7 @@ served. Nothing above class 6 is served, and each such card is labelled "💪 ch
 
 ## Code Studio (Class 4+)
 
-Block-based turtle graphics (`src/core/blocks.js`, `src/ui/studio-ui.js`): the sprite draws, stamps shapes, fires sparkles and mirrors the pattern. Blocks unlock by class (4: move/turn/repeat/pen/stamp/sparkle/background; 5: step variable; 6: mirror copies). 10 missions check what was drawn, not which blocks were used, and each has a worked answer that the tests verify. Stars are paid once per mission. Only mission completion dates are stored (`state.code.done`); drawings are never saved or sent.
+Block-based turtle graphics (`src/core/blocks.js`, `src/ui/studio-ui.js`): the sprite draws, stamps shapes, fires sparkles and mirrors the pattern. Blocks unlock by class (4: move/turn/repeat/pen/stamp/sparkle/background; 5: step variable; 6: mirror copies). 10 missions check what was drawn, not which blocks were used, and each has a worked answer that the tests verify. Stars are paid once per mission. Mission completion dates (`state.code.done`) and up to 8 named programs in "My gallery" (`state.code.gallery`) are stored on-device; pictures are never saved or sent. Blocks can be dragged (pointer events) or tapped; linked skills: `SKILL_MISSION` in `blocks.js`.
 
 ## Encyclopedia "think" entries
 

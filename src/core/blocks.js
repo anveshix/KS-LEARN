@@ -135,8 +135,21 @@ export const MISSION_IDS = MISSIONS.map(m => m.id);
 // Stars only for the first time a mission is cleared.
 export function complete(state, id, day) {
   const m = missionById(id); if (!m) return 0;
-  const c = state.code || (state.code = { done: {} });
+  const c = state.code || (state.code = { done: {}, gallery: [] });
   if (c.done[id]) return 0;
   c.done[id] = day; state.stars = (state.stars || 0) + m.stars; return m.stars;
 }
+// Class-4+ coding skills in the skill map and the studio mission that practises the same idea.
+export const SKILL_MISSION = { 'c.seq': 'line', 'c.loop_robot': 'square', 'c.vars': 'spiral', 'c.loop': 'flower' };
+export const MISSION_SKILL = Object.fromEntries(Object.entries(SKILL_MISSION).map(([k, v]) => [v, k]));
+
+// Gallery: the child's own programs (never pictures), kept on this device. Newest first, at most 8.
+export const GALLERY_MAX = 8;
+export function saveArt(state, name, prog, day) {
+  const c = state.code || (state.code = { done: {}, gallery: [] }), g = c.gallery || (c.gallery = []);
+  const p = cleanProgram(prog); name = String(name || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 30);
+  if (!p.length || !name || g.length >= GALLERY_MAX) return false;
+  g.unshift({ d: day, n: name, p }); return true;
+}
+export const deleteArt = (state, i) => { const g = state.code && state.code.gallery; if (g && g[i]) g.splice(i, 1); };
 export const codeProgress = (state, cls) => { const list = missionsFor(cls), done = list.filter(m => state.code && state.code.done[m.id]).length; return { done, total: list.length }; };
