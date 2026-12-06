@@ -79,8 +79,11 @@ export const MATH = [
       const k = r.pick([[10, 'ten', 'दहाई'], [100, 'hundred', 'सैकड़े'], [1000, 'thousand', 'हज़ार']]);
       let n; do { n = r.int(1100, 9890); } while (n % k[0] === 0);
       const ans = Math.round(n / k[0]) * k[0], down = Math.floor(n / k[0]) * k[0];
-      return num(L(`Round ${fmt(n)} to the nearest ${k[1]}.`, `${fmt(n)} को निकटतम ${k[2]} तक पूर्णांकित कीजिए।`), ans,
-        L(`${fmt(n)} lies between ${fmt(down)} and ${fmt(down + k[0])} and is nearer to ${fmt(ans)}.`, `${fmt(n)}, ${fmt(down)} और ${fmt(down + k[0])} के बीच है और ${fmt(ans)} के अधिक निकट है।`),
+      const halfway = n - down === k[0] / 2;
+      const explanation = halfway
+        ? L(`${fmt(n)} is halfway between ${fmt(down)} and ${fmt(down + k[0])}; round up to ${fmt(ans)}.`, `${fmt(n)}, ${fmt(down)} और ${fmt(down + k[0])} के ठीक बीच में है; ऊपर की ओर ${fmt(ans)} तक निकटन करें।`)
+        : L(`${fmt(n)} lies between ${fmt(down)} and ${fmt(down + k[0])} and is nearer to ${fmt(ans)}.`, `${fmt(n)}, ${fmt(down)} और ${fmt(down + k[0])} के बीच है और ${fmt(ans)} के अधिक निकट है।`);
+      return num(L(`Round ${fmt(n)} to the nearest ${k[1]}.`, `${fmt(n)} को निकटतम ${k[2]} तक पूर्णांकित कीजिए।`), ans, explanation,
         { traps: traps(ans !== down && { v: down, m: 'round_half' }) });
     }),
   S('m.perim', 4, L('Perimeter of rectangles and squares', 'आयत और वर्ग का परिमाप'), ['m.add3'],

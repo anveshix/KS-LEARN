@@ -16,8 +16,8 @@ import { sha256, hex } from './pin.js';
 
 export const POLICY = {
   id: 'ks-learn-dpdp',
-  version: '1.1',
-  effective: '2026-11-17',
+  version: '1.2',
+  effective: '2026-12-06',
   // Fiduciary duties that hold for every purpose, stated once.
   retention: 'Kept in this browser on this device until the guardian erases it. Consent is renewed every 12 months.',
   grievance: 'Raise a grievance with the school or operator that provided this app. Under the DPDP Act the Data Fiduciary must respond within 30 days.',
@@ -30,7 +30,7 @@ export const POLICY = {
     {
       id: 'memory', essential: true,
       title: { en: 'Remember what is mastered', hi: 'क्या सीखा, यह याद रखना' },
-      what: { en: 'Answers and mastery scores schedule spaced revision on this device.', hi: 'उत्तर और महारत के अंक इसी डिवाइस पर दोहराव तय करते हैं।' },
+      what: { en: 'Answers, mastery estimates and question misconception tags guide practice and revision on this device.', hi: 'उत्तर, महारत का अनुमान और प्रश्नों में गलती की पहचान इसी डिवाइस पर अभ्यास और दोहराव तय करते हैं।' },
     },
     {
       id: 'account', essential: true,

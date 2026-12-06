@@ -36,7 +36,7 @@ test('the notice lists separate purposes with only the two teaching ones essenti
     assert.ok(p.title.en && p.title.hi && p.what.en && p.what.hi, `bilingual text for ${p.id}`);
     assert.ok(PURPOSE_IDS.includes(p.id));
   }
-  assert.equal(POLICY.version, '1.1');
+  assert.equal(POLICY.version, '1.2');
   assert.deepEqual(RELATIONS, ['mother', 'father', 'guardian']);
   assert.equal(ageBand(6), '6-9'); assert.equal(ageBand(9), '6-9'); assert.equal(ageBand(10), '10-12'); assert.equal(ageBand(17), '16-17');
 });
