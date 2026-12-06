@@ -113,8 +113,10 @@ hint  →  rung 1  →  rung 2  →  reveal  →  retry the original question
 
 * **Hint** — the misconception-specific fix when the wrong option reveals one, otherwise the
   skill's tip.
-* **Rung 1** — a prerequisite warm-up (when the prerequisite is shaky, `p < 0.5`) or a worked
-  example from the same skill.
+* **Rung 1** — a prerequisite warm-up (when the weakest available prerequisite is shaky,
+  `p < 0.5`) or a worked example from the same skill. When a skill has several prerequisites,
+  the warm-up uses the one with the lowest estimate; ties follow curriculum order and a missing
+  estimate uses the new-skill prior of 0.2.
 * **Rung 2** — the other of those, or a narrowed version of the same question (MCQ options cut
   to two) where the format allows it.
 * **Reveal** — the answer and explanation, plainly, unscored.
@@ -123,9 +125,40 @@ hint  →  rung 1  →  rung 2  →  reveal  →  retry the original question
 Depth is capped at two scaffold questions (`MAX_DEPTH = 2`), then the reveal. A missed scaffold
 opens the next rung; it never loops back to the same question.
 
+### Recent patterns and targeted practice
+
+The app also looks at the last eight **graded first attempts for the same skill** in the local
+answer log. Two unresolved misses with the same authored misconception tag suggest a practice
+cue, not a diagnosis. A correct independent answer on a question carrying that tag reduces the
+cue; an assisted answer or an unrelated correct answer does not. Old attempts fall out of the
+window. Older backups without question tags remain usable: their answers age out normally, but
+cannot retroactively show which misconception a correct answer tested.
+
+When a cue exists, the question generator samples up to 12 ordinary seeded questions from that
+same skill and prefers a fresh one carrying the tag. Challenge mode still chooses a difficult
+question among the matching samples. If no match is available, it falls back to a fresh regular
+question; it never fabricates a misconception or jumps to a different class. For a scaffold,
+the current miss's tag takes priority, and narrowed multiple-choice questions retain its relevant
+distractor when possible. Content without misconception tags, including imported packs, still
+receives skill-level support based on recent misses and mastery; it cannot offer specific
+misconception targeting until its questions carry appropriate tags.
+
+This applies to the shared graded practice engine across all eight curriculum strands, including
+imported skills. Tests do not use the pattern or write practice evidence. Labs, stories,
+wellbeing and other ungraded activities are not converted into assessments or tracked as skill
+errors. The existing answer log stores up to eight authored tag identifiers per graded item so
+relevant independent success can be recognised; no answer text or new profile is collected.
+
 ### Fading
 
-Support fades as the estimate rises (`buildLadder`):
+Support fades as the estimate rises (`buildLadder`), but recent repeated difficulty can add
+support without changing the stored mastery estimate: two misses among the last four graded
+attempts open at least one rung, and three misses or a recurring tagged misconception open the
+full ladder. After a missed scaffold, the next rung is regenerated from the latest prerequisite
+estimates, without repeating the first rung, and remains capped at two scaffold questions.
+The learner can still choose a retry instead of the ladder.
+
+The baseline when there is no repeated difficulty is:
 
 | `p` | Support opened |
 |---|---|
@@ -150,7 +183,8 @@ views. No ranking, no comparison with other children.
 |---|---|
 | `src/core/bkt.js` | priors, log-odds update, transition, retention, ZPD priority, parameter fitting, log refit |
 | `src/core/mastery.js` | stored skill shape, evidence gate, delayed mastery check, review schedule, events |
-| `src/core/scaffold.js` | ladder construction, fading, evidence weights |
+| `src/core/adaptive.js` | recent independent patterns, misconception tags, bounded targeted draws |
+| `src/core/scaffold.js` | dynamic ladder construction, fading, evidence weights |
 | `src/core/session.js` | graded answers, assisted practice, focus, logging |
 | `src/core/planner.js` | ZPD ordering, retention-ordered reviews |
 | `src/core/insights.js` | `learningModel()` and the existing parent summaries |

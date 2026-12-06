@@ -1,3 +1,4 @@
+// LEGACY: not run by npm scripts or CI. It targets the old storage/UI; see docs/QUALITY.md.
 // Browser test of the built files (needs Playwright; set PLAYWRIGHT_FROM to its install path if it is global).
 // Covers: the parental-consent gate, setup validation, a mission, stop, parent lock + attempt limit,
 // settings, backup/restore/undo, a tampered consent record, policy violations, network silence,

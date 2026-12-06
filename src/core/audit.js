@@ -4,6 +4,19 @@ import { numbersIn } from './i18n.js';
 import { check } from './check.js';
 
 const DEV = /[ऀ-ॿ]/;
+
+// A key should identify one exercise, not just a generic instruction shared by many rows.
+// Interactive answers depend on shuffling, so only compare stable, non-interactive keys here.
+export function auditQuestionKey(q, seen) {
+  if (q.key == null || !['mcq', 'num', 'frac', 'text'].includes(q.kind)) return null;
+  const answer = q.kind === 'mcq' ? q.options[q.answer]?.t : q.answer;
+  const signature = JSON.stringify([q.kind, q.prompt, q.code || null, q.passage || null, answer]);
+  const key = String(q.key);
+  if (seen.has(key) && seen.get(key) !== signature) return `question key reused for different exercises: ${key}`;
+  seen.set(key, signature);
+  return null;
+}
+
 export function auditQuestion(sk, q, MISC) {
   const errs = [], P = typeof q.prompt === 'string' ? { en: q.prompt, hi: q.prompt } : q.prompt;
   const bi = (v, where) => {
@@ -19,9 +32,20 @@ export function auditQuestion(sk, q, MISC) {
   if (/undefined|NaN|\[object/.test(JSON.stringify(q))) errs.push('undefined/NaN in question');
   if (q.kind === 'mcq') {
     if (q.options.length < 2 || q.answer < 0 || q.answer >= q.options.length) errs.push('bad mcq key');
-    const keys = q.options.map(o => (typeof o.t === 'object' ? o.t.en : o.t).trim()).map(k => (sk.exact ? k : k.toLowerCase()));
-    if (new Set(keys).size !== keys.length) errs.push('duplicate options');
-    for (const o of q.options) if (o.m && !MISC[o.m]) errs.push(`unknown misconception ${o.m}`);
+    const key = (o, lang) => {
+      const value = typeof o.t === 'object' && o.t ? o.t[lang] : o.t;
+      const s = typeof value === 'string' ? value.trim() : '';
+      return sk.exact ? s : s.toLowerCase();
+    };
+    for (const o of q.options) {
+      bi(o.t, 'option');
+      if (o.m && !MISC[o.m]) errs.push(`unknown misconception ${o.m}`);
+    }
+    for (const lang of ['en', 'hi']) {
+      const keys = q.options.map(o => key(o, lang));
+      if (keys.some(k => !k)) errs.push(`option: missing ${lang} text`);
+      if (new Set(keys).size !== keys.length) errs.push(`duplicate ${lang} options`);
+    }
     if (!check(q, q.answer).ok) errs.push('key does not check');
   } else if (q.kind === 'order' || q.kind === 'match') {
     const side = q.kind === 'order' ? q.items : q.right, n = q.answer.length, key = v => (typeof v === 'object' ? v.en : String(v)).trim().toLowerCase();

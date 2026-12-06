@@ -63,6 +63,29 @@ test('prerequisite state orders the ladder without changing its content', () => 
   assert.equal(shaky.steps.length, secure.steps.length);
 });
 
+test('a warm-up uses the weakest available prerequisite, consistently with fading', () => {
+  const sk = BY_ID['m.addsub5'];
+  const [first, second] = sk.pre;
+  const missed = sk.gen(rng(4));
+  const ladder = (mastery, states, byId = BY_ID) => buildLadder({ byId, skill: sk, missed, mastery, states });
+  const mixed = { [first]: { p: 0.9 }, [second]: { p: 0.1 } };
+  for (const mastery of [0.2, 0.6]) {
+    const result = ladder(mastery, mixed);
+    assert.equal(result.steps[0].kind, 'prereq');
+    assert.equal(result.steps[0].skill.id, second);
+    assert.equal(result.steps[0].q.skill, second);
+    assert.deepEqual(auditQuestion(BY_ID[second], result.steps[0].q, MISC), []);
+  }
+  const secure = ladder(0.2, { [first]: { p: 0.8 }, [second]: { p: 0.7 } });
+  assert.equal(secure.steps[0].kind, 'worked');
+  assert.equal(secure.steps[1].skill.id, second);
+  assert.equal(ladder(0.6, { [first]: { p: 0.8 }, [second]: { p: 0.5 } }).steps[0].kind, 'worked');
+  assert.equal(ladder(0.6, { [first]: { p: 0.9 } }).steps[0].skill.id, second, 'missing estimates use the new-skill prior');
+  assert.equal(ladder(0.6, { [first]: { p: 0.2 }, [second]: { p: 0.2 } }).steps[0].skill.id, first, 'ties follow curriculum order');
+  const unavailable = { ...BY_ID, [first]: undefined, [second]: { ...BY_ID[second], gen: null } };
+  assert.equal(ladder(0.6, mixed, unavailable).steps[0].kind, 'worked');
+});
+
 test('a simpler question is never a copy of the missed one and keeps the skill tag', () => {
   for (const id of ['m.add3', 's.plants', 'e.plural']) {
     const sk = BY_ID[id];

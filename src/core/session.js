@@ -4,13 +4,14 @@ import { check } from './check.js';
 import { update, guessRate } from './mastery.js';
 import { rankFrontier, aheadFrontier, classNow } from './planner.js';
 import { evidenceFor } from './scaffold.js';
-import { hardest } from './challenge.js';
+import { hardest, difficulty } from './challenge.js';
+import { practicePattern, questionTags, targetedDraw } from './adaptive.js';
 
 // Question history for measurement sessions lives in memory only: a test must not write
 // anything, not even its own recent-question list, into the saved document.
 const testRecent = new WeakMap();
 
-export function makeQuestion(sk, st, seed, track = true, hard = false) {
+export function makeQuestion(sk, st, seed, track = true, hard = false, target = null) {
   const s = st[sk.id];
   // A test is not practice: its question history is kept out of the saved state.
   let recent;
@@ -20,7 +21,8 @@ export function makeQuestion(sk, st, seed, track = true, hard = false) {
     if (!recent) { recent = []; testRecent.set(st, recent); }
   }
   let q;
-  if (hard) q = hardest(sk.gen, seed, recent);
+  if (track && target) q = targetedDraw(sk.gen, seed, recent, target, rng, 12, hard ? difficulty : null);
+  else if (hard) q = hardest(sk.gen, seed, recent);
   else for (let i = 0; i < 12; i++) {
     q = sk.gen(rng(seed + i * 7919));
     if (!q.key || !recent.includes(q.key)) break;
@@ -42,7 +44,7 @@ export function createSession(app, plan, opts = {}) {
 
   // Within-class first; an explicit, labelled stretch skill only when the class is exhausted.
   function pickSkill(step) {
-    if (step.kind === 'review' || step.kind === 'skill') return { sk: app.byId[step.skill], ahead: step.ahead === true, hard: step.hard === true };
+    if (step.kind === 'review' || step.kind === 'skill') return { sk: skip.has(step.skill) ? null : app.byId[step.skill], ahead: step.ahead === true, hard: step.hard === true };
     const cls = classNow(app.state.profile, app.now());
     let f = rankFrontier(app.skills, st, step.strand, cls), ahead = false;
     if (!f.length) { f = aheadFrontier(app.skills, st, step.strand, cls); ahead = f.length > 0; }
@@ -50,7 +52,7 @@ export function createSession(app, plan, opts = {}) {
       const same = f.find(sk => sk.id === focus);
       if (same) return { sk: same, ahead };
     }
-    const pick = f.find(sk => !skip.has(sk.id)) || f[0] || null;
+    const pick = f.find(sk => !skip.has(sk.id)) || null;
     focus = pick ? pick.id : null;
     return { sk: pick, ahead };
   }
@@ -66,18 +68,20 @@ export function createSession(app, plan, opts = {}) {
         const ex = sk.gen(rng(seed += 101));
         return (cur = { type: 'lesson', skill: sk, example: ex, index: i, total: plan.length });
       }
-      const q = makeQuestion(sk, st, (seed += 104729), !opts.test, picked.hard === true);
+      const target = opts.test ? null : practicePattern(app.state.log, sk.id).target;
+      const q = makeQuestion(sk, st, (seed += 104729), !opts.test, picked.hard === true, target);
       t0 = app.now().getTime(); firstTry = true;
       return (cur = { type: 'q', skill: sk, q, review: step.kind === 'review', ahead: picked.ahead, hard: picked.hard === true, index: i, total: plan.length });
     }
     return (cur = { type: 'done', stats });
   }
   function answer(raw) {
-    if (!cur || cur.type !== 'q') return { valid: false };
+    if (!cur || cur.type !== 'q' || !firstTry) return { valid: false };
     const { q, skill: sk } = cur;
     const res = check(q, raw);
     if (!res.valid) return res;
-    const ms = Math.min(180000, app.now().getTime() - t0);
+    firstTry = false;
+    const ms = Math.max(0, Math.min(180000, app.now().getTime() - t0));
     const day = app.day();
     // A test is a measurement, not practice. It never moves the estimate, the mastery date,
     // the review schedule, the "stuck" flag, stars or the daily counters.
@@ -99,7 +103,8 @@ export function createSession(app, plan, opts = {}) {
     d.q++; d.c += res.ok ? 1 : 0; d.ms += ms;
     // Mission progress is counted per answer, so closing the app after the last question still counts.
     if (opts.mission) { d.mq = (d.mq || 0) + 1; if (d.mq >= goal) d.done = true; }
-    app.state.log.push({ d: day, s: sk.id, ok: res.ok ? 1 : 0, ms, m: res.trap || undefined, w: 1, lv: 0, p0: Math.round(p0 * 1000) / 1000 });
+    const tags = questionTags(q);
+    app.state.log.push({ d: day, s: sk.id, ok: res.ok ? 1 : 0, ms, m: res.trap || undefined, ...(tags.length ? { tags } : {}), w: 1, lv: 0, p0: Math.round(p0 * 1000) / 1000 });
     if (app.state.log.length > 6000) app.state.log.splice(0, app.state.log.length - 6000);
     i++;
     return { ...res, events: ev, q, skill: sk, remedy: res.trap ? app.misc[res.trap] : null };
@@ -108,7 +113,7 @@ export function createSession(app, plan, opts = {}) {
   // but is not graded evidence and never earns a star. `level` is the ladder rung (1..4).
   function assisted({ skill: id, ok, guess, level = 1, ms = 0, weight = null }) {
     const s = st[id];
-    if (!s) return null;
+    if (opts.test || !s) return null;
     const lv = Math.max(1, Math.min(4, Math.round(level)));
     const w = weight == null ? evidenceFor('worked') : weight;
     const day = app.day();
@@ -124,13 +129,15 @@ export function createSession(app, plan, opts = {}) {
 
   // "I did not understand": flag this question for the parent. Not graded.
   function askParent() {
-    if (!cur || cur.type !== 'q') return false;
+    if (opts.test || !cur || cur.type !== 'q') return false;
     const pr = cur.q.prompt;
     app.state.asks.push({ d: app.day(), s: cur.skill.id, q: String(typeof pr === 'string' ? pr : pr.en).slice(0, 400), done: false });
     if (app.state.asks.length > 60) app.state.asks.shift();
     return true;
   }
-  const finish = () => { if (opts.mission && stats.asked > 0 && i >= plan.length) (app.state.days[app.day()] ||= { q: 0, c: 0, ms: 0, mq: 0 }).done = true; return stats; };
+  // Completion is awarded only when the daily answer goal was reached in answer().
+  // A shortened plan (for example, after setting a skill aside) is not a completed mission.
+  const finish = () => stats;
   return { next, answer, assisted, askParent, finish, get current() { return cur; }, stats };
 }
 

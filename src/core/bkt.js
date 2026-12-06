@@ -100,7 +100,7 @@ export function refit(states, log, { onlyMissing = false } = {}) {
   if (!states || !Array.isArray(log)) return 0;
   const acc = new Map();
   for (const r of log) {
-    if (!r || typeof r.s !== 'string' || typeof r.p0 !== 'number') continue;
+    if (!r || r.a === 1 || typeof r.s !== 'string' || typeof r.p0 !== 'number') continue;
     if (!states[r.s]) continue;
     const a = acc.get(r.s) || { hn: 0, he: 0, ln: 0, lc: 0 };
     if (r.p0 >= 0.85) { a.hn++; if (!r.ok) a.he++; }

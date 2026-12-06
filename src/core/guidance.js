@@ -4,6 +4,7 @@
 // retries the original. The scaffold can itself be missed, which opens one more level (MAX_DEPTH).
 import { rng } from './rng.js';
 import { L } from './i18n.js';
+import { questionKey } from './question-key.js';
 
 export const MAX_DEPTH = 2;
 export const COMEBACK_STARS = 2;
@@ -14,15 +15,13 @@ export function hintFor(sk, misc, trap) {
 }
 
 // Multiple choice: keep the right answer and ONE wrong option. Other kinds are returned unchanged.
-export function narrow(q, r) {
+export function narrow(q, r, target = null) {
   if (q.kind !== 'mcq' || q.options.length <= 2) return q;
   const wrongs = q.options.map((o, i) => i).filter(i => i !== q.answer);
-  const keep = [q.answer, r.pick(wrongs)].sort((a, b) => a - b);
+  const relevant = wrongs.filter(i => target && q.options[i].m === target);
+  const keep = [q.answer, r.pick(relevant.length ? relevant : wrongs)].sort((a, b) => a - b);
   return { ...q, options: keep.map(i => q.options[i]), answer: keep.indexOf(q.answer) };
 }
-
-const itemKey = i => (typeof i === 'object' ? i.en : String(i));
-const promptKey = q => (typeof q.prompt === 'object' ? q.prompt.en : String(q.prompt)) + [...(q.items || []), ...(q.left || [])].map(itemKey).sort().join('|');
 
 // -> { skill, q, worked: L|null, mode: 'prereq' | 'worked' }
 // prereq: a question from a skill this one is built on (easier by construction).
@@ -35,7 +34,7 @@ export function scaffoldFor(byId, sk, missed, seed) {
     return { skill: p, q: { ...p.gen(rng(seed + 1), 1), skill: p.id }, worked: null, mode: 'prereq' };
   }
   let q = null;
-  for (let k = 0; k < 8; k++) { q = narrow(sk.gen(rng(seed + 31 * (k + 1)), 1), rng(seed + k)); if (promptKey(q) !== promptKey(missed)) break; }
+  for (let k = 0; k < 8; k++) { q = narrow(sk.gen(rng(seed + 31 * (k + 1)), 1), rng(seed + k)); if (questionKey(q) !== questionKey(missed)) break; }
   return { skill: sk, q: { ...q, skill: sk.id }, worked: missed.explain || null, mode: 'worked' };
 }
 

@@ -25,9 +25,13 @@ fails if the bundle gains a `fetch`, a socket or an external resource
 | Daily quest: the day, the chosen quest id, whether it was claimed, and the lifetime number of claimed quests | Keep a self-chosen goal and pay its stars once | `memory` | Until erased | Nobody |
 | Story progress: which story was seen or finished, the day, and how many reflections were completed | Let the child revisit a story and a parent see that it was read | `memory` | Until erased | Nobody |
 
-The learning model itself (BKT estimates and personal slip/learn rates) is arithmetic on
-those local records. It is not a separate dataset, is never transmitted, and is deleted with
-the records it is derived from; see [LEARNING.md](LEARNING.md).
+The learning model itself (BKT estimates, personal slip/learn rates and recent practice
+patterns) is arithmetic on those local records. Graded log rows can include the authored
+misconception identifiers tested by a question, so later independent success can reduce a
+practice cue; they do not include answer text. These records serve the existing teaching and
+memory purposes, remain on the device, travel in guardian backups, and are erased with the
+learning data. The updated notice is policy version 1.2, so an existing guardian is asked
+to renew consent before continuing. See [LEARNING.md](LEARNING.md).
 
 Never collected: audio or video recordings, camera, location, contacts, advertising id,
 device fingerprints, behavioural profiles, third-party analytics. The optional `voice`

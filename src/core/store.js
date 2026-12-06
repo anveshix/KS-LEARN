@@ -98,6 +98,10 @@ export function sanitize(raw) {
     if (!obj(r) || !date(r.d) || !SKILL_ID.test(r.s)) continue;
     const row = { d: r.d, s: r.s, ok: r.ok ? 1 : 0, ms: int(r.ms, 0, 180000, 0) };
     if (typeof r.m === 'string' && WORD.test(r.m)) row.m = r.m;
+    if (Array.isArray(r.tags)) {
+      const tags = [...new Set(r.tags.slice(0, 8).filter(t => typeof t === 'string' && WORD.test(t)))];
+      if (tags.length) row.tags = tags;
+    }
     if (r.a === 1) { row.a = 1; row.w = num(r.w, 0.05, 1, 0.5); row.lv = int(r.lv, 1, 4, 1); }
     else { row.w = 1; row.lv = 0; }
     if (Number.isFinite(r.p0)) row.p0 = num(r.p0, 0.001, 0.999, 0.2);

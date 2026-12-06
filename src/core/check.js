@@ -13,12 +13,23 @@ export function parseFrac(s) {
   if (String(s).length > 40) return null;
   s = norm(s);
   let m;
-  if ((m = s.match(/^(-?\d+)\s*\/\s*(\d+)$/))) return +m[2] ? { n: +m[1], d: +m[2] } : null;
-  if ((m = s.match(/^(\d+)\s+(\d+)\s*\/\s*(\d+)$/))) return +m[3] ? { n: +m[1] * +m[3] + +m[2], d: +m[3] } : null;
-  if (/^-?\d+$/.test(s)) return { n: +s, d: 1 };
+  if ((m = s.match(/^(-?\d+)\s*\/\s*(\d+)$/))) {
+    const n = Number(m[1]), d = Number(m[2]);
+    return Number.isSafeInteger(n) && Number.isSafeInteger(d) && d > 0 ? { n, d } : null;
+  }
+  if ((m = s.match(/^(\d+)\s+(\d+)\s*\/\s*(\d+)$/))) {
+    const whole = Number(m[1]), part = Number(m[2]), d = Number(m[3]);
+    if (![whole, part, d].every(Number.isSafeInteger) || d <= 0) return null;
+    const n = whole * d + part;
+    return Number.isSafeInteger(n) ? { n, d } : null;
+  }
+  if (/^-?\d+$/.test(s)) { const n = Number(s); return Number.isSafeInteger(n) ? { n, d: 1 } : null; }
   return null;
 }
-export const fracEq = (a, b) => a.n * b.d === b.n * a.d;
+// Cross-products can exceed Number's exact integer range even if each input is safe.
+export const fracEq = (a, b) => !!a && !!b
+  && [a.n, a.d, b.n, b.d].every(Number.isSafeInteger) && a.d > 0 && b.d > 0
+  && BigInt(a.n) * BigInt(b.d) === BigInt(b.n) * BigInt(a.d);
 
 // -> { valid, ok, trap }  valid=false means "not an answer" (never graded).
 export function check(q, raw) {
@@ -43,7 +54,7 @@ export function check(q, raw) {
     const f = parseFrac(raw);
     if (!f) return { valid: false };
     const ok = fracEq(f, q.answer);
-    const t = ok ? null : (q.traps || []).find(x => f.n === x.n && f.d === x.d);
+    const t = ok ? null : (q.traps || []).find(x => fracEq(f, x));
     return { valid: true, ok, trap: t ? t.m : null };
   }
   const v = norm(raw);
