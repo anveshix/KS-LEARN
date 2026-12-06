@@ -8,13 +8,14 @@ import PACK from './enc-packed.js';
 
 const S = {
   title: L('Encyclopedia', 'ज्ञानकोश'),
-  intro: L('Amazing things about space, Earth, your body, animals, plants, science, India and numbers. Open a card and be surprised.', 'अंतरिक्ष, पृथ्वी, शरीर, जानवर, पौधे, विज्ञान, भारत और संख्याओं की अद्भुत बातें। कोई भी कार्ड खोलो और हैरान हो जाओ।'),
+  intro: L('Amazing things about space, Earth, your body, animals, plants, science, India, social science, technology and AI. Open a card and be surprised.', 'अंतरिक्ष, पृथ्वी, शरीर, जानवर, पौधे, विज्ञान, भारत, सामाजिक विज्ञान, तकनीक और AI की अद्भुत बातें। कोई भी कार्ड खोलो और हैरान हो जाओ।'),
   today: L('Wow of the day', 'आज की हैरान करने वाली बात'),
   search: L('Search (for example: tiger, light, zero)', 'खोजो (जैसे: बाघ, प्रकाश, शून्य)'),
   all: L('All', 'सभी'),
   surprise: L('Surprise me', 'कुछ नया दिखाओ'),
   none: L('Nothing found. Try another word.', 'कुछ नहीं मिला। कोई दूसरा शब्द आज़माओ।'),
   wow: L('Wow!', 'वाह!'),
+  think: L('Think:', 'सोचो:'), reveal: L('Show the answer after you think', 'सोचने के बाद उत्तर देखो'),
   entries: L('entries', 'प्रविष्टियाँ'),
   loading: L('Opening the encyclopedia…', 'ज्ञानकोश खुल रहा है…'),
   failed: L('This browser cannot open the encyclopedia. Please update it.', 'यह ब्राउज़र ज्ञानकोश नहीं खोल सका। कृपया उसे अपडेट करो।'),
@@ -39,7 +40,9 @@ export function createEncyclopediaUI(ctx) {
     h('summary', {}, h('span', { class: 'enc-ico', 'aria-hidden': 'true' }, e.ico), h('span', { class: 'enc-t' }, t(e.title))),
     h('span', { class: 'chip enc-tag' }, `${CATS[e.cat][0]} ${u(catName(e.cat))}`),
     h('p', {}, t(e.body)),
-    h('p', { class: 'enc-wow' }, h('b', {}, `🤯 ${u(S.wow)} `), t(e.wow)));
+    h('p', { class: 'enc-wow' }, h('b', {}, `🤯 ${u(S.wow)} `), t(e.wow)),
+    e.think ? h('div', { class: 'enc-think' }, h('p', {}, h('b', {}, `🤔 ${u(S.think)} `), t(e.think.q)),
+      h('details', {}, h('summary', {}, u(S.reveal)), h('p', {}, t(e.think.a)))) : null);
 
   async function viewEncyclopedia() {
     mount(header(), h('main', { class: 'wrap' }, h('section', { class: 'card' }, h('p', { role: 'status' }, u(S.loading)))), nav('home'));

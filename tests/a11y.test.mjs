@@ -1,6 +1,7 @@
 // Accessibility gate: every core route is rendered in a real DOM and scanned with axe-core,
 // and every sheet is checked for the dialog contract (modal, focus, Tab, Escape, return).
 // Colour contrast is covered separately by the token maths in the audit: jsdom has no layout.
+import { ROWS } from '../src/content/encyclopedia.js';
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -155,7 +156,8 @@ test('the encyclopedia filters by search and category and opens a card', async (
   assert.ok(hit.length >= 1 && hit.length < 12, 'search narrows');
   input.value = ''; input.dispatchEvent(new window.Event('input', { bubbles: true }));
   [...doc.querySelectorAll('.chips .chip')].find(b => b.textContent.includes('Space')).click();
-  assert.ok(doc.querySelectorAll('.enc-list .enc-card').length === 8, 'category narrows to 8');
+  const spaceN = ROWS.filter(r => r[0] === 'sp').length;
+  assert.ok(doc.querySelectorAll('.enc-list .enc-card').length === Math.min(12, spaceN), 'category narrows to Space, first page');
   assert.ok(doc.querySelector('.enc-today .enc-card[open]'), 'fact of the day is open');
 });
 

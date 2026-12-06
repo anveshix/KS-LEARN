@@ -8,8 +8,9 @@ export const catName = id => L(CATS[id][1], CATS[id][2]);
 // Rows -> entries. `id` is stable (category + index) so a link or "surprise me" can name one.
 export function toEntries(rows) {
   const n = {};
-  return rows.map(([cat, ico, te, th, be, bh, we, wh]) => ({
+  return rows.map(([cat, ico, te, th, be, bh, we, wh, qe, qh, ae, ah]) => ({
     id: `${cat}${n[cat] = (n[cat] || 0) + 1}`, cat, ico, title: L(te, th), body: L(be, bh), wow: L(we, wh),
+    think: qe ? { q: L(qe, qh), a: L(ae, ah) } : null,
   }));
 }
 
@@ -21,7 +22,7 @@ export async function unpack(b64) {
   return JSON.parse(await new Response(stream).text());
 }
 
-const hay = e => `${e.title.en} ${e.title.hi} ${e.body.en} ${e.body.hi} ${e.wow.en} ${e.wow.hi}`.toLowerCase();
+const hay = e => `${e.title.en} ${e.title.hi} ${e.body.en} ${e.body.hi} ${e.wow.en} ${e.wow.hi} ${e.think ? e.think.q.en + ' ' + e.think.q.hi : ''}`.toLowerCase();
 export function search(entries, query = '', cat = '') {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   return entries.filter(e => (!cat || e.cat === cat) && words.every(w => hay(e).includes(w)));
