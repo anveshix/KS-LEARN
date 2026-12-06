@@ -1,5 +1,6 @@
 // English Coach: where the learner stands, a 20-question level check, a booster and Talk Time.
 import { L } from '../core/i18n.js';
+import { xtile } from './dom.js';
 import { EN_GROUPS, levelReport, LEVEL_NAME, band, TALK, WRITE_CHECK } from '../core/english.js';
 
 const S = {
@@ -18,7 +19,7 @@ const S = {
   checklist: L('Before you finish writing, check:', 'लिखने के बाद जाँचो:'),
   back: L('Back to home', 'मुख्य पृष्ठ'),
   strong: L('Strong', 'मज़बूत'), ok: L('Getting there', 'ठीक है'), weak: L('Needs practice', 'अभ्यास चाहिए'), none: L('Not checked', 'जाँचा नहीं'),
-  homeLine: L('Tenses, nouns, articles and talking', 'काल, संज्ञा, articles और बातचीत'),
+  homeLine: L('Grammar and talking', 'व्याकरण और बातचीत'),
   open: L('Open', 'खोलो'),
   yourLevel: L('Your English is at', 'तुम्हारी अंग्रेज़ी है'),
   strongT: L('Strong topics', 'मज़बूत विषय'), weakT: L('Practise first', 'पहले अभ्यास करो'),
@@ -32,11 +33,7 @@ export function createEnglishUI(ctx) {
   const { getState, h, mount, go, header, nav, u, t, getSkills, startCheck, startBooster, startSkill, speak, canSpeak, skillStatus, unlocked } = ctx;
 
   function homeTile() {
-    return h('section', { class: 'card tile b-half' },
-      h('div', { class: 'eyebrow' }, `🗣️ ${u(S.title)}`),
-      h('span', { class: 'big-ico', 'aria-hidden': 'true' }, '✍️'),
-      h('p', { class: 'muted small' }, u(S.homeLine)),
-      h('button', { class: 'btn small', onclick: () => go('english') }, u(S.open)));
+    return xtile('english', '✍️', u(S.title), u(S.homeLine));
   }
 
   const pct = r => `${Math.round(r * 100)}%`;

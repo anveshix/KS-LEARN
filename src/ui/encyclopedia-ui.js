@@ -1,6 +1,7 @@
 // Encyclopedia screen: fact of the day, search, category chips and open-me cards.
 // Reading only: nothing is scored, saved or sent. The text is unpacked on first open.
 import { L } from '../core/i18n.js';
+import { xtile } from './dom.js';
 import { unpack, toEntries, search, factOfDay, CAT_IDS, catName } from '../core/encyclopedia.js';
 import { CATS } from '../content/encyclopedia.js';
 import PACK from './enc-packed.js';
@@ -18,7 +19,7 @@ const S = {
   loading: L('Opening the encyclopedia…', 'ज्ञानकोश खुल रहा है…'),
   failed: L('This browser cannot open the encyclopedia. Please update it.', 'यह ब्राउज़र ज्ञानकोश नहीं खोल सका। कृपया उसे अपडेट करो।'),
   home: L('Back to home', 'मुख्य पृष्ठ'),
-  homeLine: L('66 amazing facts to explore', '66 अद्भुत बातें खोजने के लिए'),
+  homeLine: L('66 amazing facts', '66 अद्भुत बातें'),
   open: L('Open', 'खोलो'),
 };
 let cache = null;
@@ -30,11 +31,7 @@ export function createEncyclopediaUI(ctx) {
   const { h, mount, go, header, nav, today, u, t } = ctx;
 
   function homeTile() {
-    return h('section', { class: 'card tile b-half' },
-      h('div', { class: 'eyebrow' }, `📚 ${u(S.title)}`),
-      h('span', { class: 'big-ico', 'aria-hidden': 'true' }, '🤯'),
-      h('p', { class: 'muted small' }, u(S.homeLine)),
-      h('button', { class: 'btn small', onclick: () => go('encyclopedia') }, u(S.open)));
+    return xtile('encyclopedia', '📚', u(S.title), u(S.homeLine));
   }
 
   const card = (e, open = false) => h('details', { class: 'card enc-card', id: 'enc-' + e.id, open },
