@@ -26,6 +26,7 @@ import { createAccountFlow } from './account-ui.js';
 import { createLabsUI } from './labs-ui.js';
 import { createEncyclopediaUI } from './encyclopedia-ui.js';
 import { createEnglishUI } from './english-ui.js';
+import { createStudioUI } from './studio-ui.js';
 import { createProgressUI } from './progress-ui.js';
 import { sync as ecoSync, avatarIcon } from '../core/economy.js';
 import { checkPlan, boosterPlan, applyCheck } from '../core/english.js';
@@ -105,6 +106,7 @@ const wellbeingUI = createWellbeingUI(uiCtx());
 const questsUI = createQuestsUI(uiCtx());
 const storiesUI = createStoriesUI(uiCtx());
 const encUI = createEncyclopediaUI(uiCtx());
+const studioUI = createStudioUI(uiCtx());
 const progUI = createProgressUI({ ...uiCtx(), getSkills: () => skills });
 const engUI = createEnglishUI({ ...uiCtx(), getSkills: () => skills, T, skillStatus, unlocked, startCheck: () => startEnglishCheck(), startBooster: w => startEnglishBooster(w),
   speak: x => voice.speak(x), canSpeak: () => voice.available() });
@@ -382,7 +384,7 @@ function viewHome() {
     h('div', { class: 'eyebrow' }, `🧩 ${u(T.contentGap)}`), h('p', { class: 'muted small' }, u(T.contentGapNote)), h('p', { class: 'small' }, gaps.map(strandName).join(' · '))) : null;
   const labSum = labSummary(state);
   const explore = h('section', { class: 'home-sec', 'aria-label': u(L('Explore', 'खोजो')) }, h('h2', { class: 'sec-h' }, u(L('Explore', 'खोजो'))),
-    h('div', { class: 'xgrid' }, progUI.homeTile(), engUI.homeTile(), encUI.homeTile(), xtile('labs', '🔭', u(T.labs), `${labSum.done}/${labSum.total}`), storiesUI.homeTile(), questsUI.homeTile(), wellbeingUI.homeTile()));
+    h('div', { class: 'xgrid' }, progUI.homeTile(), studioUI.homeTile(), engUI.homeTile(), encUI.homeTile(), xtile('labs', '🔭', u(T.labs), `${labSum.done}/${labSum.total}`), storiesUI.homeTile(), questsUI.homeTile(), wellbeingUI.homeTile()));
   const masteredN = skills.filter(sk => state.skills[sk.id] && state.skills[sk.id].m).length;
   const got = Object.keys(state.rw.badges).length;
   const more = h('details', { class: 'card more' },
@@ -972,7 +974,7 @@ function restoreCard() {
 function go(route) { if (location.hash !== '#' + route) location.hash = route; else render(); }
 function render() {
   voice.stop();
-  labsUI.stopLab();
+  labsUI.stopLab(); studioUI.stop();
   wellbeingUI.stop();
   if (!state.profile) {
     // First run, in order: notice and consent, guardian account, child profile. A reload
@@ -1005,6 +1007,7 @@ function render() {
   if (r === 'labs') return labsUI.viewLabs();
   if (r.startsWith('labs/')) return labsUI.viewLab(r.slice(5));
   if (r === 'english') return engUI.viewEnglish();
+  if (r === 'studio') return studioUI.viewStudio();
   if (r === 'progress') return progUI.viewProgress();
   if (r.startsWith('cert/')) return progUI.viewCert(r.slice(5));
   if (r === 'encyclopedia') return encUI.viewEncyclopedia();

@@ -84,3 +84,7 @@ round-robin across every strand, weakest first, rotated by day so different skil
 time. Hardness is chosen at draw time (`src/core/challenge.js`): the generator is sampled
 several times and the most demanding question (bigger numbers, more misconception traps) is
 served. Nothing above class 6 is served, and each such card is labelled "💪 challenge".
+
+## Code Studio (Class 4+)
+
+Block-based turtle graphics (`src/core/blocks.js`, `src/ui/studio-ui.js`): the sprite draws, stamps shapes, fires sparkles and mirrors the pattern. Blocks unlock by class (4: move/turn/repeat/pen/stamp/sparkle/background; 5: step variable; 6: mirror copies). 10 missions check what was drawn, not which blocks were used, and each has a worked answer that the tests verify. Stars are paid once per mission. Only mission completion dates are stored (`state.code.done`); drawings are never saved or sent.
