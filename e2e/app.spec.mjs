@@ -1,0 +1,226 @@
+import { test, expect } from '@playwright/test';
+import { freshState, STORE_KEY } from '../src/core/store.js';
+import { makePin } from '../src/core/pin.js';
+import { grantConsent, makeGuardianToken } from '../src/core/consent.js';
+import { createAccount } from '../src/core/account.js';
+import { newSkillState } from '../src/core/mastery.js';
+import { academicYear } from '../src/core/planner.js';
+import { BY_ID } from '../src/content/index.js';
+import { rng } from '../src/core/rng.js';
+
+const PASS = 'Tulsi leaf meadow 2026';
+const errorsByPage = new WeakMap();
+
+test.beforeEach(async ({ page }) => {
+  const errors = [];
+  errorsByPage.set(page, errors);
+  page.on('pageerror', error => errors.push(error.message));
+  // Dismiss only the ordinary reward dialog when it appears between actions.
+  await page.addLocatorHandler(page.locator('#cel-ok'), button => button.click());
+});
+test.afterEach(async ({ page }) => {
+  expect(errorsByPage.get(page), 'no uncaught browser errors').toEqual([]);
+});
+
+async function learnerState() {
+  const now = new Date(), token = makeGuardianToken();
+  const consent = grantConsent({ guardianName: 'Asha Devi', relation: 'mother', age: 9, cls: 5,
+    purposes: {}, token, typedToken: token.text }, { now });
+  if (!consent.record) throw new Error(`Consent fixture: ${consent.issues}`);
+  const account = await createAccount({ name: 'Asha Devi', passphrase: PASS }, { now, kdf: { fastRounds: 10000, slowRounds: 1000 } });
+  if (!account.ok) throw new Error('Could not create guardian fixture');
+  const state = freshState();
+  state.consent = consent.record; state.account = account.account;
+  state.profile = { name: 'Meera', cls: 5, ay0: academicYear(now), lang: 'en', dailyQ: 18,
+    pin: makePin('1234'), off: [], autoRead: false, created: null };
+  // Authentic local progress unlocks the prerequisite-gated exercises, without any production test hooks.
+  for (const [id, p] of [['m.add3', 0.9], ['m.sub3', 0.1], ['t.capitals', 0.9]]) {
+    state.skills[id] = { ...newSkillState(false), m: true, p, seen: true };
+  }
+  return state;
+}
+
+async function boot(page) {
+  const state = await learnerState();
+  await page.addInitScript(({ key, state }) => localStorage.setItem(key, JSON.stringify(state)), { key: STORE_KEY, state });
+  await page.goto('/ks-learn.html');
+  await expect(page.locator('.mission')).toBeVisible();
+}
+async function stateOf(page) { return page.evaluate(key => JSON.parse(localStorage.getItem(key)), STORE_KEY); }
+async function openSkill(page, strand, title) {
+  await page.locator('a[href="#map"]').click();
+  await page.locator(`.chips .s-${strand}`).click();
+  await page.locator('.sk-btn').filter({ hasText: title }).first().click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Practise this' }).click();
+  await expect(page.locator('.card.q')).toBeVisible();
+}
+async function submitText(page, value) {
+  await page.locator('#ans').fill(value);
+  await page.locator('.answer-row .btn').click();
+}
+async function assertNoOverflow(page) {
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+}
+// Recover the expected answer from the authored bank, not from a hidden DOM attribute.
+function findByPrompt(id, prompt) {
+  for (let seed = 1; seed <= 2000; seed++) {
+    const q = BY_ID[id].gen(rng(seed * 7919 + 13));
+    if ((typeof q.prompt === 'string' ? q.prompt : q.prompt.en) === prompt) return q;
+  }
+  throw new Error(`No authored question for ${id}: ${prompt}`);
+}
+
+// This app has a device-local learner profile, not a student username/password login.
+test('guardian consent, local account and learner setup lead to the student home', async ({ page }) => {
+  await page.goto('/ks-learn.html');
+  await expect(page.locator('#cg-ack')).toBeVisible();
+  await page.locator('#onb-next').click();
+  await expect(page.locator('#cg-err')).toBeVisible();
+  await page.locator('#cg-ack').check(); await page.locator('#onb-next').click();
+  await page.locator('#cg-name').fill('Asha Devi'); await page.locator('#cg-rel').selectOption('mother');
+  await page.locator('#cg-age').fill('9'); await page.locator('#cg-attest').check();
+  await page.locator('#onb-next').click();
+  await page.locator('#ct-in').fill((await page.locator('#ct-token').innerText()).trim());
+  await page.locator('#ct-verify').click(); await page.locator('#onb-done').click();
+  await expect(page.locator('#reg-name')).toBeVisible();
+  await page.locator('#reg-pass').fill(PASS); await page.locator('#reg-pass2').fill(PASS);
+  await page.locator('#reg-submit').click();
+  await expect(page.locator('#rec-code')).toBeVisible({ timeout: 20000 });
+  await page.locator('#rec-ack').check(); await page.locator('#rec-done').click();
+  await page.locator('#f-name').fill('Meera'); await page.locator('#f-pin').fill('1234');
+  await page.locator('#f-lang').selectOption('en'); await page.locator('#setup button[type=submit]').click();
+  await expect(page.locator('.mission')).toBeVisible();
+  const state = await stateOf(page);
+  expect(state.profile.name).toBe('Meera');
+  expect(state.consent.guardian.name).toBe('Asha Devi');
+  expect(JSON.stringify(state.account)).not.toContain(PASS);
+  await page.reload(); await expect(page.locator('.mission')).toBeVisible();
+});
+
+test('guardian can sign in locally, and an incorrect passphrase is rejected', async ({ page }) => {
+  await boot(page);
+  await page.locator('a[href="#parent"]').click();
+  await page.getByRole('button', { name: 'Sign in with the guardian account' }).click();
+  await page.locator('#login-pass').fill('not the passphrase'); await page.locator('#login-submit').click();
+  await expect(page.locator('#login-err')).toBeVisible();
+  await page.locator('#login-pass').fill(PASS); await page.locator('#login-submit').click();
+  await expect(page.locator('#s-lang')).toBeVisible();
+  expect((await stateOf(page)).account.loginCount).toBe(1);
+});
+
+test('all eight real learning domains can be navigated and their skill sheets opened', async ({ page }) => {
+  await boot(page);
+  await page.locator('a[href="#map"]').click();
+  for (const strand of ['m', 'e', 'h', 's', 'l', 'c', 'g', 't']) {
+    await page.locator(`.chips .s-${strand}`).click();
+    await expect(page.locator(`.chips .s-${strand}`)).toHaveAttribute('aria-selected', 'true');
+    await page.locator('.sk-btn').first().click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  }
+});
+
+test('wrong answer opens a weakest-prerequisite scaffold, regenerates the next rung and records assisted retry', async ({ page }) => {
+  await boot(page);
+  await openSkill(page, 'm', 'Add and subtract large numbers');
+  const prompt = await page.locator('.card.q .prompt').innerText();
+  const parts = prompt.match(/(Add|Subtract):\s*([\d,]+)\s*[+−]\s*([\d,]+)/);
+  expect(parts).not.toBeNull();
+  const a = Number(parts[2].replaceAll(',', '')), b = Number(parts[3].replaceAll(',', ''));
+  const correct = parts[1] === 'Add' ? a + b : a - b;
+  await submitText(page, String(correct + 1));
+  await expect(page.locator('.feedback.try .hint')).toBeVisible();
+  await expect(page.locator('.card.q .feedback')).not.toHaveClass(/bad/);
+  await page.locator('.card.q .actions .btn.primary').click();
+  await expect(page.locator('.card.guide')).toContainText('Subtract 3-digit numbers');
+  await submitText(page, '99999999');
+  await expect(page.locator('.card.guide .feedback.try')).toBeVisible();
+  await page.locator('.card.guide .actions .btn.primary').click();
+  await expect(page.locator('.card.guide')).toContainText('Worked example');
+  await submitText(page, '99999999');
+  await expect(page.locator('.card.guide .feedback.try')).toBeVisible();
+  await page.locator('.card.guide .actions .btn.primary').click();
+  await expect(page.locator('.card.guide .eyebrow').first()).toContainText('Second try');
+  await expect(page.locator('.card.guide .prompt')).toHaveText(prompt);
+  await submitText(page, String(correct));
+  await expect(page.locator('.card.guide .feedback.good')).toBeVisible();
+  const log = (await stateOf(page)).log;
+  expect(log.filter(r => r.s === 'm.addsub5' && !r.a)).toHaveLength(1);
+  expect(log.filter(r => r.a).map(r => r.lv)).toEqual([1, 2, 4]);
+  expect(log.find(r => r.a && r.lv === 1).s).toBe('m.sub3');
+  expect(log.find(r => r.a && r.lv === 4).ok).toBe(1);
+});
+
+test('numeric and fraction answers accept valid input and reject blank input', async ({ page }) => {
+  await boot(page);
+  await openSkill(page, 'm', 'Add 3-digit numbers');
+  const prompt = await page.locator('.card.q .prompt').innerText();
+  const m = prompt.match(/Add:\s*([\d,]+)\s*\+\s*([\d,]+)/);
+  expect(m).not.toBeNull();
+  await submitText(page, '');
+  await expect(page.locator('.feedback.note')).toBeVisible();
+  expect((await stateOf(page)).log).toHaveLength(0);
+  await submitText(page, String(Number(m[1].replaceAll(',', '')) + Number(m[2].replaceAll(',', ''))));
+  await expect(page.locator('.feedback.good')).toBeVisible();
+  await page.locator('.qhead .btn').click();
+  await openSkill(page, 'm', 'Add and subtract like fractions');
+  const frac = await page.locator('.card.q .prompt').innerText();
+  const f = frac.match(/(Add|Subtract):\s*(\d+)\/(\d+)\s*[+−]\s*(\d+)\/(\d+)/);
+  expect(f).not.toBeNull();
+  const numerator = f[1] === 'Add' ? Number(f[2]) + Number(f[4]) : Number(f[2]) - Number(f[4]);
+  await submitText(page, `${numerator}/${f[3]}`);
+  await expect(page.locator('.feedback.good')).toBeVisible();
+});
+
+test('multiple choice, text, ordering and matching questions can be answered', async ({ page }) => {
+  await boot(page);
+  await openSkill(page, 's', 'Plants: parts and their work');
+  await expect(page.locator('.opt')).toHaveCount(4);
+  const mcq = findByPrompt('s.plants', await page.locator('.prompt').innerText());
+  await page.locator('.opt').getByText(mcq.options[mcq.answer].t.en, { exact: true }).click();
+  await expect(page.locator('.feedback.good')).toBeVisible();
+  await page.locator('.qhead .btn').click();
+  await openSkill(page, 'e', 'Plural nouns');
+  const textQuestion = findByPrompt('e.plural', await page.locator('.prompt').innerText());
+  await submitText(page, textQuestion.answer);
+  await expect(page.locator('.feedback.good')).toBeVisible();
+  await page.locator('.qhead .btn').click();
+  await openSkill(page, 'e', 'Build the sentence');
+  await page.locator('.answer-row .btn').click();
+  await expect(page.locator('.feedback.note')).toBeVisible();
+  while (await page.locator('.ord-bank .tile-btn:not([disabled])').count()) await page.locator('.ord-bank .tile-btn:not([disabled])').first().click();
+  await page.locator('.answer-row .btn').click();
+  await expect(page.locator('.feedback.good, .feedback.try')).toBeVisible();
+  await page.locator('.qhead .btn').click();
+  await openSkill(page, 't', 'Match: state and capital');
+  const left = page.locator('.m-col').first(), right = page.locator('.m-col').last();
+  while (await left.locator('.tile-btn:not(.paired)').count()) {
+    await left.locator('.tile-btn:not(.paired)').first().click();
+    await right.locator('.tile-btn:not(.paired)').first().click();
+  }
+  await page.locator('.answer-row .btn').click();
+  await expect(page.locator('.feedback.good, .feedback.try')).toBeVisible();
+  expect((await stateOf(page)).log.filter(r => !r.a)).toHaveLength(4);
+});
+
+test('home, skill map, subject dialog and practice fit phone and desktop widths', async ({ page }) => {
+  await boot(page);
+  for (const width of [320, 390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.locator('a[href="#home"]').click(); await expect(page.locator('.mission')).toBeVisible();
+    await assertNoOverflow(page);
+    await page.locator('a[href="#map"]').click(); await expect(page.locator('.sk-btn').first()).toBeVisible();
+    await assertNoOverflow(page);
+    await page.locator('.sk-btn').first().click(); await expect(page.getByRole('dialog')).toBeVisible();
+    await assertNoOverflow(page);
+    await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+  }
+  await openSkill(page, 'm', 'Add 3-digit numbers');
+  for (const width of [320, 390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 800 }); await assertNoOverflow(page);
+    await expect(page.locator('#ans')).toBeVisible();
+  }
+});

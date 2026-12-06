@@ -18,7 +18,8 @@ import { orderWidget, matchWidget } from './widgets.js';
 import { MARK_URI } from './mark.js';
 import { check } from '../core/check.js';
 import { hintFor, MSG } from '../core/guidance.js';
-import { buildLadder, evidenceFor, FADE, LABEL } from '../core/scaffold.js';
+import { buildLadder, nextLadderStep, evidenceFor, FADE, LABEL } from '../core/scaffold.js';
+import { practicePattern, supportMastery } from '../core/adaptive.js';
 import { guessRate } from '../core/mastery.js';
 import { refit } from '../core/bkt.js';
 import { createConsentFlow } from './consent-ui.js';
@@ -581,7 +582,7 @@ function question(cur) {
       nextBtn.remove();
       // Support fades with the estimate: a learner near mastery gets the hint and a retry first;
       // a learner who is still building gets the ladder first. Both are always one tap away.
-      const s = state.skills[sk.id], p = s ? s.p : 0.2, high = p >= FADE.high;
+      const s = state.skills[sk.id], p = supportMastery(s ? s.p : 0.2, practicePattern(state.log, sk.id)), high = p >= FADE.high;
       const retryBtn = h('button', { class: `btn ${high ? 'primary pulse' : 'ghost'} big`, onclick: () => showRetry(cur, { q, sk, trap: res.trap }, true) }, u(MSG.tryAgain));
       const learnBtn = h('button', { class: `btn ${high ? 'ghost' : 'primary pulse'} big`, onclick: () => guide(cur, { q, sk, trap: res.trap }, high) }, u(MSG.easier));
       actions.append(high ? retryBtn : learnBtn, high ? learnBtn : retryBtn);
@@ -634,30 +635,35 @@ const verdictP = (icon, v) => h('p', { class: 'verdict' }, `${icon} ${u(v)}`);
 const hintP = (sk, trap) => h('p', { class: 'hint' }, h('b', {}, `💡 ${u(MSG.hintLbl)}: `), t(hintFor(sk, app.misc, trap).text));
 const nextQuestion = () => step(run.s.next());
 
-// The ladder is built once per miss, so its rungs are stable while the child works through them.
+// The next rung is rebuilt after a missed scaffold using the latest local estimates.
 // `forced` is used only when a learner near mastery asks to see the steps anyway.
 function guide(cur, orig, forced = false, onDone = nextQuestion) {
   const s = state.skills[orig.sk.id];
   const ladder = buildLadder({
-    byId, skill: orig.sk, missed: orig.q, misc: app.misc, states: state.skills, trap: orig.trap,
+    byId, skill: orig.sk, missed: orig.q, misc: app.misc, states: state.skills, log: state.log, trap: orig.trap,
     seed: (Date.now() & 0x7fffffff), mastery: forced ? 0.2 : (s ? s.p : 0.2),
   });
   if (!ladder.steps.length) return showRetry(cur, orig, true, onDone);
   rung(cur, orig, ladder, 0, onDone);
 }
 function rung(cur, orig, ladder, idx, onDone) {
-  const step = ladder.steps[idx], last = idx >= ladder.steps.length - 1;
+  const step = ladder.steps[idx];
   const intro = step.worked
     ? h('div', { class: 'example' }, h('div', { class: 'eyebrow' }, `📖 ${u(MSG.worked)}`), h('p', {}, tx(step.worked, M())))
     : h('p', { class: 'muted' }, `🌱 ${u(MSG.prereqNote)} · ${t(step.skill.title)}`);
   const retry = () => showRetry(cur, orig, true, onDone);
-  const mc = miniCard(step.q, step.skill, { tag: `🪜 ${u(step.note)} · ${idx + 1}/${ladder.steps.length}`, intro, after: (res, c) => {
+  const mc = miniCard(step.q, step.skill, { tag: `🪜 ${u(step.note)} · ${idx + 1}`, intro, after: (res, c) => {
     run.s.assisted({ skill: step.skill.id, ok: res.ok, guess: guessRate(step.q), level: step.level, ms: c.ms, weight: step.evidence });
     persist();
     if (res.ok) { c.say('good', [verdictP('✅', MSG.scaffoldOk), h('p', {}, tx(step.q.explain, M()))]); return c.next(u(MSG.tryOrig), retry); }
-    if (!last) { // this rung was missed too: one step lower, then back up to the original
+    const next = idx === 0 ? nextLadderStep({
+      byId, skill: orig.sk, missed: orig.q, misc: app.misc, states: state.skills, log: state.log,
+      trap: step.skill.id === orig.sk.id ? (res.trap || orig.trap) : orig.trap,
+      seed: (Date.now() & 0x7fffffff),
+    }, step) : null;
+    if (next) {
       c.say('try', [verdictP('🤔', MSG.oops), hintP(step.skill, res.trap)]);
-      return c.next(u(MSG.easier), () => rung(cur, orig, ladder, idx + 1, onDone));
+      return c.next(u(MSG.easier), () => rung(cur, orig, { steps: [step, next] }, 1, onDone));
     }
     c.reveal();
     c.say('try', [verdictP('🌱', MSG.scaffoldNo), h('p', {}, h('b', {}, `${u(T.correctAnswer)}: `), answerText(step.q)), h('p', {}, tx(step.q.explain, M()))]);

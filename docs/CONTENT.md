@@ -28,10 +28,10 @@ class from being maths-only; three strands preserve the multidisciplinary intent
 
 | Class | Skills | Strands | Maths | Language | Supported |
 |---|---:|---:|---:|---:|---|
-| 3 | 10 | 4 | 4 | 2 | Yes — FLN starter set (EVS, English, Hindi) |
+| 3 | 11 | 4 | 4 | 4 | Yes — FLN starter set (EVS, English, Hindi) |
 | 4 | 28 | 8 | 6 | 12 | Yes |
-| 5 | 54 | 8 | 20 | 16 | Yes |
-| 6 | 29 | 8 | 11 | 3 | Yes |
+| 5 | 67 | 8 | 20 | 29 | Yes |
+| 6 | 36 | 8 | 11 | 10 | Yes |
 | 7 | 13 | 5 | 6 | 1 | Yes |
 | 8 | 3 | 2 | 2 | 0 | **No** |
 | 9–12 | 0 | 0 | 0 | 0 | **No** |
@@ -42,11 +42,9 @@ The setup form, the parent settings and the gate all read it. The class list no 
 
 ## What a child in another class sees
 
-- **Class 3:** not offered in this release, because it has only four maths skills and no
-  language content. Those four skills remain in the graph as prerequisites for class 4. An
-  existing class-3 profile (or a child who advances into an empty class) sees the
-  “content in progress” card, which names the missing strands and points to content packs;
-  nothing above the class is served silently.
+- **Class 3:** offered as a small starter set, including maths, English, Hindi and EVS;
+  it is not a complete class-3 curriculum. The “content in progress” card identifies
+  enabled strands without content at or below the learner's class.
 - **Class 8+:** the profile can advance into class 8 after a school year, so the same
   “content in progress” card appears and the mission builder uses only what exists.
 - **Above-class work** is never selected invisibly. When a class is exhausted, the planner may
@@ -66,15 +64,15 @@ Two routes:
 
 In priority order for NEP 2020:
 
-1. **Class 3 language and EVS** (foundational literacy and numeracy is the NEP priority; the
-   class currently has four maths skills and nothing else, so it cannot be offered at all).
+1. **Deepen class 3**, including language and EVS (the existing 11-skill starter set is not
+   a complete foundational curriculum).
 2. **Class 8** — one full set across maths, science, language and social science.
 3. **Class 7 English and world** — currently one Hindi skill and no English.
 4. **Class 9** — nothing exists; do not advertise it.
 5. **Item formats** — speaking, listening, drawing and performance tasks, not only MCQ,
    numeric, fraction, ordering and matching.
 
-Until then the honest sentence is: **“Class 3–7, with class 8 in progress.” Class 3 is a thin starter set (10 skills); deepen it next.**
+Until then the honest sentence is: **“Class 3–7, with class 8 in progress.” Class 3 is a thin starter set (11 skills); deepen it next.**
 
 ## Class 6 focus: hard class-5 practice
 

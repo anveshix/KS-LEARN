@@ -12,9 +12,11 @@
 // a learner who is struggling gets the full ladder. Every scaffold answer carries a
 // weight below 1, so practice with help moves the BKT estimate but can never earn
 // mastery by itself, and the parent view can report how much help was needed.
-import { scaffoldFor, narrow, hintFor, MAX_DEPTH } from './guidance.js';
+import { narrow, hintFor, MAX_DEPTH } from './guidance.js';
 import { rng } from './rng.js';
 import { L } from './i18n.js';
+import { practicePattern, questionTags, supportMastery } from './adaptive.js';
+import { questionKey } from './question-key.js';
 
 export const MAX_RUNGS = MAX_DEPTH;             // scaffold questions before the reveal
 export const FADE = { high: 0.85, low: 0.5 };   // mastery bands that change how much support opens
@@ -31,46 +33,49 @@ export const LABEL = {
 
 export const evidenceFor = kind => (EVIDENCE[kind] == null ? 0.5 : EVIDENCE[kind]);
 
-const promptKey = q => (typeof q.prompt === 'object' ? q.prompt.en : String(q.prompt))
-  + [...(q.items || []), ...(q.left || [])].map(i => (typeof i === 'object' ? i.en : String(i))).sort().join('|');
-
 // A fresh question from the same skill, narrowed when the format allows it.
-export function simplerQuestion(sk, missed, seed) {
+export function simplerQuestion(sk, missed, seed, target = null) {
+  let fallback = null;
   for (let k = 0; k < 10; k++) {
     const r = rng(seed + 53 * (k + 1));
-    const q = narrow(sk.gen(r, 1), r);
-    if (promptKey(q) !== promptKey(missed)) return { ...q, skill: sk.id };
+    const q = narrow(sk.gen(r, 1), r, target);
+    if (questionKey(q) === questionKey(missed)) continue;
+    if (!fallback) fallback = q;
+    if (!target || questionTags(q).includes(target)) return { ...q, skill: sk.id };
   }
-  return { ...sk.gen(rng(seed + 991), 1), skill: sk.id };
+  return { ...(fallback || narrow(sk.gen(rng(seed + 991), 1), rng(seed + 992), target)), skill: sk.id };
 }
 
 // -> { skill, p, fade, hint:{kind,text}, steps:[{level,kind,skill,q,worked,note,evidence}] }
 // The steps are questions only; hint and reveal are rendered by the UI around them.
-export function buildLadder({ byId, skill: sk, missed, seed = 1, mastery = 0.2, misc = {}, states = null, trap = null }) {
+export function buildLadder({ byId, skill: sk, missed, seed = 1, mastery = 0.2, misc = {}, states = null, trap = null, log = [] }) {
   const p = Math.min(0.999, Math.max(0.001, Number.isFinite(mastery) ? mastery : 0.2));
-  const fade = p >= FADE.high ? 'retry' : p >= FADE.low ? 'single' : 'full';
-  const hint = hintFor(sk, misc, trap || (missed && missed.trap));
+  const pattern = practicePattern(log, sk.id);
+  const support = supportMastery(p, pattern);
+  const fade = support >= FADE.high ? 'retry' : support >= FADE.low ? 'single' : 'full';
+  const target = trap || (missed && missed.trap) || pattern.target;
+  const hint = hintFor(sk, misc, target);
   const steps = [];
   if (fade === 'retry') return { skill: sk.id, p, fade, hint, steps };
 
-  const pres = (sk.pre || []).map(id => byId[id]).filter(Boolean);
-  // Order by what the learner needs: a shaky prerequisite opens first, a secure one comes
-  // after the worked example. Fading then keeps only the first rung.
+  const pres = (sk.pre || []).map(id => byId[id]).filter(pre => pre && pre.id !== sk.id && typeof pre.gen === 'function');
+  // Choose the weakest available prerequisite, then use that same skill for both ordering
+  // and the warm-up. Preserve curriculum order for ties and treat missing estimates as new.
   const preP = id => (states && states[id] && Number.isFinite(states[id].p) ? states[id].p : 0.2);
-  let order = pres.length ? (preP(pres[0].id) < 0.5 ? ['prereq', 'worked'] : ['worked', 'prereq']) : ['worked'];
+  const pre = pres.reduce((best, candidate) => !best || preP(candidate.id) < preP(best.id) ? candidate : best, null);
+  let order = pre ? (preP(pre.id) < 0.5 ? ['prereq', 'worked'] : ['worked', 'prereq']) : ['worked'];
   if (fade === 'single') order = order.slice(0, 1);
 
   for (const kind of order) {
     if (steps.length >= MAX_RUNGS) break;
     if (kind === 'prereq') {
-      const sc = scaffoldFor(byId, sk, missed, seed + 7);
-      if (sc.mode !== 'prereq' || !sc.skill || sc.skill.id === sk.id) continue;
+      const q = { ...pre.gen(rng(seed + 8), 1), skill: pre.id };
       steps.push({
-        level: steps.length + 1, kind: 'prereq', skill: sc.skill, q: sc.q, worked: null,
+        level: steps.length + 1, kind: 'prereq', skill: pre, q, worked: null,
         note: LABEL.prereq, evidence: evidenceFor('prereq'),
       });
     } else {
-      const q = simplerQuestion(sk, missed, seed + 101);
+      const q = simplerQuestion(sk, missed, seed + 101, target);
       steps.push({
         level: steps.length + 1, kind: 'worked', skill: sk, q,
         worked: (missed && missed.explain) || null,
@@ -80,8 +85,8 @@ export function buildLadder({ byId, skill: sk, missed, seed = 1, mastery = 0.2, 
   }
   // A narrower version of the same skill is the last resort before the reveal.
   if (fade === 'full' && steps.length < MAX_RUNGS && sk.gen) {
-    const q = simplerQuestion(sk, missed, seed + 307);
-    if (!steps.some(st => promptKey(st.q) === promptKey(q))) {
+    const q = simplerQuestion(sk, missed, seed + 307, target);
+    if (!steps.some(st => questionKey(st.q) === questionKey(q))) {
       steps.push({
         level: steps.length + 1, kind: 'simple', skill: sk, q, worked: (missed && missed.explain) || null,
         note: LABEL.simple, evidence: evidenceFor('simple'),
@@ -89,4 +94,14 @@ export function buildLadder({ byId, skill: sk, missed, seed = 1, mastery = 0.2, 
     }
   }
   return { skill: sk.id, p, fade, hint, steps };
+}
+
+// After a missed rung, rebuild from the latest estimates instead of using a stale plan.
+// The second rung must be different from the first, and depth remains capped at two.
+export function nextLadderStep(options, previous) {
+  const ladder = buildLadder({ ...options, mastery: 0.2 });
+  const next = ladder.steps.find(step =>
+    !(step.kind === previous.kind && step.skill.id === previous.skill.id)
+    && !(step.skill.id === previous.skill.id && questionKey(step.q) === questionKey(previous.q)));
+  return next ? { ...next, level: 2 } : null;
 }
