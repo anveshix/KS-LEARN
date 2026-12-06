@@ -26,6 +26,8 @@ import { createAccountFlow } from './account-ui.js';
 import { createLabsUI } from './labs-ui.js';
 import { createEncyclopediaUI } from './encyclopedia-ui.js';
 import { createEnglishUI } from './english-ui.js';
+import { createProgressUI } from './progress-ui.js';
+import { sync as ecoSync, avatarIcon } from '../core/economy.js';
 import { checkPlan, boosterPlan, applyCheck } from '../core/english.js';
 import { createWellbeingUI } from './wellbeing-ui.js';
 import { createQuestsUI } from './quests-ui.js';
@@ -103,6 +105,7 @@ const wellbeingUI = createWellbeingUI(uiCtx());
 const questsUI = createQuestsUI(uiCtx());
 const storiesUI = createStoriesUI(uiCtx());
 const encUI = createEncyclopediaUI(uiCtx());
+const progUI = createProgressUI({ ...uiCtx(), getSkills: () => skills });
 const engUI = createEnglishUI({ ...uiCtx(), getSkills: () => skills, T, skillStatus, unlocked, startCheck: () => startEnglishCheck(), startBooster: w => startEnglishBooster(w),
   speak: x => voice.speak(x), canSpeak: () => voice.available() });
 const root = () => document.getElementById('app');
@@ -242,7 +245,7 @@ function nav(active) {
 function header() {
   const p = state.profile, cls = classNow(p, now());
   return h('header', { class: 'top' },
-    h('div', { class: 'brand' }, h('span', { class: 'avatar', 'aria-hidden': 'true' }, Array.from(p.name)[0].toUpperCase()),
+    h('div', { class: 'brand' }, h('span', { class: 'avatar', 'aria-hidden': 'true' }, avatarIcon(state) || Array.from(p.name)[0].toUpperCase()),
       h('div', {}, h('b', {}, p.name), h('small', {}, `${u(T.classN)} ${cls}`))),
     h('div', { class: 'pills' },
       h('span', { class: 'pill-stat', title: `${u(T.level)} ${levelInfo(state.stars || 0).index + 1}` }, h('span', { class: 'ico', 'aria-hidden': 'true' }, levelInfo(state.stars || 0).level.icon)),
@@ -350,7 +353,7 @@ function badgeShelf() {
     h('div', { class: 'shelf' }, BADGES.map(b => h('div', { class: 'badge' + (got[b.id] ? ' on' : ''), title: `${t(b.name)}: ${t(b.desc)}`, role: 'img', 'aria-label': `${t(b.name)}${got[b.id] ? '' : ' (locked)'}` },
       h('span', { class: 'b-ico' }, got[b.id] ? b.icon : '🔒'), h('small', {}, t(b.name))))));
 }
-const settleNow = (extra = {}) => settle(state, { day: today(), streakNow: streak(state.days, today(), addDays), ...extra });
+const settleNow = (extra = {}) => { const r = settle(state, { day: today(), streakNow: streak(state.days, today(), addDays), ...extra }); ecoSync(state); return r; };
 
 // ---------- home ----------
 function viewHome() {
@@ -379,7 +382,7 @@ function viewHome() {
     h('div', { class: 'eyebrow' }, `🧩 ${u(T.contentGap)}`), h('p', { class: 'muted small' }, u(T.contentGapNote)), h('p', { class: 'small' }, gaps.map(strandName).join(' · '))) : null;
   const labSum = labSummary(state);
   const explore = h('section', { class: 'home-sec', 'aria-label': u(L('Explore', 'खोजो')) }, h('h2', { class: 'sec-h' }, u(L('Explore', 'खोजो'))),
-    h('div', { class: 'xgrid' }, engUI.homeTile(), encUI.homeTile(), xtile('labs', '🔭', u(T.labs), `${labSum.done}/${labSum.total}`), storiesUI.homeTile(), questsUI.homeTile(), wellbeingUI.homeTile()));
+    h('div', { class: 'xgrid' }, progUI.homeTile(), engUI.homeTile(), encUI.homeTile(), xtile('labs', '🔭', u(T.labs), `${labSum.done}/${labSum.total}`), storiesUI.homeTile(), questsUI.homeTile(), wellbeingUI.homeTile()));
   const masteredN = skills.filter(sk => state.skills[sk.id] && state.skills[sk.id].m).length;
   const got = Object.keys(state.rw.badges).length;
   const more = h('details', { class: 'card more' },
@@ -391,7 +394,7 @@ function viewHome() {
       badgeShelf()));
   mount(header(), h('main', { class: 'wrap home' }, !storage.ok && h('p', { class: 'warn' }, u(T.storageWarn)), boot.recovered && h('p', { class: 'warn' }, u(T.recovered)),
     h('div', { class: 'hello-row' }, h('h1', { class: 'hello' }, `${u(T.hello)}, ${p.name}`), h('span', { class: 'program-chip' }, ui(T.program, 'bi'))),
-    mission, progressStrip(), subjects, gapCard, explore, more), nav('home'));
+    mission, progressStrip(), progUI.coachLineCard(), subjects, gapCard, explore, more), nav('home'));
   if (!isEmpty(pending)) celebrate(pending);
 }
 
@@ -821,7 +824,7 @@ function viewParent() {
   const askCard = h('section', { class: 'card' }, h('div', { class: 'eyebrow' }, u(T.asks)),
     asks.length ? h('ul', { class: 'asks' }, asks.map(a => h('li', {}, h('span', {}, `${a.d} · ${byId[a.s] ? t(byId[a.s].title) : a.s}: ${a.q}`),
       h('button', { class: 'btn small', onclick: () => { a.done = true; persist(); viewParent(); } }, u(T.resolved))))) : h('p', { class: 'muted' }, u(T.noAsks)));
-  mount(header(), h('main', { class: 'wrap' }, h('h1', { class: 'page-h' }, u(T.parent)), accountFlow.card(), flow.card(), wellbeingUI.parentCard(), week, model, helpCard, askCard, mist, road, settingsCard(), pinCard(), packsCard(), backupCard(),
+  mount(header(), h('main', { class: 'wrap' }, h('h1', { class: 'page-h' }, u(T.parent)), accountFlow.card(), flow.card(), wellbeingUI.parentCard(), progUI.parentCard(viewParent), week, model, helpCard, askCard, mist, road, settingsCard(), pinCard(), packsCard(), backupCard(),
     h('button', { class: 'btn ghost', onclick: () => { parentOpen = false; go('home'); } }, u(T.lockParent))), nav('parent'));
 }
 function settingsCard() {
@@ -1002,6 +1005,8 @@ function render() {
   if (r === 'labs') return labsUI.viewLabs();
   if (r.startsWith('labs/')) return labsUI.viewLab(r.slice(5));
   if (r === 'english') return engUI.viewEnglish();
+  if (r === 'progress') return progUI.viewProgress();
+  if (r.startsWith('cert/')) return progUI.viewCert(r.slice(5));
   if (r === 'encyclopedia') return encUI.viewEncyclopedia();
   if (r === 'grow') return viewGrow();
   if (r === 'wellbeing') return wellbeingUI.viewWellbeing();
