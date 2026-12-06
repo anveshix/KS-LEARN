@@ -55,14 +55,15 @@ export function createEnglishUI(ctx) {
   function groupCard(g) {
     const st = getState().skills, day = ctx.today();
     const all = getSkills(), rows = g.skills.map(id => all.find(s => s.id === id)).filter(Boolean);
-    return h('section', { class: 'card' },
-      h('h2', {}, `${g.ico} ${u(g.name)}`),
+    const done = rows.filter(sk => st[sk.id] && st[sk.id].m).length;
+    return h('details', { class: 'card grade-card' },
+      h('summary', {}, h('b', {}, `${g.ico} ${u(g.name)}`), h('small', { class: 'muted' }, `${done}/${rows.length}`)),
       h('ul', { class: 'skills' }, rows.map(sk => {
         const s = st[sk.id], status = skillStatus(sk, st, day, unlocked);
         return h('li', { class: `sk ${status}` }, h('button', { class: 'sk-btn', onclick: () => startSkill(sk.id) },
           h('span', { class: 'sk-title' }, `${t(sk.title)} · ${u(L('Class', 'कक्षा'))} ${sk.grade}`),
           h('span', { class: `pill ${status}` }, u(ctx.T[status])),
-          h('div', { class: 'bar thin', role: 'progressbar', 'aria-label': t(sk.title), 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(Math.round((s ? s.p : 0) * 100)) }, h('i', { style: `width:${Math.round((s ? s.p : 0) * 100)}%` }))));
+          status === 'locked' ? null : h('div', { class: 'bar thin', role: 'progressbar', 'aria-label': t(sk.title), 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(Math.round((s ? s.p : 0) * 100)) }, h('i', { style: `width:${Math.round((s ? s.p : 0) * 100)}%` }))));
       })));
   }
 
@@ -83,10 +84,11 @@ export function createEnglishUI(ctx) {
         h('div', { class: 'row' },
           h('div', {}, h('button', { class: 'btn primary', onclick: () => startCheck() }, u(S.check)), h('p', { class: 'muted small' }, u(S.checkNote))),
           h('div', {}, h('button', { class: 'btn', onclick: () => startBooster(last ? last.weak : []) }, u(S.booster)), h('p', { class: 'muted small' }, u(S.boosterNote))))),
-      h('h2', { class: 'page-h' }, u(S.topics)), EN_GROUPS.map(groupCard),
-      h('section', { class: 'card' }, h('h2', {}, `🎤 ${u(S.talk)}`), h('p', { class: 'muted' }, u(S.talkNote)),
-        h('p', {}, h('b', {}, u(S.checklist)), h('ul', {}, WRITE_CHECK.map(c => h('li', {}, u(c)))))),
-      h('div', { class: 'enc-list' }, TALK.map(talkCard))), nav('home'));
+      h('h2', { class: 'sec-h' }, u(S.topics)), EN_GROUPS.map(groupCard),
+      h('details', { class: 'card grade-card' }, h('summary', {}, h('b', {}, `🎤 ${u(S.talk)}`), h('small', { class: 'muted' }, `${TALK.length}`)),
+        h('p', { class: 'muted' }, u(S.talkNote)),
+        h('p', {}, h('b', {}, u(S.checklist)), h('ul', {}, WRITE_CHECK.map(c => h('li', {}, u(c))))),
+        h('div', { class: 'enc-list' }, TALK.map(talkCard)))), nav('home'));
   }
   return { viewEnglish, homeTile, reportCard, levelReport };
 }

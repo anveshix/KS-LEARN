@@ -618,3 +618,33 @@ body { -webkit-tap-highlight-color: transparent; }
 .badges .shelf { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }
 @media (max-width: 360px) { .subj-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (min-width: 640px) { .xgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .ring { width: 64px; height: 64px; } .ring > span { width: 52px; height: 52px; } }
+
+/* ---------- Same calm treatment on every screen ---------- */
+.wrap, .wrap.narrow { max-width: 640px; }
+.wrap { gap: 14px; }
+.page-h, .sec-h { font: 800 1.35rem var(--display); margin: 4px 0 0; }
+.grade-card { padding: 0; overflow: hidden; }
+.grade-card > summary { display: flex; align-items: center; gap: 10px; padding: 14px 16px; min-height: 52px; cursor: pointer; list-style: none; }
+.grade-card > summary::-webkit-details-marker { display: none; }
+.grade-card > summary small { margin-left: auto; }
+.grade-card > summary::after { content: '▾'; color: var(--muted); }
+.grade-card[open] > summary::after { content: '▴'; }
+.grade-card > summary:focus-visible, .more > summary:focus-visible, .enc-card > summary:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; border-radius: 12px; }
+.grade-card > :not(summary) { margin-inline: 14px; }
+.grade-card > :last-child { margin-bottom: 14px; }
+.grade-card .skills { gap: 4px; }
+.grade-card .sk-btn { padding: 10px 12px; min-height: 48px; border-width: 1px; }
+.on-chip { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-size: .72rem; padding: 2px 9px; cursor: default; }
+.grow-note > summary { cursor: pointer; list-style: none; min-height: 44px; display: flex; align-items: center; }
+.grow-note > summary::-webkit-details-marker { display: none; }
+.grow-note { padding-block: 6px; }
+.enc-card { padding: 4px 14px; border-radius: 16px; }
+.enc-card > summary { min-height: 52px; gap: 12px; }
+.enc-card > summary::after { content: '▾'; margin-left: auto; color: var(--muted); font-size: .9rem; }
+.enc-card[open] > summary::after { content: '▴'; }
+.enc-card .enc-t { flex: 1; min-width: 0; }
+.enc-card > .enc-tag { display: inline-block; margin: 4px 0 8px; }
+.enc-list { gap: 8px; }
+.lab-card, .story-card { padding: 14px; }
+.lab-card .btn { min-height: 44px; padding: 8px 16px; font-size: .95rem; }
+@media (max-width: 430px) { .lab-card { grid-template-columns: auto minmax(0, 1fr); } .lab-card .btn { grid-column: 1 / -1; width: 100%; } }

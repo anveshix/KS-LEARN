@@ -21,6 +21,7 @@ const S = {
   home: L('Back to home', 'मुख्य पृष्ठ'),
   homeLine: L('66 amazing facts', '66 अद्भुत बातें'),
   open: L('Open', 'खोलो'),
+  more: L('Show more', 'और दिखाओ'),
 };
 let cache = null;
 // Tests (which run the sources, not the packed build) hand the rows over directly.
@@ -35,8 +36,8 @@ export function createEncyclopediaUI(ctx) {
   }
 
   const card = (e, open = false) => h('details', { class: 'card enc-card', id: 'enc-' + e.id, open },
-    h('summary', {}, h('span', { class: 'enc-ico', 'aria-hidden': 'true' }, e.ico), h('span', {}, t(e.title)),
-      h('span', { class: 'chip enc-tag' }, `${CATS[e.cat][0]} ${u(catName(e.cat))}`)),
+    h('summary', {}, h('span', { class: 'enc-ico', 'aria-hidden': 'true' }, e.ico), h('span', { class: 'enc-t' }, t(e.title))),
+    h('span', { class: 'chip enc-tag' }, `${CATS[e.cat][0]} ${u(catName(e.cat))}`),
     h('p', {}, t(e.body)),
     h('p', { class: 'enc-wow' }, h('b', {}, `🤯 ${u(S.wow)} `), t(e.wow)));
 
@@ -44,24 +45,25 @@ export function createEncyclopediaUI(ctx) {
     mount(header(), h('main', { class: 'wrap' }, h('section', { class: 'card' }, h('p', { role: 'status' }, u(S.loading)))), nav('home'));
     let all;
     try { all = await load(); } catch { mount(header(), h('main', { class: 'wrap' }, h('section', { class: 'card' }, h('p', {}, u(S.failed)), h('button', { class: 'btn', onclick: () => go('home') }, u(S.home)))), nav('home')); return; }
-    let q = '', cat = '';
+    let q = '', cat = '', limit = 12;
     const fact = factOfDay(all, today());
     const list = h('div', { class: 'enc-list', 'aria-live': 'polite' });
     const count = h('p', { class: 'muted small' });
     const draw = (openId = '') => {
-      const rows = search(all, q, cat);
-      list.replaceChildren(...(rows.length ? rows.map(e => card(e, e.id === openId)) : [h('p', { class: 'muted' }, u(S.none))]));
+      const rows = search(all, q, cat), shown = rows.slice(0, limit);
+      list.replaceChildren(...(rows.length ? shown.map(e => card(e, e.id === openId)) : [h('p', { class: 'muted' }, u(S.none))]),
+        rows.length > shown.length ? h('button', { class: 'btn', onclick: () => { limit += 12; draw(); } }, `${u(S.more)} (${rows.length - shown.length})`) : null);
       count.textContent = `${rows.length} ${u(S.entries)}`;
     };
     const chips = h('div', { class: 'chips', role: 'group', 'aria-label': u(S.title) });
     const paintChips = () => chips.replaceChildren(...[['', `${u(S.all)}`], ...CAT_IDS.map(c => [c, `${CATS[c][0]} ${u(catName(c))}`])].map(([id, label]) =>
-      h('button', { class: 'chip' + (cat === id ? ' on' : ''), 'aria-pressed': String(cat === id), onclick: () => { cat = id; paintChips(); draw(); } }, label)));
+      h('button', { class: 'chip' + (cat === id ? ' on' : ''), 'aria-pressed': String(cat === id), onclick: () => { cat = id; limit = 12; paintChips(); draw(); } }, label)));
     paintChips();
-    const input = h('input', { type: 'search', class: 'enc-search', 'aria-label': u(S.search), placeholder: u(S.search), autocomplete: 'off', oninput: e => { q = e.target.value; draw(); } });
+    const input = h('input', { type: 'search', class: 'enc-search', 'aria-label': u(S.search), placeholder: u(S.search), autocomplete: 'off', oninput: e => { q = e.target.value; limit = 12; draw(); } });
     const surprise = () => {
       q = ''; cat = ''; input.value = ''; paintChips();
       const e = all[Math.floor(Math.random() * all.length)];
-      draw(e.id);
+      limit = all.length; draw(e.id);
       const el = document.getElementById('enc-' + e.id);
       if (el) { el.scrollIntoView({ block: 'center' }); el.querySelector('summary').focus(); }
     };

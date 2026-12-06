@@ -416,8 +416,8 @@ function viewGrow() {
     h('h1', { class: 'page-h' }, `🌱 ${u(T.grow)}`),
     h('p', { class: 'muted' }, u(T.growIntro)),
     h('div', { class: 'grow-grid' }, wellbeingUI.growCard(), questsUI.growCard(), storiesUI.growCard()),
-    h('section', { class: 'card grow-note' },
-      h('div', { class: 'eyebrow' }, `🪷 ${u(T.growWhyTitle)}`),
+    h('details', { class: 'card grow-note' },
+      h('summary', {}, h('b', {}, `🪷 ${u(T.growWhyTitle)}`)),
       h('p', {}, u(T.growWhy)),
       h('p', { class: 'muted small' }, u(T.growPrivacy)))), nav('grow'));
 }
@@ -715,16 +715,19 @@ function viewMap() {
   const list = skills.filter(sk => sk.strand === mapStrand);
   const grades = [...new Set(list.map(sk => sk.grade))].sort((a, b) => a - b);
   const next = frontier(skills, state.skills, mapStrand, cls)[0];
-  const groups = grades.map(g => h('section', { class: 'card' },
-    h('div', { class: 'eyebrow' }, `${u(T.classN)} ${g}${g === cls ? ` · ${u(T.thisClass)}` : ''}`),
-    h('ul', { class: 'skills' }, list.filter(sk => sk.grade === g).map(sk => {
-      const s = state.skills[sk.id], status = skillStatus(sk, state.skills, day, unlocked);
-      return h('li', { class: `sk ${status}${next && next.id === sk.id ? ' next' : ''}` },
-        h('button', { class: 'sk-btn', onclick: () => skillSheet(sk) },
-          h('span', { class: 'sk-title' }, t(sk.title)),
-          h('span', { class: `pill ${status}` }, u(T[status])),
-          bar(s ? s.p : 0, 'thin', `${t(sk.title)}: ${Math.round((s ? s.p : 0) * 100)}%`)));
-    }))));
+  const groups = grades.map(g => {
+    const rows = list.filter(sk => sk.grade === g), done = rows.filter(sk => state.skills[sk.id] && state.skills[sk.id].m).length;
+    return h('details', { class: 'card grade-card', open: g === cls || (next && next.grade === g) },
+      h('summary', {}, h('b', {}, `${u(T.classN)} ${g}`), g === cls ? h('span', { class: 'chip on-chip' }, u(T.thisClass)) : null, h('small', { class: 'muted' }, `${done}/${rows.length}`)),
+      h('ul', { class: 'skills' }, rows.map(sk => {
+        const s = state.skills[sk.id], status = skillStatus(sk, state.skills, day, unlocked);
+        return h('li', { class: `sk ${status}${next && next.id === sk.id ? ' next' : ''}` },
+          h('button', { class: 'sk-btn', onclick: () => skillSheet(sk) },
+            h('span', { class: 'sk-title' }, t(sk.title)),
+            h('span', { class: `pill ${status}` }, u(T[status])),
+            status === 'locked' ? null : bar(s ? s.p : 0, 'thin', `${t(sk.title)}: ${Math.round((s ? s.p : 0) * 100)}%`)));
+      })));
+  });
   mount(header(), h('main', { class: 'wrap' }, h('h1', { class: 'page-h' }, u(T.map)), tabs, groups), nav('map'));
 }
 function skillSheet(sk) {

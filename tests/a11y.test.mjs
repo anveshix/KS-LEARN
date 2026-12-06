@@ -146,11 +146,13 @@ test('the encyclopedia filters by search and category and opens a card', async (
   await go('encyclopedia');
   const doc = window.document;
   const all = doc.querySelectorAll('.enc-list .enc-card').length;
-  assert.ok(all >= 60, `cards: ${all}`);
+  assert.equal(all, 12, 'first page shows 12 cards');
+  doc.querySelector('.enc-list > .btn').click();
+  assert.equal(doc.querySelectorAll('.enc-list .enc-card').length, 24, 'show more adds 12');
   const input = doc.querySelector('.enc-search');
   input.value = 'tiger'; input.dispatchEvent(new window.Event('input', { bubbles: true }));
   const hit = doc.querySelectorAll('.enc-list .enc-card');
-  assert.ok(hit.length >= 1 && hit.length < all, 'search narrows');
+  assert.ok(hit.length >= 1 && hit.length < 12, 'search narrows');
   input.value = ''; input.dispatchEvent(new window.Event('input', { bubbles: true }));
   [...doc.querySelectorAll('.chips .chip')].find(b => b.textContent.includes('Space')).click();
   assert.ok(doc.querySelectorAll('.enc-list .enc-card').length === 8, 'category narrows to 8');
@@ -161,6 +163,7 @@ test('the English coach lists every topic group, the check and the booster, and 
   await go('english');
   const doc = window.document, txt = doc.body.textContent;
   for (const w of ['Check my English level', 'Start the booster', 'Verbs & tenses', 'Everyday communication', 'Talk Time']) assert.ok(txt.includes(w), w);
+  assert.ok(doc.querySelectorAll('.grade-card').length === 6, 'five topic groups and Talk Time, collapsed');
   assert.ok(doc.querySelectorAll('.sk-btn').length >= 25, 'topic buttons');
   assert.ok(doc.querySelectorAll('details.enc-card').length === 10, 'ten Talk Time prompts');
 });
