@@ -147,7 +147,7 @@ export function createStudioUI(ctx) {
     if (!drag) return;
     if (!drag.on) {
       if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 8) return;
-      drag.on = true; drag.ghost = h('div', { class: 'ghost', 'aria-hidden': 'true' }, drag.label); drag.line = h('div', { class: 'dropline', hidden: true, 'aria-hidden': 'true' });
+      drag.on = true; drag.ghost = h('div', { class: 'dragghost', 'aria-hidden': 'true' }, drag.label); drag.line = h('div', { class: 'dropline', hidden: true, 'aria-hidden': 'true' });
       document.body.append(drag.ghost, drag.line);
     }
     e.preventDefault();

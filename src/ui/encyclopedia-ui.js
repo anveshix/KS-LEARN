@@ -20,7 +20,7 @@ const S = {
   loading: L('Opening the encyclopedia…', 'ज्ञानकोश खुल रहा है…'),
   failed: L('This browser cannot open the encyclopedia. Please update it.', 'यह ब्राउज़र ज्ञानकोश नहीं खोल सका। कृपया उसे अपडेट करो।'),
   home: L('Back to home', 'मुख्य पृष्ठ'),
-  homeLine: L('66 amazing facts', '66 अद्भुत बातें'),
+  homeLine: L('100+ amazing facts', '100+ अद्भुत बातें'),
   open: L('Open', 'खोलो'),
   more: L('Show more', 'और दिखाओ'),
 };
