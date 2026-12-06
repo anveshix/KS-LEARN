@@ -1,6 +1,7 @@
 // Accessibility gate: every core route is rendered in a real DOM and scanned with axe-core,
 // and every sheet is checked for the dialog contract (modal, focus, Tab, Escape, return).
 // Colour contrast is covered separately by the token maths in the audit: jsdom has no layout.
+import { ROWS } from '../src/content/encyclopedia.js';
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -77,7 +78,7 @@ async function scan(context = window.document.body) {
 }
 
 test('every core route has zero axe violations', async () => {
-  for (const route of ['home', 'map', 'grow', 'labs', 'parent', 'wellbeing', 'quests', 'stories', 'encyclopedia', 'english']) {
+  for (const route of ['home', 'map', 'grow', 'labs', 'parent', 'wellbeing', 'quests', 'stories', 'encyclopedia', 'english', 'progress', 'studio']) {
     await go(route);
     assert.ok(window.document.querySelector('#app').children.length > 0, `${route} rendered`);
     const found = await scan();
@@ -146,14 +147,17 @@ test('the encyclopedia filters by search and category and opens a card', async (
   await go('encyclopedia');
   const doc = window.document;
   const all = doc.querySelectorAll('.enc-list .enc-card').length;
-  assert.ok(all >= 60, `cards: ${all}`);
+  assert.equal(all, 12, 'first page shows 12 cards');
+  doc.querySelector('.enc-list > .btn').click();
+  assert.equal(doc.querySelectorAll('.enc-list .enc-card').length, 24, 'show more adds 12');
   const input = doc.querySelector('.enc-search');
   input.value = 'tiger'; input.dispatchEvent(new window.Event('input', { bubbles: true }));
   const hit = doc.querySelectorAll('.enc-list .enc-card');
-  assert.ok(hit.length >= 1 && hit.length < all, 'search narrows');
+  assert.ok(hit.length >= 1 && hit.length < 12, 'search narrows');
   input.value = ''; input.dispatchEvent(new window.Event('input', { bubbles: true }));
   [...doc.querySelectorAll('.chips .chip')].find(b => b.textContent.includes('Space')).click();
-  assert.ok(doc.querySelectorAll('.enc-list .enc-card').length === 8, 'category narrows to 8');
+  const spaceN = ROWS.filter(r => r[0] === 'sp').length;
+  assert.ok(doc.querySelectorAll('.enc-list .enc-card').length === Math.min(12, spaceN), 'category narrows to Space, first page');
   assert.ok(doc.querySelector('.enc-today .enc-card[open]'), 'fact of the day is open');
 });
 
@@ -161,6 +165,7 @@ test('the English coach lists every topic group, the check and the booster, and 
   await go('english');
   const doc = window.document, txt = doc.body.textContent;
   for (const w of ['Check my English level', 'Start the booster', 'Verbs & tenses', 'Everyday communication', 'Talk Time']) assert.ok(txt.includes(w), w);
+  assert.ok(doc.querySelectorAll('.grade-card').length === 6, 'five topic groups and Talk Time, collapsed');
   assert.ok(doc.querySelectorAll('.sk-btn').length >= 25, 'topic buttons');
   assert.ok(doc.querySelectorAll('details.enc-card').length === 10, 'ten Talk Time prompts');
 });

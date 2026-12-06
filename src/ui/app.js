@@ -13,7 +13,7 @@ import { weekSummary, topMistakes, needsHelp, roadmap, skillStatus, learningMode
 import { packToSkills, validatePack } from '../core/packs.js';
 import { fmt } from '../content/kit.js';
 import { T, OFFSCREEN } from './labels.js';
-import { h } from './dom.js';
+import { h, xtile } from './dom.js';
 import { orderWidget, matchWidget } from './widgets.js';
 import { MARK_URI } from './mark.js';
 import { check } from '../core/check.js';
@@ -27,6 +27,10 @@ import { createAccountFlow } from './account-ui.js';
 import { createLabsUI } from './labs-ui.js';
 import { createEncyclopediaUI } from './encyclopedia-ui.js';
 import { createEnglishUI } from './english-ui.js';
+import { createStudioUI } from './studio-ui.js';
+import { createProgressUI } from './progress-ui.js';
+import { sync as ecoSync, avatarIcon } from '../core/economy.js';
+import { SKILL_MISSION } from '../core/blocks.js';
 import { checkPlan, boosterPlan, applyCheck } from '../core/english.js';
 import { createWellbeingUI } from './wellbeing-ui.js';
 import { createQuestsUI } from './quests-ui.js';
@@ -104,6 +108,8 @@ const wellbeingUI = createWellbeingUI(uiCtx());
 const questsUI = createQuestsUI(uiCtx());
 const storiesUI = createStoriesUI(uiCtx());
 const encUI = createEncyclopediaUI(uiCtx());
+const studioUI = createStudioUI({ ...uiCtx(), getSkills: () => skills });
+const progUI = createProgressUI({ ...uiCtx(), getSkills: () => skills });
 const engUI = createEnglishUI({ ...uiCtx(), getSkills: () => skills, T, skillStatus, unlocked, startCheck: () => startEnglishCheck(), startBooster: w => startEnglishBooster(w),
   speak: x => voice.speak(x), canSpeak: () => voice.available() });
 const root = () => document.getElementById('app');
@@ -243,7 +249,7 @@ function nav(active) {
 function header() {
   const p = state.profile, cls = classNow(p, now());
   return h('header', { class: 'top' },
-    h('div', { class: 'brand' }, h('span', { class: 'avatar', 'aria-hidden': 'true' }, Array.from(p.name)[0].toUpperCase()),
+    h('div', { class: 'brand' }, h('span', { class: 'avatar', 'aria-hidden': 'true' }, avatarIcon(state) || Array.from(p.name)[0].toUpperCase()),
       h('div', {}, h('b', {}, p.name), h('small', {}, `${u(T.classN)} ${cls}`))),
     h('div', { class: 'pills' },
       h('span', { class: 'pill-stat', title: `${u(T.level)} ${levelInfo(state.stars || 0).index + 1}` }, h('span', { class: 'ico', 'aria-hidden': 'true' }, levelInfo(state.stars || 0).level.icon)),
@@ -337,20 +343,21 @@ function celebrate(r) {
   ok.addEventListener('click', () => { release(); sheetEl.remove(); });
   document.body.append(sheetEl); confetti();
 }
-function levelTile() {
+function progressStrip() {
   const li = levelInfo(state.stars || 0);
-  return h('section', { class: 'card tile b-wide level-tile' },
-    h('div', { class: 'lv-row' }, h('div', { class: 'lv-ico', 'aria-hidden': 'true' }, li.level.icon),
-      h('div', { class: 'lv-main' }, h('div', { class: 'eyebrow' }, `${u(T.level)} ${li.index + 1}`), h('h2', {}, t(li.level.name)),
-        bar(li.frac, '', `${u(T.level)} ${li.index + 1}: ${t(li.level.name)}`), h('small', { class: 'muted' }, li.next ? `${li.toNext} ${u(T.toNext)} ${t(li.next.name)} ${li.next.icon}` : u(T.maxLevel)))));
+  return h('section', { class: 'card pstrip', 'aria-label': u(T.level) },
+    h('div', { class: 'pcell plevel' }, h('span', { class: 'lv-ico', 'aria-hidden': 'true' }, li.level.icon),
+      h('div', { class: 'lv-main' }, h('b', {}, `${u(T.level)} ${li.index + 1} · ${t(li.level.name)}`),
+        bar(li.frac, '', `${u(T.level)} ${li.index + 1}: ${t(li.level.name)}`),
+        h('small', { class: 'muted' }, li.next ? `${li.toNext} ${u(T.toNext)} ${t(li.next.name)} ${li.next.icon}` : u(T.maxLevel)))));
 }
 function badgeShelf() {
   const got = state.rw.badges, n = Object.keys(got).length;
-  return h('section', { class: 'card b-wide' }, h('div', { class: 'eyebrow' }, `${u(T.badges)} · ${n}/${BADGES.length} ${u(T.badgesEarned)}`),
+  return h('section', { class: 'badges' }, h('div', { class: 'eyebrow' }, `${u(T.badges)} · ${n}/${BADGES.length} ${u(T.badgesEarned)}`),
     h('div', { class: 'shelf' }, BADGES.map(b => h('div', { class: 'badge' + (got[b.id] ? ' on' : ''), title: `${t(b.name)}: ${t(b.desc)}`, role: 'img', 'aria-label': `${t(b.name)}${got[b.id] ? '' : ' (locked)'}` },
       h('span', { class: 'b-ico' }, got[b.id] ? b.icon : '🔒'), h('small', {}, t(b.name))))));
 }
-const settleNow = (extra = {}) => settle(state, { day: today(), streakNow: streak(state.days, today(), addDays), ...extra });
+const settleNow = (extra = {}) => { const r = settle(state, { day: today(), streakNow: streak(state.days, today(), addDays), ...extra }); ecoSync(state); return r; };
 
 // ---------- home ----------
 function viewHome() {
@@ -360,46 +367,38 @@ function viewHome() {
   const td = state.days[day] || { q: 0, c: 0, mq: 0, done: false };
   const remaining = Math.max(1, p.dailyQ - (td.mq || 0));
   const due = dueReviews(skills, state.skills, day).length;
-  const mission = h('section', { class: 'card mission hero b-hero' + (td.done ? ' complete' : '') },
+  const mission = h('section', { class: 'card mission hero' + (td.done ? ' complete' : '') },
     h('div', { class: 'eyebrow' }, u(T.todayMission)),
     td.done
       ? [h('h2', {}, u(T.missionDone)), h('p', {}, u(T.missionDoneNote))]
       : [h('h2', {}, `${remaining} ${u(T.questions)}`), h('p', { class: 'muted' }, `~${Math.max(3, Math.round(remaining * 0.75))} ${u(T.minutes)}${due ? ` · ${due} ${u(T.dueReviews)}` : ''}`),
         h('button', { class: 'btn primary big pulse', onclick: () => startMission() }, u(td.mq > 0 ? T.continueMission : T.startMission))]);
-  const strands = h('section', { class: 'card b-wide' }, h('div', { class: 'eyebrow' }, u(T.practise)),
-    h('div', { class: 'strands' }, enabledStrands().map(s => {
-      const pr = strandProgress(skills, state.skills, s, cls);
-      return h('button', { class: `strand s-${s}`, onclick: () => startPractice(s) },
-        h('span', { class: 'sico', 'aria-hidden': 'true' }, ICON[s] || '📘'), h('span', { class: 'sname' }, strandName(s)),
-        bar(pr.classTotal ? pr.classMastered / pr.classTotal : 0, '', `${strandName(s)}: ${pr.classMastered}/${pr.classTotal}`),
-        h('small', {}, `${pr.classMastered}/${pr.classTotal} ${u(T.thisClass)}${pr.ahead ? ` · +${pr.ahead} ${u(T.ahead)}` : ''}`));
+  // Subjects: eight small round tiles instead of eight tall cards; the ring is progress in this class.
+  const subjects = h('section', { class: 'home-sec', 'aria-label': u(T.practise) }, h('h2', { class: 'sec-h' }, u(T.practise)),
+    h('div', { class: 'subj-grid' }, enabledStrands().map(s => {
+      const pr = strandProgress(skills, state.skills, s, cls), frac = pr.classTotal ? pr.classMastered / pr.classTotal : 0;
+      return h('button', { class: `subj s-${s}`, 'aria-label': `${strandName(s)}: ${pr.classMastered}/${pr.classTotal}`, onclick: () => startPractice(s) },
+        h('span', { class: 'ring', style: `--p:${frac.toFixed(3)}` }, h('span', { 'aria-hidden': 'true' }, ICON[s] || '📘')),
+        h('span', { class: 'sname' }, strandName(s)), h('small', {}, `${pr.classMastered}/${pr.classTotal}`));
     })));
   const gaps = contentGaps(skills, p, d);
-  const gapCard = gaps.length ? h('section', { class: 'card b-wide content-gap' },
-    h('div', { class: 'eyebrow' }, `🧩 ${u(T.contentGap)}`),
-    h('p', { class: 'muted small' }, u(T.contentGapNote)),
-    h('p', { class: 'small' }, gaps.map(strandName).join(' · '))) : null;
-  const questTile = questsUI.homeTile();
-  const calmTile = wellbeingUI.homeTile();
-  const storyTile = storiesUI.homeTile();
+  const gapCard = gaps.length ? h('section', { class: 'card content-gap' },
+    h('div', { class: 'eyebrow' }, `🧩 ${u(T.contentGap)}`), h('p', { class: 'muted small' }, u(T.contentGapNote)), h('p', { class: 'small' }, gaps.map(strandName).join(' · '))) : null;
   const labSum = labSummary(state);
-  const labsTile = h('section', { class: 'card tile b-half lab-tile' },
-    h('div', { class: 'eyebrow' }, `🧪 ${u(T.labs)}`),
-    h('span', { class: 'big-ico', 'aria-hidden': 'true' }, '🔭'),
-    h('div', { class: 'big-n' }, `${labSum.done}/${labSum.total}`),
-    h('button', { class: 'btn small', onclick: () => go('labs') }, u(L('Open the labs', 'लैब खोलो'))));
+  const explore = h('section', { class: 'home-sec', 'aria-label': u(L('Explore', 'खोजो')) }, h('h2', { class: 'sec-h' }, u(L('Explore', 'खोजो'))),
+    h('div', { class: 'xgrid' }, progUI.homeTile(), studioUI.homeTile(), engUI.homeTile(), encUI.homeTile(), xtile('labs', '🔭', u(T.labs), `${labSum.done}/${labSum.total}`), storiesUI.homeTile(), questsUI.homeTile(), wellbeingUI.homeTile()));
   const masteredN = skills.filter(sk => state.skills[sk.id] && state.skills[sk.id].m).length;
-  const test = h('section', { class: 'card row b-half' }, h('div', {}, h('div', { class: 'eyebrow' }, u(T.test)), h('p', { class: 'muted small' }, u(masteredN >= 5 ? T.testNote : T.testNeeds))),
-    h('button', { class: 'btn', disabled: masteredN < 5, onclick: () => startTest() }, u(T.start)));
-  const off = h('section', { class: 'card offscreen b-half' }, h('div', { class: 'eyebrow' }, u(T.offscreen)), h('p', {}, t(offscreenToday())));
-  const sDays = streak(state.days, today(), addDays);
-  const tStreak = h('section', { class: 'card tile b-half' }, h('div', { class: 'eyebrow' }, u(T.streak)), h('span', { class: 'big-ico', 'aria-hidden': 'true' }, h('span', { class: 'flame' }, '🔥')), h('div', { class: 'big-n' }, String(sDays)));
-  const tStars = h('section', { class: 'card tile b-half' }, h('div', { class: 'eyebrow' }, u(T.stars)), h('span', { class: 'big-ico', 'aria-hidden': 'true' }, '⭐'), h('div', { class: 'big-n' }, String(state.stars || 0)));
-  mount(header(), h('main', { class: 'wrap' }, !storage.ok && h('p', { class: 'warn' }, u(T.storageWarn)), boot.recovered && h('p', { class: 'warn' }, u(T.recovered)),
-    h('div', { class: 'hello-row' },
-      h('h1', { class: 'hello' }, `${u(T.hello)}, ${p.name}`),
-      h('span', { class: 'program-chip' }, ui(T.program, 'bi'))),
-    h('div', { class: 'bento' }, mission, levelTile(), tStreak, tStars, td.done ? off : null, gapCard, strands, test, td.done ? null : off, labsTile, engUI.homeTile(), encUI.homeTile(), questTile, calmTile, storyTile, badgeShelf())), nav('home'));
+  const got = Object.keys(state.rw.badges).length;
+  const more = h('details', { class: 'card more' },
+    h('summary', {}, h('b', {}, u(L('More', 'और'))), h('small', { class: 'muted' }, `${u(T.test)} · ${u(T.offscreen)} · ${u(T.badges)} ${got}/${BADGES.length}`)),
+    h('div', { class: 'more-body' },
+      h('div', { class: 'row' }, h('div', {}, h('div', { class: 'eyebrow' }, u(T.test)), h('p', { class: 'muted small' }, u(masteredN >= 5 ? T.testNote : T.testNeeds))),
+        h('button', { class: 'btn', disabled: masteredN < 5, onclick: () => startTest() }, u(T.start))),
+      h('div', {}, h('div', { class: 'eyebrow' }, u(T.offscreen)), h('p', {}, t(offscreenToday()))),
+      badgeShelf()));
+  mount(header(), h('main', { class: 'wrap home' }, !storage.ok && h('p', { class: 'warn' }, u(T.storageWarn)), boot.recovered && h('p', { class: 'warn' }, u(T.recovered)),
+    h('div', { class: 'hello-row' }, h('h1', { class: 'hello' }, `${u(T.hello)}, ${p.name}`), h('span', { class: 'program-chip' }, ui(T.program, 'bi'))),
+    mission, progressStrip(), progUI.coachLineCard(), subjects, gapCard, explore, more), nav('home'));
   if (!isEmpty(pending)) celebrate(pending);
 }
 
@@ -424,8 +423,8 @@ function viewGrow() {
     h('h1', { class: 'page-h' }, `🌱 ${u(T.grow)}`),
     h('p', { class: 'muted' }, u(T.growIntro)),
     h('div', { class: 'grow-grid' }, wellbeingUI.growCard(), questsUI.growCard(), storiesUI.growCard()),
-    h('section', { class: 'card grow-note' },
-      h('div', { class: 'eyebrow' }, `🪷 ${u(T.growWhyTitle)}`),
+    h('details', { class: 'card grow-note' },
+      h('summary', {}, h('b', {}, `🪷 ${u(T.growWhyTitle)}`)),
       h('p', {}, u(T.growWhy)),
       h('p', { class: 'muted small' }, u(T.growPrivacy)))), nav('grow'));
 }
@@ -728,16 +727,19 @@ function viewMap() {
   const list = skills.filter(sk => sk.strand === mapStrand);
   const grades = [...new Set(list.map(sk => sk.grade))].sort((a, b) => a - b);
   const next = frontier(skills, state.skills, mapStrand, cls)[0];
-  const groups = grades.map(g => h('section', { class: 'card' },
-    h('div', { class: 'eyebrow' }, `${u(T.classN)} ${g}${g === cls ? ` · ${u(T.thisClass)}` : ''}`),
-    h('ul', { class: 'skills' }, list.filter(sk => sk.grade === g).map(sk => {
-      const s = state.skills[sk.id], status = skillStatus(sk, state.skills, day, unlocked);
-      return h('li', { class: `sk ${status}${next && next.id === sk.id ? ' next' : ''}` },
-        h('button', { class: 'sk-btn', onclick: () => skillSheet(sk) },
-          h('span', { class: 'sk-title' }, t(sk.title)),
-          h('span', { class: `pill ${status}` }, u(T[status])),
-          bar(s ? s.p : 0, 'thin', `${t(sk.title)}: ${Math.round((s ? s.p : 0) * 100)}%`)));
-    }))));
+  const groups = grades.map(g => {
+    const rows = list.filter(sk => sk.grade === g), done = rows.filter(sk => state.skills[sk.id] && state.skills[sk.id].m).length;
+    return h('details', { class: 'card grade-card', open: g === cls || (next && next.grade === g) },
+      h('summary', {}, h('b', {}, `${u(T.classN)} ${g}`), g === cls ? h('span', { class: 'chip on-chip' }, u(T.thisClass)) : null, h('small', { class: 'muted' }, `${done}/${rows.length}`)),
+      h('ul', { class: 'skills' }, rows.map(sk => {
+        const s = state.skills[sk.id], status = skillStatus(sk, state.skills, day, unlocked);
+        return h('li', { class: `sk ${status}${next && next.id === sk.id ? ' next' : ''}` },
+          h('button', { class: 'sk-btn', onclick: () => skillSheet(sk) },
+            h('span', { class: 'sk-title' }, t(sk.title)),
+            h('span', { class: `pill ${status}` }, u(T[status])),
+            status === 'locked' ? null : bar(s ? s.p : 0, 'thin', `${t(sk.title)}: ${Math.round((s ? s.p : 0) * 100)}%`)));
+      })));
+  });
   mount(header(), h('main', { class: 'wrap' }, h('h1', { class: 'page-h' }, u(T.map)), tabs, groups), nav('map'));
 }
 function skillSheet(sk) {
@@ -751,6 +753,7 @@ function skillSheet(sk) {
       sk.explore && h('a', { href: sk.explore, target: '_blank', rel: 'noopener noreferrer', referrerpolicy: 'no-referrer', class: 'explore' }, u(T.explore)),
       h('div', { class: 'actions' },
         h('button', { class: 'btn ghost', 'aria-label': u(T.close), onclick: () => close() }, '✕'),
+        SKILL_MISSION[sk.id] && classNow(state.profile, now()) >= 4 && h('button', { class: 'btn', onclick: () => { close(); go('studio/' + SKILL_MISSION[sk.id]); } }, `🎨 ${u(L('Try it in Code Studio', 'कोड स्टूडियो में आज़माओ'))}`),
         ok && h('button', { class: 'btn primary', onclick: () => { close(); startSkill(sk.id); } }, u(T.practiseThis)))));
   let release = () => {};
   const close = () => { release(); dlg.remove(); };
@@ -831,7 +834,7 @@ function viewParent() {
   const askCard = h('section', { class: 'card' }, h('div', { class: 'eyebrow' }, u(T.asks)),
     asks.length ? h('ul', { class: 'asks' }, asks.map(a => h('li', {}, h('span', {}, `${a.d} · ${byId[a.s] ? t(byId[a.s].title) : a.s}: ${a.q}`),
       h('button', { class: 'btn small', onclick: () => { a.done = true; persist(); viewParent(); } }, u(T.resolved))))) : h('p', { class: 'muted' }, u(T.noAsks)));
-  mount(header(), h('main', { class: 'wrap' }, h('h1', { class: 'page-h' }, u(T.parent)), accountFlow.card(), flow.card(), wellbeingUI.parentCard(), week, model, helpCard, askCard, mist, road, settingsCard(), pinCard(), packsCard(), backupCard(),
+  mount(header(), h('main', { class: 'wrap' }, h('h1', { class: 'page-h' }, u(T.parent)), accountFlow.card(), flow.card(), wellbeingUI.parentCard(), progUI.parentCard(viewParent), week, model, helpCard, askCard, mist, road, settingsCard(), pinCard(), packsCard(), backupCard(),
     h('button', { class: 'btn ghost', onclick: () => { parentOpen = false; go('home'); } }, u(T.lockParent))), nav('parent'));
 }
 function settingsCard() {
@@ -979,7 +982,7 @@ function restoreCard() {
 function go(route) { if (location.hash !== '#' + route) location.hash = route; else render(); }
 function render() {
   voice.stop();
-  labsUI.stopLab();
+  labsUI.stopLab(); studioUI.stop();
   wellbeingUI.stop();
   if (!state.profile) {
     // First run, in order: notice and consent, guardian account, child profile. A reload
@@ -1012,6 +1015,10 @@ function render() {
   if (r === 'labs') return labsUI.viewLabs();
   if (r.startsWith('labs/')) return labsUI.viewLab(r.slice(5));
   if (r === 'english') return engUI.viewEnglish();
+  if (r === 'studio') return studioUI.viewStudio();
+  if (r.startsWith('studio/')) return studioUI.viewStudio(r.slice(7));
+  if (r === 'progress') return progUI.viewProgress();
+  if (r.startsWith('cert/')) return progUI.viewCert(r.slice(5));
   if (r === 'encyclopedia') return encUI.viewEncyclopedia();
   if (r === 'grow') return viewGrow();
   if (r === 'wellbeing') return wellbeingUI.viewWellbeing();

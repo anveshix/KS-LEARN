@@ -82,3 +82,11 @@ round-robin across every strand, weakest first, rotated by day so different skil
 time. Hardness is chosen at draw time (`src/core/challenge.js`): the generator is sampled
 several times and the most demanding question (bigger numbers, more misconception traps) is
 served. Nothing above class 6 is served, and each such card is labelled "💪 challenge".
+
+## Code Studio (Class 4+)
+
+Block-based turtle graphics (`src/core/blocks.js`, `src/ui/studio-ui.js`): the sprite draws, stamps shapes, fires sparkles and mirrors the pattern. Blocks unlock by class (4: move/turn/repeat/pen/stamp/sparkle/background; 5: step variable; 6: mirror copies). 10 missions check what was drawn, not which blocks were used, and each has a worked answer that the tests verify. Stars are paid once per mission. Mission completion dates (`state.code.done`) and up to 8 named programs in "My gallery" (`state.code.gallery`) are stored on-device; pictures are never saved or sent. Blocks can be dragged (pointer events) or tapped; linked skills: `SKILL_MISSION` in `blocks.js`.
+
+## Encyclopedia "think" entries
+
+`src/content/encyclopedia-plus.js` holds Class 5+ entries (universe, science, social science, tech and AI). Each has a surprising fact, a "Think" question and a hidden answer, so the child reasons before reading. Wording is original; numbers are rounded. Extend by appending rows (12 fields); a teacher should review new rows.

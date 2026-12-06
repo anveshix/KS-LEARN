@@ -2,6 +2,7 @@
 // never says a choice was wrong. It shows what followed, offers one reflection question,
 // and lets the child walk the path again differently. Only "finished" is saved.
 import { L } from '../core/i18n.js';
+import { xtile } from './dom.js';
 import {
   STORIES, STORY_STARS, storyById, newRun, nodeOf, choose,
   markStorySeen, markStoryDone, noteReflection, storyProgress, storySummary,
@@ -182,12 +183,7 @@ export function createStoriesUI(ctx) {
 
   function homeTile() {
     const sum = storySummary(getState());
-    return h('section', { class: 'card tile b-half story-tile' },
-      h('div', { class: 'eyebrow' }, `📖 ${u(S.growCard)}`),
-      h('span', { class: 'big-ico', 'aria-hidden': 'true' }, '🪔'),
-      h('div', { class: 'big-n' }, `${sum.done}/${sum.total}`),
-      h('small', { class: 'muted' }, u(S.finishedOf)),
-      h('button', { class: 'btn small', onclick: () => go('stories') }, u(S.open)));
+    return xtile('stories', '🪔', u(S.growCard), `${sum.done}/${sum.total}`);
   }
 
   function growCard() {

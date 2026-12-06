@@ -2,6 +2,7 @@
 // before starting, so no progress is ever taken away; nothing is ranked and nothing expires
 // in a punishing way — unfinished quests simply become tomorrow's fresh set.
 import { L } from '../core/i18n.js';
+import { xtile } from './dom.js';
 import { offerFor, questProgress, pickQuest, claimQuest } from '../core/quests.js';
 
 const Q = {
@@ -129,15 +130,8 @@ export function createQuestsUI(ctx) {
   }
 
   function homeTile() {
-    const st = getState(), day = today();
-    const prog = questProgress(st, day);
-    const label = prog.done ? u(Q.done) : prog.picked ? `${prog.current}/${prog.goal}` : '3';
-    return h('section', { class: 'card tile b-half quest-tile' },
-      h('div', { class: 'eyebrow' }, `🧭 ${u(Q.growCard)}`),
-      h('span', { class: 'big-ico', 'aria-hidden': 'true' }, prog.picked ? prog.def.icon : '🎁'),
-      h('div', { class: 'big-n' }, label),
-      h('small', { class: 'muted' }, prog.picked ? t(prog.def.title) : u(Q.offers)),
-      h('button', { class: 'btn small', onclick: () => go('quests') }, u(prog.picked ? Q.openDone : Q.open)));
+    const prog = questProgress(getState(), today());
+    return xtile('quests', prog.picked ? prog.def.icon : '🎁', u(Q.growCard), prog.done ? u(Q.done) : prog.picked ? `${prog.current}/${prog.goal}` : u(Q.offers));
   }
 
   function growCard() {

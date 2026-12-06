@@ -2,6 +2,7 @@
 // and a break that is actually done rather than dismissed. The breathing circle is driven
 // by one clock, so the animation, the countdown and the reward all agree.
 import { L } from '../core/i18n.js';
+import { xtile } from './dom.js';
 import {
   PANCHAKOSHA, KOSHA_IDS, koshaById, BREATH_PHASES, BREATH_CYCLES, BREATH_TOTAL_MS,
   LIMIT_CHOICES, summary, ensureWellbeing, tick, setLimit, noteBreak, noteLayer, clock,
@@ -429,12 +430,7 @@ export function createWellbeingUI(ctx) {
   function homeTile() {
     ensureWellbeing(state(), today());
     const sm = summary(state());
-    return h('section', { class: 'card tile b-half wb-tile' },
-      h('div', { class: 'eyebrow' }, `🌬️ ${u(B.title)}`),
-      h('span', { class: 'big-ico', 'aria-hidden': 'true' }, '🪷'),
-      h('div', { class: 'big-n' }, String(sm.breaksToday)),
-      h('small', { class: 'muted' }, u(B.breaksToday)),
-      h('button', { class: 'btn small', onclick: () => go('wellbeing') }, u(B.open)));
+    return xtile('wellbeing', '🪷', u(B.title), `${sm.breaksToday} ${u(B.breaksToday)}`);
   }
 
   function growCard() {
