@@ -1,5 +1,6 @@
 // Encyclopedia screen: fact of the day, search, category chips and open-me cards.
 // Reading only: nothing is scored, saved or sent. The text is unpacked on first open.
+import { visualFor } from './enc-visuals.js';
 import { L } from '../core/i18n.js';
 import { xtile } from './dom.js';
 import { unpack, toEntries, search, factOfDay, CAT_IDS, catName } from '../core/encyclopedia.js';
@@ -45,6 +46,7 @@ export function createEncyclopediaUI(ctx) {
     h('span', { class: 'chip enc-tag' }, `${CATS[e.cat][0]} ${u(catName(e.cat))}`),
     h('p', {}, t(e.body)),
     h('p', { class: 'enc-wow' }, h('b', {}, `🤯 ${u(S.wow)} `), t(e.wow)),
+    visualFor(e.title.en) || null,
     e.think ? thinkBox(e) : null);
 
   // "Your turn": the child writes a guess first. Nothing is graded, stored or rewarded.

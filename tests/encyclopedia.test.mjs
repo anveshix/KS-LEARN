@@ -49,3 +49,10 @@ test('think progress keeps only well-formed ids and dates', () => {
   const o = sanitizeSt(JSON.parse(JSON.stringify(st))).enc;
   assert.deepEqual(o.pend, { en1: '2026-03-10' }); assert.deepEqual(o.seen, { hi3: '2026-03-09' });
 });
+
+import { VISUAL_TITLES } from '../src/ui/enc-visuals.js';
+test('every diagram belongs to a real encyclopedia entry', () => {
+  const titles = new Set(entries.map(e => e.title.en));
+  assert.ok(VISUAL_TITLES.length >= 12);
+  for (const t of VISUAL_TITLES) assert.ok(titles.has(t), `no entry titled "${t}"`);
+});
