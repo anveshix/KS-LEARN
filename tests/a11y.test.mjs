@@ -77,11 +77,20 @@ async function scan(context = window.document.body) {
 }
 
 test('every core route has zero axe violations', async () => {
-  for (const route of ['home', 'map', 'grow', 'labs', 'parent', 'wellbeing', 'quests', 'stories', 'encyclopedia', 'english']) {
+  for (const route of ['home', 'map', 'study', 'grow', 'labs', 'parent', 'wellbeing', 'quests', 'stories', 'encyclopedia', 'english']) {
     await go(route);
     assert.ok(window.document.querySelector('#app').children.length > 0, `${route} rendered`);
     const found = await scan();
     assert.equal(found.length, 0, `route ${route}: ${found.join(' | ')}`);
+  }
+});
+
+test('study mind map and flashcard have no axe violations', async () => {
+  await go('study');
+  for (const id of ['mind', 'flash']) {
+    window.document.querySelector(`#study-mode-${id}`).click();
+    const found = await scan();
+    assert.equal(found.length, 0, `${id}: ${found.join(' | ')}`);
   }
 });
 

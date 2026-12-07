@@ -4,7 +4,7 @@
 //   dist/artifact.html   body-only page for publishing as a claude.ai artifact
 // The app makes no network requests. Each page carries a Content-Security-Policy that
 // allows only its own inline script and style (by hash) and nothing else.
-import { build } from 'esbuild';
+import { build, transform } from 'esbuild';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, mkdirSync, rmSync, copyFileSync } from 'node:fs';
 import { ICON } from './icon.mjs';
@@ -23,8 +23,11 @@ const bundle = async pwa => {
   });
   return outputFiles[0].text.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
 };
-const css = readFileSync('src/ui/style.css', 'utf8');
-if (/url\(|@import|https?:/i.test(css)) throw new Error('style.css must not load anything external');
+const cssSource = readFileSync('src/ui/style.css', 'utf8');
+if (/url\(|@import|https?:/i.test(cssSource)) throw new Error('style.css must not load anything external');
+// Keep the offline single-file budget without dropping learning content. The CSP hashes
+// the exact minified CSS emitted below, and the source remains readable for maintenance.
+const css = (await transform(cssSource, { loader: 'css', minify: true })).code;
 
 const csp = (js, extra) => [
   "default-src 'none'", `script-src 'sha256-${sha(js)}'`, `style-src 'sha256-${sha(css)}'`,

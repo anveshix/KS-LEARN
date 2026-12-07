@@ -26,6 +26,7 @@ import { createConsentFlow } from './consent-ui.js';
 import { createAccountFlow } from './account-ui.js';
 import { createLabsUI } from './labs-ui.js';
 import { createEncyclopediaUI } from './encyclopedia-ui.js';
+import { createStudyUI } from './study-ui.js';
 import { createEnglishUI } from './english-ui.js';
 import { checkPlan, boosterPlan, applyCheck } from '../core/english.js';
 import { createWellbeingUI } from './wellbeing-ui.js';
@@ -104,6 +105,7 @@ const wellbeingUI = createWellbeingUI(uiCtx());
 const questsUI = createQuestsUI(uiCtx());
 const storiesUI = createStoriesUI(uiCtx());
 const encUI = createEncyclopediaUI(uiCtx());
+const studyUI = createStudyUI({ ...uiCtx(), getSkills: () => skills, unlocked, strandName: s => strandName(s) });
 const engUI = createEnglishUI({ ...uiCtx(), getSkills: () => skills, T, skillStatus, unlocked, startCheck: () => startEnglishCheck(), startBooster: w => startEnglishBooster(w),
   speak: x => voice.speak(x), canSpeak: () => voice.available() });
 const root = () => document.getElementById('app');
@@ -399,7 +401,7 @@ function viewHome() {
     h('div', { class: 'hello-row' },
       h('h1', { class: 'hello' }, `${u(T.hello)}, ${p.name}`),
       h('span', { class: 'program-chip' }, ui(T.program, 'bi'))),
-    h('div', { class: 'bento' }, mission, levelTile(), tStreak, tStars, td.done ? off : null, gapCard, strands, test, td.done ? null : off, labsTile, engUI.homeTile(), encUI.homeTile(), questTile, calmTile, storyTile, badgeShelf())), nav('home'));
+    h('div', { class: 'bento' }, mission, levelTile(), tStreak, tStars, td.done ? off : null, gapCard, strands, test, td.done ? null : off, labsTile, studyUI.homeTile(), engUI.homeTile(), encUI.homeTile(), questTile, calmTile, storyTile, badgeShelf())), nav('home'));
   if (!isEmpty(pending)) celebrate(pending);
 }
 
@@ -751,6 +753,7 @@ function skillSheet(sk) {
       sk.explore && h('a', { href: sk.explore, target: '_blank', rel: 'noopener noreferrer', referrerpolicy: 'no-referrer', class: 'explore' }, u(T.explore)),
       h('div', { class: 'actions' },
         h('button', { class: 'btn ghost', 'aria-label': u(T.close), onclick: () => close() }, '✕'),
+        sk.grade <= classNow(state.profile, now()) && enabledStrands().includes(sk.strand) && h('button', { class: 'btn', onclick: () => { close(); studyUI.openSkill(sk.id); } }, u(L('Study cards & mind map', 'अध्ययन कार्ड और माइंड मैप'))),
         ok && h('button', { class: 'btn primary', onclick: () => { close(); startSkill(sk.id); } }, u(T.practiseThis)))));
   let release = () => {};
   const close = () => { release(); dlg.remove(); };
@@ -1013,6 +1016,7 @@ function render() {
   if (r.startsWith('labs/')) return labsUI.viewLab(r.slice(5));
   if (r === 'english') return engUI.viewEnglish();
   if (r === 'encyclopedia') return encUI.viewEncyclopedia();
+  if (r === 'study') return studyUI.viewStudy();
   if (r === 'grow') return viewGrow();
   if (r === 'wellbeing') return wellbeingUI.viewWellbeing();
   if (r === 'quests') return questsUI.viewQuests();
