@@ -1,12 +1,15 @@
 // Encyclopedia: short, checked, bilingual entries for curious readers (class 5-6 reading level).
 // Row: [category, emoji, title en, title hi, text en, text hi, "wow" en, "wow" hi]
 // Source of truth for humans; the build packs it (gzip + base64) so it costs little space.
+import { PLUS } from './encyclopedia-plus.js';
+import { SUBJECTS } from './encyclopedia-subjects.js';
 export const CATS = {
   sp: ['🚀', 'Space', 'अंतरिक्ष'], ea: ['🌍', 'Earth & weather', 'पृथ्वी और मौसम'], bo: ['🫀', 'Human body', 'मानव शरीर'],
   an: ['🦁', 'Animals', 'जानवर'], pl: ['🌿', 'Plants & nature', 'पौधे और प्रकृति'], sc: ['🔬', 'Science & inventions', 'विज्ञान और आविष्कार'],
-  in: ['🇮🇳', 'India & history', 'भारत और इतिहास'], ma: ['➗', 'Maths & numbers', 'गणित और संख्याएँ'],
+  in: ['🇮🇳', 'India & history', 'भारत और इतिहास'], so: ['🏛️', 'Social science', 'सामाजिक विज्ञान'], te: ['💡', 'Tech & AI', 'तकनीक और AI'],
+  en: ['🔤', 'English language', 'अंग्रेज़ी भाषा'], hi: ['📜', 'Hindi language', 'हिंदी भाषा'], lg: ['🧩', 'Logic & puzzles', 'तर्क और पहेलियाँ'], cd: ['💻', 'Coding & computers', 'कोडिंग और कंप्यूटर'], gk: ['🌏', 'World & general knowledge', 'विश्व और सामान्य ज्ञान'], ma: ['➗', 'Maths & numbers', 'गणित और संख्याएँ'],
 };
-export const ROWS = [
+const BASE = [
   // ---- space
   ['sp', '☀️', 'The Sun', 'सूर्य', 'The Sun is a star, a giant ball of hot glowing gas. It holds almost all (99.8%) of the mass of our solar system, and its gravity keeps every planet in orbit.', 'सूर्य एक तारा है, गर्म चमकती गैस का विशाल गोला। हमारे सौरमंडल का लगभग पूरा द्रव्यमान (99.8%) इसी में है, और इसका गुरुत्वाकर्षण सभी ग्रहों को उनकी कक्षा में बाँधे रखता है।', 'Sunlight takes about 8 minutes 20 seconds to reach us. The sunshine you feel left the Sun while you were doing something else!', 'सूर्य की रोशनी हम तक पहुँचने में लगभग 8 मिनट 20 सेकंड लेती है। आज जो धूप तुम पर पड़ रही है, वह थोड़ी देर पहले सूर्य से चली थी!'],
   ['sp', '🌙', 'The Moon', 'चंद्रमा', 'The Moon travels around the Earth about once a month. It always shows us the same face, because it turns once on its axis in the same time it takes to go around us.', 'चंद्रमा लगभग एक महीने में पृथ्वी का एक चक्कर लगाता है। वह हमें हमेशा एक ही चेहरा दिखाता है, क्योंकि जितने समय में वह हमारी परिक्रमा करता है, उतने ही समय में अपनी धुरी पर भी एक बार घूम जाता है।', 'The Moon moves about 3.8 cm farther from Earth every year, roughly the speed your fingernails grow.', 'चंद्रमा हर साल पृथ्वी से लगभग 3.8 सेमी दूर होता जा रहा है, लगभग उतनी ही रफ़्तार से जितनी तेज़ी से तुम्हारे नाखून बढ़ते हैं।'],
@@ -82,3 +85,4 @@ export const ROWS = [
   ['ma', '🌌', 'Googol', 'गूगोल', 'A googol is 1 followed by 100 zeros. It is bigger than the number of atoms we think are in the whole visible universe.', 'गूगोल 1 के बाद 100 शून्य वाली संख्या है। यह पूरे दृश्य ब्रह्मांड के परमाणुओं की अनुमानित संख्या से भी बड़ी है।', 'The name was invented by a 9-year-old boy, Milton Sirotta, in 1920. The company Google took its name from it.', 'यह नाम 1920 में 9 साल के लड़के मिल्टन सिरोटा ने गढ़ा था। कंपनी गूगल ने अपना नाम इसी से लिया।'],
   ['ma', '🎩', 'Kaprekar\'s 6174', 'कापरेकर की 6174', 'Take any 4-digit number whose digits are not all the same. Arrange its digits to make the biggest and the smallest numbers, subtract, and repeat. In at most 7 steps you always reach 6174.', 'कोई भी 4 अंकों की संख्या लो, जिसके सभी अंक एक जैसे न हों। उसके अंकों से सबसे बड़ी और सबसे छोटी संख्या बनाओ, घटाओ, और दोहराओ। अधिकतम 7 चरणों में तुम हमेशा 6174 पर पहुँचोगे।', 'It was found by D. R. Kaprekar, a schoolteacher from Maharashtra. Try 3524: 5432 − 2345 = 3087 …', 'इसे महाराष्ट्र के स्कूल-शिक्षक डी. आर. कापरेकर ने खोजा। 3524 से आज़माओ: 5432 − 2345 = 3087 …'],
 ];
+export const ROWS = /* @__PURE__ */ BASE.concat(PLUS, SUBJECTS);

@@ -6,6 +6,8 @@
 import { BADGE_IDS, LEVELS, freshRw } from './rewards.js';
 import { sanitizeConsent } from './consent.js';
 import { sanitizeAccount } from './account.js';
+import { MISSION_IDS, cleanProgram, GALLERY_MAX } from './blocks.js';
+import { freshEco, AVATAR_IDS, FAMILY_MAX, CLAIMS_MAX } from './economy.js';
 import { LAB_ID, labById } from './labs.js';
 import { freshWellbeing, dayKey, LIMIT_CHOICES, KOSHA_IDS, MAX_ACTIVE_MS, DEFAULT_LIMIT_MIN } from './wellbeing.js';
 import { QUEST_IDS, freshQuests } from './quests.js';
@@ -18,7 +20,7 @@ export const MAX_IMPORT_BYTES = 3 * 1024 * 1024;
 export const BACKUP_KEYS = ['kslearn.bak1', 'kslearn.bak2'];
 const LIMITS = { log: 6000, days: 4000, asks: 60, packs: 20, skills: 3000 };
 
-export const freshState = () => ({ v: VERSION, profile: null, consent: null, account: null, skills: {}, log: [], days: {}, stars: 0, rw: freshRw(0), asks: [], packs: [], labs: {}, wellbeing: freshWellbeing(dayKey()), quests: freshQuests(dayKey()), stories: {}, lock: { f: 0, until: 0 } });
+export const freshState = () => ({ v: VERSION, profile: null, consent: null, account: null, skills: {}, log: [], days: {}, stars: 0, rw: freshRw(0), eco: freshEco(), code: { done: {}, gallery: [] }, asks: [], packs: [], labs: {}, wellbeing: freshWellbeing(dayKey()), quests: freshQuests(dayKey()), stories: {}, lock: { f: 0, until: 0 } });
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/, SKILL_ID = /^[a-z]\.[a-z0-9_]{1,40}$/, WORD = /^[a-z0-9_]{1,40}$/;
 const STRANDS = ['m', 'e', 'h', 's', 'l', 'c', 'g', 't'], LANGS = ['bi', 'hi', 'en'];
@@ -66,6 +68,19 @@ function skillState(s) {
   return out;
 }
 
+function sanitizeEco(r, stars) {
+  const e = freshEco();
+  if (!obj(r)) { e.seen = 0; return e; }
+  e.seen = int(r.seen, 0, stars, 0); e.coins = int(r.coins, 0, 1e7, 0);
+  if (obj(r.paid)) for (const k of Object.keys(r.paid).slice(0, 20)) if (/^l\d{1,2}$/.test(k)) e.paid[k] = 1;
+  if (obj(r.owned)) for (const k of AVATAR_IDS) if (r.owned[k]) e.owned[k] = 1;
+  e.avatar = e.owned[r.avatar] ? r.avatar : '';
+  if (Array.isArray(r.family)) for (const f of r.family.slice(0, FAMILY_MAX)) if (obj(f) && WORD.test(String(f.id).replace(/[^a-z0-9_]/g, '')) && str(f.name, 60) && int(f.cost, 0, 5000, 0) >= 5) e.family.push({ id: str(String(f.id), 20), name: str(f.name, 60), cost: int(f.cost, 5, 5000, 5) });
+  if (Array.isArray(r.claims)) for (const c of r.claims.slice(-CLAIMS_MAX)) if (obj(c) && date(c.d) && str(c.name, 60)) e.claims.push({ id: str(String(c.id), 20), name: str(c.name, 60), cost: int(c.cost, 0, 5000, 0), d: c.d, done: c.done === true, given: c.given === true });
+  if (obj(r.certs)) for (const k of Object.keys(r.certs).slice(0, 60)) if (/^(lvl\d{1,2}|sub_[a-z]_\d{1,2})$/.test(k) && obj(r.certs[k]) && date(r.certs[k].d)) e.certs[k] = { d: r.certs[k].d };
+  return e;
+}
+
 // -> clean state, or null when the document is not a KS-LEARN state at all.
 export function sanitize(raw) {
   // v2 documents are migrated in place: the only change is the two new per-skill dates,
@@ -99,6 +114,12 @@ export function sanitize(raw) {
     if (int(v.h, 0, 1e5, 0)) st.days[d].h = int(v.h, 0, 1e5, 0);
   }
   st.stars = int(raw.stars, 0, 1e9, 0);
+  st.eco = sanitizeEco(raw.eco, st.stars);
+  if (obj(raw.code) && Array.isArray(raw.code.gallery)) for (const a of raw.code.gallery.slice(0, GALLERY_MAX)) {
+    if (!obj(a) || !date(a.d) || !str(a.n, 30)) continue;
+    const p = cleanProgram(a.p); if (p.length) st.code.gallery.push({ d: a.d, n: str(a.n, 30), p });
+  }
+  if (obj(raw.code) && obj(raw.code.done)) for (const id of MISSION_IDS) { const d = date(raw.code.done[id]); if (d) st.code.done[id] = d; }
   // Rewards: older saves have none; their level counts as already celebrated.
   st.rw = freshRw(st.stars);
   if (obj(raw.rw)) {

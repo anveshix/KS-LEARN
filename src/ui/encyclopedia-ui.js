@@ -1,25 +1,28 @@
 // Encyclopedia screen: fact of the day, search, category chips and open-me cards.
 // Reading only: nothing is scored, saved or sent. The text is unpacked on first open.
 import { L } from '../core/i18n.js';
+import { xtile } from './dom.js';
 import { unpack, toEntries, search, factOfDay, CAT_IDS, catName } from '../core/encyclopedia.js';
 import { CATS } from '../content/encyclopedia.js';
 import PACK from './enc-packed.js';
 
 const S = {
   title: L('Encyclopedia', 'ज्ञानकोश'),
-  intro: L('Amazing things about space, Earth, your body, animals, plants, science, India and numbers. Open a card and be surprised.', 'अंतरिक्ष, पृथ्वी, शरीर, जानवर, पौधे, विज्ञान, भारत और संख्याओं की अद्भुत बातें। कोई भी कार्ड खोलो और हैरान हो जाओ।'),
+  intro: L('Amazing things about space, Earth, your body, animals, plants, science, India, social science, technology and AI. Open a card and be surprised.', 'अंतरिक्ष, पृथ्वी, शरीर, जानवर, पौधे, विज्ञान, भारत, सामाजिक विज्ञान, तकनीक और AI की अद्भुत बातें। कोई भी कार्ड खोलो और हैरान हो जाओ।'),
   today: L('Wow of the day', 'आज की हैरान करने वाली बात'),
   search: L('Search (for example: tiger, light, zero)', 'खोजो (जैसे: बाघ, प्रकाश, शून्य)'),
   all: L('All', 'सभी'),
   surprise: L('Surprise me', 'कुछ नया दिखाओ'),
   none: L('Nothing found. Try another word.', 'कुछ नहीं मिला। कोई दूसरा शब्द आज़माओ।'),
   wow: L('Wow!', 'वाह!'),
+  think: L('Think:', 'सोचो:'), reveal: L('Show the answer after you think', 'सोचने के बाद उत्तर देखो'),
   entries: L('entries', 'प्रविष्टियाँ'),
   loading: L('Opening the encyclopedia…', 'ज्ञानकोश खुल रहा है…'),
   failed: L('This browser cannot open the encyclopedia. Please update it.', 'यह ब्राउज़र ज्ञानकोश नहीं खोल सका। कृपया उसे अपडेट करो।'),
   home: L('Back to home', 'मुख्य पृष्ठ'),
-  homeLine: L('66 amazing facts to explore', '66 अद्भुत बातें खोजने के लिए'),
+  homeLine: L('100+ amazing facts', '100+ अद्भुत बातें'),
   open: L('Open', 'खोलो'),
+  more: L('Show more', 'और दिखाओ'),
 };
 let cache = null;
 // Tests (which run the sources, not the packed build) hand the rows over directly.
@@ -30,41 +33,40 @@ export function createEncyclopediaUI(ctx) {
   const { h, mount, go, header, nav, today, u, t } = ctx;
 
   function homeTile() {
-    return h('section', { class: 'card tile b-half' },
-      h('div', { class: 'eyebrow' }, `📚 ${u(S.title)}`),
-      h('span', { class: 'big-ico', 'aria-hidden': 'true' }, '🤯'),
-      h('p', { class: 'muted small' }, u(S.homeLine)),
-      h('button', { class: 'btn small', onclick: () => go('encyclopedia') }, u(S.open)));
+    return xtile('encyclopedia', '📚', u(S.title), u(S.homeLine));
   }
 
   const card = (e, open = false) => h('details', { class: 'card enc-card', id: 'enc-' + e.id, open },
-    h('summary', {}, h('span', { class: 'enc-ico', 'aria-hidden': 'true' }, e.ico), h('span', {}, t(e.title)),
-      h('span', { class: 'chip enc-tag' }, `${CATS[e.cat][0]} ${u(catName(e.cat))}`)),
+    h('summary', {}, h('span', { class: 'enc-ico', 'aria-hidden': 'true' }, e.ico), h('span', { class: 'enc-t' }, t(e.title))),
+    h('span', { class: 'chip enc-tag' }, `${CATS[e.cat][0]} ${u(catName(e.cat))}`),
     h('p', {}, t(e.body)),
-    h('p', { class: 'enc-wow' }, h('b', {}, `🤯 ${u(S.wow)} `), t(e.wow)));
+    h('p', { class: 'enc-wow' }, h('b', {}, `🤯 ${u(S.wow)} `), t(e.wow)),
+    e.think ? h('div', { class: 'enc-think' }, h('p', {}, h('b', {}, `🤔 ${u(S.think)} `), t(e.think.q)),
+      h('details', {}, h('summary', {}, u(S.reveal)), h('p', {}, t(e.think.a)))) : null);
 
   async function viewEncyclopedia() {
     mount(header(), h('main', { class: 'wrap' }, h('section', { class: 'card' }, h('p', { role: 'status' }, u(S.loading)))), nav('home'));
     let all;
     try { all = await load(); } catch { mount(header(), h('main', { class: 'wrap' }, h('section', { class: 'card' }, h('p', {}, u(S.failed)), h('button', { class: 'btn', onclick: () => go('home') }, u(S.home)))), nav('home')); return; }
-    let q = '', cat = '';
+    let q = '', cat = '', limit = 12;
     const fact = factOfDay(all, today());
     const list = h('div', { class: 'enc-list', 'aria-live': 'polite' });
     const count = h('p', { class: 'muted small' });
     const draw = (openId = '') => {
-      const rows = search(all, q, cat);
-      list.replaceChildren(...(rows.length ? rows.map(e => card(e, e.id === openId)) : [h('p', { class: 'muted' }, u(S.none))]));
+      const rows = search(all, q, cat), shown = rows.slice(0, limit);
+      list.replaceChildren(...(rows.length ? shown.map(e => card(e, e.id === openId)) : [h('p', { class: 'muted' }, u(S.none))]),
+        rows.length > shown.length ? h('button', { class: 'btn', onclick: () => { limit += 12; draw(); } }, `${u(S.more)} (${rows.length - shown.length})`) : null);
       count.textContent = `${rows.length} ${u(S.entries)}`;
     };
     const chips = h('div', { class: 'chips', role: 'group', 'aria-label': u(S.title) });
     const paintChips = () => chips.replaceChildren(...[['', `${u(S.all)}`], ...CAT_IDS.map(c => [c, `${CATS[c][0]} ${u(catName(c))}`])].map(([id, label]) =>
-      h('button', { class: 'chip' + (cat === id ? ' on' : ''), 'aria-pressed': String(cat === id), onclick: () => { cat = id; paintChips(); draw(); } }, label)));
+      h('button', { class: 'chip' + (cat === id ? ' on' : ''), 'aria-pressed': String(cat === id), onclick: () => { cat = id; limit = 12; paintChips(); draw(); } }, label)));
     paintChips();
-    const input = h('input', { type: 'search', class: 'enc-search', 'aria-label': u(S.search), placeholder: u(S.search), autocomplete: 'off', oninput: e => { q = e.target.value; draw(); } });
+    const input = h('input', { type: 'search', class: 'enc-search', 'aria-label': u(S.search), placeholder: u(S.search), autocomplete: 'off', oninput: e => { q = e.target.value; limit = 12; draw(); } });
     const surprise = () => {
       q = ''; cat = ''; input.value = ''; paintChips();
       const e = all[Math.floor(Math.random() * all.length)];
-      draw(e.id);
+      limit = all.length; draw(e.id);
       const el = document.getElementById('enc-' + e.id);
       if (el) { el.scrollIntoView({ block: 'center' }); el.querySelector('summary').focus(); }
     };

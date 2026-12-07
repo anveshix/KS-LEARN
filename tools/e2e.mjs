@@ -113,8 +113,8 @@ await step('full mission completes and is marked done', async () => {
   assert.equal(d.done, true); assert.equal(d.mq, 18);
 });
 await step('guidance loop: a miss shows a hint, then an easier question, then a retry; nothing is red', async () => {
-  await p.click('a[href="#home"]').catch(() => {}); await p.waitForSelector('.strand.s-s');
-  await p.click('.strand.s-s'); let seenTry = false;
+  await p.click('a[href="#home"]').catch(() => {}); await p.waitForSelector('.subj.s-s');
+  await p.click('.subj.s-s'); let seenTry = false;
   for (let i = 0; i < 40 && !seenTry; i++) {
     if (await p.$('.lesson')) { await p.click('#go'); continue; }
     await p.click(`.opt[data-i="${i % 3}"]`);

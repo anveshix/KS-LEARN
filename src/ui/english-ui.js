@@ -1,5 +1,6 @@
 // English Coach: where the learner stands, a 20-question level check, a booster and Talk Time.
 import { L } from '../core/i18n.js';
+import { xtile } from './dom.js';
 import { EN_GROUPS, levelReport, LEVEL_NAME, band, TALK, WRITE_CHECK } from '../core/english.js';
 
 const S = {
@@ -18,7 +19,7 @@ const S = {
   checklist: L('Before you finish writing, check:', 'लिखने के बाद जाँचो:'),
   back: L('Back to home', 'मुख्य पृष्ठ'),
   strong: L('Strong', 'मज़बूत'), ok: L('Getting there', 'ठीक है'), weak: L('Needs practice', 'अभ्यास चाहिए'), none: L('Not checked', 'जाँचा नहीं'),
-  homeLine: L('Tenses, nouns, articles and talking', 'काल, संज्ञा, articles और बातचीत'),
+  homeLine: L('Grammar and talking', 'व्याकरण और बातचीत'),
   open: L('Open', 'खोलो'),
   yourLevel: L('Your English is at', 'तुम्हारी अंग्रेज़ी है'),
   strongT: L('Strong topics', 'मज़बूत विषय'), weakT: L('Practise first', 'पहले अभ्यास करो'),
@@ -32,11 +33,7 @@ export function createEnglishUI(ctx) {
   const { getState, h, mount, go, header, nav, u, t, getSkills, startCheck, startBooster, startSkill, speak, canSpeak, skillStatus, unlocked } = ctx;
 
   function homeTile() {
-    return h('section', { class: 'card tile b-half' },
-      h('div', { class: 'eyebrow' }, `🗣️ ${u(S.title)}`),
-      h('span', { class: 'big-ico', 'aria-hidden': 'true' }, '✍️'),
-      h('p', { class: 'muted small' }, u(S.homeLine)),
-      h('button', { class: 'btn small', onclick: () => go('english') }, u(S.open)));
+    return xtile('english', '✍️', u(S.title), u(S.homeLine));
   }
 
   const pct = r => `${Math.round(r * 100)}%`;
@@ -58,14 +55,15 @@ export function createEnglishUI(ctx) {
   function groupCard(g) {
     const st = getState().skills, day = ctx.today();
     const all = getSkills(), rows = g.skills.map(id => all.find(s => s.id === id)).filter(Boolean);
-    return h('section', { class: 'card' },
-      h('h2', {}, `${g.ico} ${u(g.name)}`),
+    const done = rows.filter(sk => st[sk.id] && st[sk.id].m).length;
+    return h('details', { class: 'card grade-card' },
+      h('summary', {}, h('b', {}, `${g.ico} ${u(g.name)}`), h('small', { class: 'muted' }, `${done}/${rows.length}`)),
       h('ul', { class: 'skills' }, rows.map(sk => {
         const s = st[sk.id], status = skillStatus(sk, st, day, unlocked);
         return h('li', { class: `sk ${status}` }, h('button', { class: 'sk-btn', onclick: () => startSkill(sk.id) },
           h('span', { class: 'sk-title' }, `${t(sk.title)} · ${u(L('Class', 'कक्षा'))} ${sk.grade}`),
           h('span', { class: `pill ${status}` }, u(ctx.T[status])),
-          h('div', { class: 'bar thin', role: 'progressbar', 'aria-label': t(sk.title), 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(Math.round((s ? s.p : 0) * 100)) }, h('i', { style: `width:${Math.round((s ? s.p : 0) * 100)}%` }))));
+          status === 'locked' ? null : h('div', { class: 'bar thin', role: 'progressbar', 'aria-label': t(sk.title), 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(Math.round((s ? s.p : 0) * 100)) }, h('i', { style: `width:${Math.round((s ? s.p : 0) * 100)}%` }))));
       })));
   }
 
@@ -86,10 +84,11 @@ export function createEnglishUI(ctx) {
         h('div', { class: 'row' },
           h('div', {}, h('button', { class: 'btn primary', onclick: () => startCheck() }, u(S.check)), h('p', { class: 'muted small' }, u(S.checkNote))),
           h('div', {}, h('button', { class: 'btn', onclick: () => startBooster(last ? last.weak : []) }, u(S.booster)), h('p', { class: 'muted small' }, u(S.boosterNote))))),
-      h('h2', { class: 'page-h' }, u(S.topics)), EN_GROUPS.map(groupCard),
-      h('section', { class: 'card' }, h('h2', {}, `🎤 ${u(S.talk)}`), h('p', { class: 'muted' }, u(S.talkNote)),
-        h('p', {}, h('b', {}, u(S.checklist)), h('ul', {}, WRITE_CHECK.map(c => h('li', {}, u(c)))))),
-      h('div', { class: 'enc-list' }, TALK.map(talkCard))), nav('home'));
+      h('h2', { class: 'sec-h' }, u(S.topics)), EN_GROUPS.map(groupCard),
+      h('details', { class: 'card grade-card' }, h('summary', {}, h('b', {}, `🎤 ${u(S.talk)}`), h('small', { class: 'muted' }, `${TALK.length}`)),
+        h('p', { class: 'muted' }, u(S.talkNote)),
+        h('p', {}, h('b', {}, u(S.checklist)), h('ul', {}, WRITE_CHECK.map(c => h('li', {}, u(c))))),
+        h('div', { class: 'enc-list' }, TALK.map(talkCard)))), nav('home'));
   }
   return { viewEnglish, homeTile, reportCard, levelReport };
 }

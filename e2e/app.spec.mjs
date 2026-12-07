@@ -47,9 +47,15 @@ async function boot(page) {
   await expect(page.locator('.mission')).toBeVisible();
 }
 async function stateOf(page) { return page.evaluate(key => JSON.parse(localStorage.getItem(key)), STORE_KEY); }
+// The skill map keeps older and later classes folded away to stay calm; open them all.
+async function expandMap(page) {
+  const closed = page.locator('details.grade-card:not([open]) > summary');
+  while (await closed.count()) await closed.first().click();
+}
 async function openSkill(page, strand, title) {
   await page.locator('a[href="#map"]').click();
   await page.locator(`.chips .s-${strand}`).click();
+  await expandMap(page);
   await page.locator('.sk-btn').filter({ hasText: title }).first().click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
@@ -116,7 +122,8 @@ test('all eight real learning domains can be navigated and their skill sheets op
   for (const strand of ['m', 'e', 'h', 's', 'l', 'c', 'g', 't']) {
     await page.locator(`.chips .s-${strand}`).click();
     await expect(page.locator(`.chips .s-${strand}`)).toHaveAttribute('aria-selected', 'true');
-    await page.locator('.sk-btn').first().click();
+    await expandMap(page);
+    await page.locator('.sk-btn:visible').first().click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -212,9 +219,9 @@ test('home, skill map, subject dialog and practice fit phone and desktop widths'
     await page.setViewportSize({ width, height: 800 });
     await page.locator('a[href="#home"]').click(); await expect(page.locator('.mission')).toBeVisible();
     await assertNoOverflow(page);
-    await page.locator('a[href="#map"]').click(); await expect(page.locator('.sk-btn').first()).toBeVisible();
+    await page.locator('a[href="#map"]').click(); await expandMap(page); await expect(page.locator('.sk-btn:visible').first()).toBeVisible();
     await assertNoOverflow(page);
-    await page.locator('.sk-btn').first().click(); await expect(page.getByRole('dialog')).toBeVisible();
+    await page.locator('.sk-btn:visible').first().click(); await expect(page.getByRole('dialog')).toBeVisible();
     await assertNoOverflow(page);
     await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
   }
@@ -228,7 +235,7 @@ test('home, skill map, subject dialog and practice fit phone and desktop widths'
 test('study hub shows concept cards, connected mind map and recall flashcards without changing mastery', async ({ page }) => {
   await boot(page);
   const before = await stateOf(page);
-  await page.getByRole('button', { name: 'Open study tools' }).click();
+  await page.locator('a[href="#study"]').click();
   await expect(page.getByRole('heading', { name: 'Study cards & mind map' })).toBeVisible();
   await page.locator('#study-subject').selectOption('m');
   await page.locator('#study-skill').selectOption('m.add3');

@@ -32,3 +32,12 @@ test('search matches English and Hindi, narrows by category, and the daily fact 
   assert.equal(factOfDay(entries, '2026-12-04').id, factOfDay(entries, '2026-12-04').id);
   assert.notEqual(factOfDay(entries, '2026-12-04').id, factOfDay(entries, '2026-12-05').id);
 });
+
+test('think entries: question and answer in both languages, and every new category is full', () => {
+  const t = entries.filter(e => e.think);
+  assert.ok(t.length >= 35);
+  for (const e of t) {
+    for (const f of [e.think.q, e.think.a]) { assert.ok(f.en.length > 10 && /[ऀ-ॿ]/.test(f.hi), e.id); }
+  }
+  assert.ok(entries.filter(e => e.cat === 'so').length >= 9 && entries.filter(e => e.cat === 'te').length >= 6);
+});
