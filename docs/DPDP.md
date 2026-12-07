@@ -209,3 +209,7 @@ learning continues. Every renewal appends to `audit`.
 ## Code Studio gallery
 
 - **Purpose:** let the child keep up to 8 of their own block programs (name, date, blocks; never pictures or screenshots) and replay them. Stored on-device in `state.code.gallery`, rebuilt by `sanitize`, included in exports and erased with "delete all data". Nothing is shared or sent. Names are free text typed by the child, so the parent area's export is the only way they leave the device.
+
+## Encyclopedia "Think" questions
+
+- **Purpose:** remember which Think questions the child opened but did not answer, so they come back the next day, and which were answered. Stored as question ids with dates in `state.enc` (no answers typed, no guesses saved: the guess box is only on screen). Nothing is graded, scored or sent.
