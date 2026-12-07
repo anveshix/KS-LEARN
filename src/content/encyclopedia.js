@@ -2,10 +2,12 @@
 // Row: [category, emoji, title en, title hi, text en, text hi, "wow" en, "wow" hi]
 // Source of truth for humans; the build packs it (gzip + base64) so it costs little space.
 import { PLUS } from './encyclopedia-plus.js';
+import { SUBJECTS } from './encyclopedia-subjects.js';
 export const CATS = {
   sp: ['🚀', 'Space', 'अंतरिक्ष'], ea: ['🌍', 'Earth & weather', 'पृथ्वी और मौसम'], bo: ['🫀', 'Human body', 'मानव शरीर'],
   an: ['🦁', 'Animals', 'जानवर'], pl: ['🌿', 'Plants & nature', 'पौधे और प्रकृति'], sc: ['🔬', 'Science & inventions', 'विज्ञान और आविष्कार'],
-  in: ['🇮🇳', 'India & history', 'भारत और इतिहास'], so: ['🏛️', 'Social science', 'सामाजिक विज्ञान'], te: ['💡', 'Tech & AI', 'तकनीक और AI'], ma: ['➗', 'Maths & numbers', 'गणित और संख्याएँ'],
+  in: ['🇮🇳', 'India & history', 'भारत और इतिहास'], so: ['🏛️', 'Social science', 'सामाजिक विज्ञान'], te: ['💡', 'Tech & AI', 'तकनीक और AI'],
+  en: ['🔤', 'English language', 'अंग्रेज़ी भाषा'], hi: ['📜', 'Hindi language', 'हिंदी भाषा'], lg: ['🧩', 'Logic & puzzles', 'तर्क और पहेलियाँ'], cd: ['💻', 'Coding & computers', 'कोडिंग और कंप्यूटर'], gk: ['🌏', 'World & general knowledge', 'विश्व और सामान्य ज्ञान'], ma: ['➗', 'Maths & numbers', 'गणित और संख्याएँ'],
 };
 const BASE = [
   // ---- space
@@ -83,4 +85,4 @@ const BASE = [
   ['ma', '🌌', 'Googol', 'गूगोल', 'A googol is 1 followed by 100 zeros. It is bigger than the number of atoms we think are in the whole visible universe.', 'गूगोल 1 के बाद 100 शून्य वाली संख्या है। यह पूरे दृश्य ब्रह्मांड के परमाणुओं की अनुमानित संख्या से भी बड़ी है।', 'The name was invented by a 9-year-old boy, Milton Sirotta, in 1920. The company Google took its name from it.', 'यह नाम 1920 में 9 साल के लड़के मिल्टन सिरोटा ने गढ़ा था। कंपनी गूगल ने अपना नाम इसी से लिया।'],
   ['ma', '🎩', 'Kaprekar\'s 6174', 'कापरेकर की 6174', 'Take any 4-digit number whose digits are not all the same. Arrange its digits to make the biggest and the smallest numbers, subtract, and repeat. In at most 7 steps you always reach 6174.', 'कोई भी 4 अंकों की संख्या लो, जिसके सभी अंक एक जैसे न हों। उसके अंकों से सबसे बड़ी और सबसे छोटी संख्या बनाओ, घटाओ, और दोहराओ। अधिकतम 7 चरणों में तुम हमेशा 6174 पर पहुँचोगे।', 'It was found by D. R. Kaprekar, a schoolteacher from Maharashtra. Try 3524: 5432 − 2345 = 3087 …', 'इसे महाराष्ट्र के स्कूल-शिक्षक डी. आर. कापरेकर ने खोजा। 3524 से आज़माओ: 5432 − 2345 = 3087 …'],
 ];
-export const ROWS = /* @__PURE__ */ BASE.concat(PLUS);
+export const ROWS = /* @__PURE__ */ BASE.concat(PLUS, SUBJECTS);

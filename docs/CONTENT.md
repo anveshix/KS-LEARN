@@ -90,3 +90,7 @@ Block-based turtle graphics (`src/core/blocks.js`, `src/ui/studio-ui.js`): the s
 ## Encyclopedia "think" entries
 
 `src/content/encyclopedia-plus.js` holds Class 5+ entries (universe, science, social science, tech and AI). Each has a surprising fact, a "Think" question and a hidden answer, so the child reasons before reading. Wording is original; numbers are rounded. Extend by appending rows (12 fields); a teacher should review new rows.
+
+## Subject enrichment (Encyclopedia)
+
+`src/content/encyclopedia-subjects.js` adds 35 think-first entries across English language (`en`), Hindi language (`hi`), Logic and puzzles (`lg`), Coding and computers (`cd`), General knowledge (`gk`) and Maths (`ma`). Each is one fact, a "Think" question and a hidden answer, in both languages, and was written from standard references. A teacher should review them before wider release. Not yet done: a full rewrite of all 158 skill tips into lessons, which is a larger job.
