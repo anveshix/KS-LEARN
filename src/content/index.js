@@ -9,6 +9,7 @@ import { SST, INTERACTIVE } from './bank-t.js';
 import { MISC } from './misc.js';
 import { CLASS3 } from './bank-c3.js';
 import { ENGLISH_PLUS } from './bank-eng.js';
+import { LESSONS } from './lessons-c4.js';
 
 export const STRAND_INFO = {
   m: { name: L('Maths', 'गणित'), color: 'm' },
@@ -29,6 +30,8 @@ const EXPLORE = {
 };
 export const SKILLS = [...MATH, ...ENGLISH, ...HINDI, ...HINDI_MORE, ...SCIENCE, ...SCIENCE_MORE, ...LOGIC, ...CODE, ...AI_LIT, ...GK, ...GK_MORE, ...SST, ...INTERACTIVE, ...CLASS3, ...ENGLISH_PLUS]
   .map(s => (EXPLORE[s.id] ? { ...s, explore: PHET + EXPLORE[s.id] } : s));
+// Lesson rule and common mistake, where a skill has them (see lessons-c4.js).
+for (const sk of SKILLS) if (LESSONS[sk.id]) Object.assign(sk, LESSONS[sk.id]);
 export const BY_ID = Object.fromEntries(SKILLS.map(s => [s.id, s]));
 export { MISC };
 

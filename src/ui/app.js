@@ -497,6 +497,7 @@ function lesson(cur) {
     h('div', { class: 'eyebrow' }, `${u(T.newSkill)} · ${strandName(sk.strand)}`),
     h('h1', {}, t(sk.title)),
     h('p', { class: 'tip' }, t(sk.tip)),
+    sk.rule && h('div', { class: 'lesson-rule' }, h('p', {}, h('b', {}, `📌 ${u(T.rememberRule)}: `), t(sk.rule)), h('p', {}, h('b', {}, `⚠️ ${u(T.commonMistake)}: `), t(sk.trap))),
     h('div', { class: 'example' }, h('div', { class: 'eyebrow' }, u(T.example)),
       ex.passage && h('p', { class: 'muted small' }, ex.passage.title),
       ex.code && h('pre', { class: 'code' }, ex.code),
