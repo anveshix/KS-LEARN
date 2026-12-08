@@ -201,15 +201,18 @@ test('every T.<label> used by a UI module exists', () => {
   assert.deepEqual([...new Set(missing)], []);
 });
 
-import { LESSONS } from '../src/content/lessons-c4.js';
+import { LESSONS as LESSONS_C4 } from '../src/content/lessons-c4.js';
+import { LESSONS as LESSONS_C5 } from '../src/content/lessons-c5.js';
 import { SKILLS as ALL_SKILLS } from '../src/content/index.js';
-test('every lesson rule belongs to a real Class 4 skill, and has both languages', () => {
-  const byId = new Map(ALL_SKILLS.map(s => [s.id, s]));
-  for (const [id, v] of Object.entries(LESSONS)) {
-    const sk = byId.get(id);
-    assert.ok(sk, `no skill ${id}`);
-    assert.equal(sk.grade, 4, `${id} is not Class 4`);
-    for (const f of [v.rule, v.trap]) assert.ok(f.en.length > 10 && f.hi.length > 5, id);
-  }
-  assert.equal(ALL_SKILLS.filter(s => s.grade === 4 && !LESSONS[s.id]).length, 0, 'every Class 4 skill has a lesson rule');
-});
+for (const [grade, LESSONS] of [[4, LESSONS_C4], [5, LESSONS_C5]]) {
+  test(`every lesson rule belongs to a real Class ${grade} skill, and has both languages`, () => {
+    const byId = new Map(ALL_SKILLS.map(s => [s.id, s]));
+    for (const [id, v] of Object.entries(LESSONS)) {
+      const sk = byId.get(id);
+      assert.ok(sk, `no skill ${id}`);
+      assert.equal(sk.grade, grade, `${id} is not Class ${grade}`);
+      for (const f of [v.rule, v.trap]) assert.ok(f.en.length > 10 && f.hi.length > 5, id);
+    }
+    assert.equal(ALL_SKILLS.filter(s => s.grade === grade && !LESSONS[s.id]).length, 0, `every Class ${grade} skill has a lesson rule`);
+  });
+}

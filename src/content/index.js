@@ -9,7 +9,9 @@ import { SST, INTERACTIVE } from './bank-t.js';
 import { MISC } from './misc.js';
 import { CLASS3 } from './bank-c3.js';
 import { ENGLISH_PLUS } from './bank-eng.js';
-import { LESSONS } from './lessons-c4.js';
+import { LESSONS as LESSONS_C4 } from './lessons-c4.js';
+import { LESSONS as LESSONS_C5 } from './lessons-c5.js';
+const LESSONS = { ...LESSONS_C4, ...LESSONS_C5 };
 
 export const STRAND_INFO = {
   m: { name: L('Maths', 'गणित'), color: 'm' },
