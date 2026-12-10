@@ -1,5 +1,8 @@
 # English Coach
 
+Word Garden adds a small offline bilingual dictionary, contextual similar words and guided
+short reading practice. See [WORD-GARDEN.md](WORD-GARDEN.md) for scope and limitations.
+
 **Level first, then practice.** Open *English Coach* from the home screen.
 
 1. **Level check** (`src/core/english.js`): 20 questions, one per topic, from class 3 to class 6

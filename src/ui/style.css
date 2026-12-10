@@ -722,3 +722,44 @@ body { -webkit-tap-highlight-color: transparent; }
 .enc-out { margin-top: 8px; } .enc-out p { margin: .3em 0; }
 .enc-visual { display: block; width: 100%; max-width: 360px; height: auto; margin: 8px auto; background: var(--bg); border-radius: 14px; padding: 6px; }
 .lesson-rule { margin: 10px 0; padding: 10px 12px; border-radius: 14px; background: var(--good-bg); } .lesson-rule p { margin: .3em 0; }
+
+/* Local dictionary and guided reading. */
+.wg-results { display: grid; gap: 10px; }
+.wg-word summary { cursor: pointer; font-size: 1.1rem; }
+.wg-word summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.wg-sentences { padding-inline-start: 1.5rem; }
+.wg-sentences li { padding-block: .45rem; line-height: 1.7; }
+.wg-sentences .btn { margin-inline-start: .5rem; }
+.wg-choice { display: block; padding: .5rem; }
+.word-garden fieldset { border: 1px solid var(--line); border-radius: 12px; margin: 1rem 0; }
+
+/* A friendly, calm home: real progress rather than decorative scores. */
+.home .hero { border: 2px solid color-mix(in srgb, var(--accent) 38%, var(--line)); background: linear-gradient(130deg, color-mix(in srgb, var(--accent) 15%, var(--surface)), color-mix(in srgb, var(--sprout) 12%, var(--surface))); }
+.mission-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.mission-icon, .streak-icon, .challenge-icon { flex: none; font-size: 2.3rem; line-height: 1; }
+.mission-progress { display: grid; gap: 5px; margin: 8px 0 14px; }
+.mission-progress-label { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-size: .9rem; }
+.mission-progress .bar, .pstrip .bar { height: 13px; }
+.plevel .lv-main { width: 100%; }
+.home .hero .btn.primary { box-shadow: 0 5px 0 color-mix(in srgb, var(--accent) 65%, #000); }
+.home .hero .btn.primary:active { transform: translateY(3px); box-shadow: 0 2px 0 color-mix(in srgb, var(--accent) 65%, #000); }
+.streak-tile, .mini-challenges { display: flex; align-items: flex-start; gap: 14px; background: linear-gradient(135deg, color-mix(in srgb, var(--seed) 20%, var(--surface)), var(--surface)); }
+.mini-challenges { background: linear-gradient(135deg, color-mix(in srgb, var(--sprout) 16%, var(--surface)), var(--surface)); }
+.streak-text, .mini-challenges > div { min-width: 0; }
+.streak-tile h2, .mini-challenges h2 { font-size: 1.15rem; }
+.streak-tile b { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.mini-challenges .btn { display: inline-flex; align-items: center; text-decoration: none; margin-top: 8px; }
+.home .subj { background: color-mix(in srgb, var(--sc) 8%, var(--surface)); border: 1px solid color-mix(in srgb, var(--sc) 25%, var(--line)); padding: 10px 4px; }
+.home .subj:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.home .ring { width: 68px; height: 68px; }
+.home .ring > span { width: 54px; height: 54px; font-size: 1.8rem; }
+.home .xtile { min-height: 76px; }
+.home .xico { width: 46px; height: 46px; font-size: 1.65rem; }
+.session-feeling { text-align: left; border-top: 1px solid var(--line); margin-top: 16px; padding-top: 16px; }
+.session-feeling h2 { font-size: 1.15rem; }
+.feeling-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.feeling-btn { display: grid; justify-items: center; align-content: center; gap: 5px; min-height: 86px; padding: 8px 4px; font: inherit; font-size: .85rem; color: var(--ink); background: var(--surface); border: 2px solid var(--line); border-radius: 14px; cursor: pointer; overflow-wrap: anywhere; }
+.feeling-btn[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+.feeling-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.feeling-emoji { font-size: 2rem; line-height: 1.1; }
+.feedback-thanks:empty { display: none; }

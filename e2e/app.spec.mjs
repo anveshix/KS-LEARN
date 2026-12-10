@@ -3,7 +3,7 @@ import { freshState, STORE_KEY } from '../src/core/store.js';
 import { makePin } from '../src/core/pin.js';
 import { grantConsent, makeGuardianToken } from '../src/core/consent.js';
 import { createAccount } from '../src/core/account.js';
-import { newSkillState } from '../src/core/mastery.js';
+import { newSkillState, iso, addDays } from '../src/core/mastery.js';
 import { academicYear } from '../src/core/planner.js';
 import { BY_ID } from '../src/content/index.js';
 import { rng } from '../src/core/rng.js';
@@ -40,8 +40,9 @@ async function learnerState() {
   return state;
 }
 
-async function boot(page) {
+async function boot(page, configure = () => {}) {
   const state = await learnerState();
+  configure(state);
   await page.addInitScript(({ key, state }) => localStorage.setItem(key, JSON.stringify(state)), { key: STORE_KEY, state });
   await page.goto('/ks-learn.html');
   await expect(page.locator('.mission')).toBeVisible();
@@ -259,4 +260,138 @@ test('study hub shows concept cards, connected mind map and recall flashcards wi
   await page.locator('#study-skill').selectOption('m.add3');
   await page.getByRole('button', { name: 'Practise this skill' }).click();
   await expect(page.locator('.card.q, .card.lesson')).toBeVisible();
+});
+
+test('word garden supports vocabulary lookup and reading checks without changing learner evidence', async ({ page }) => {
+  await boot(page);
+  const before = await stateOf(page);
+  await page.locator('a[href="#english"]').click();
+  await page.getByRole('button', { name: 'Open Word Garden' }).click();
+  await expect(page.getByRole('heading', { name: 'Word Garden & Reading' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Listen:/ })).toHaveCount(0); // optional read-aloud was not consented
+  await page.locator('#wg-search').fill('नन्हा');
+  await expect(page.locator('.wg-word').filter({ hasText: 'tiny' })).toBeVisible();
+  await page.locator('#wg-search').fill('curious');
+  await expect(page.locator('.wg-word[open]')).toContainText('wanting to know');
+  await page.getByRole('button', { name: 'Reading practice' }).click();
+  await expect(page.locator('.wg-sentences li')).toHaveCount(4);
+  await page.getByRole('button', { name: 'Check answer' }).click();
+  await expect(page.getByRole('status')).toContainText('Choose an answer first');
+  await page.getByLabel('A red kite').check();
+  await page.getByRole('button', { name: 'Check answer' }).click();
+  await expect(page.getByRole('status')).toContainText('Not quite');
+  await page.getByLabel('A green shoot').check();
+  await page.getByRole('button', { name: 'Check answer' }).click();
+  await expect(page.getByRole('status')).toContainText('Good thinking');
+  for (const width of [320, 390, 768, 1280]) { await page.setViewportSize({ width, height: 800 }); await assertNoOverflow(page); }
+  await page.getByRole('button', { name: 'curious', exact: true }).click();
+  await expect(page.locator('#wg-search')).toHaveValue('curious');
+  expect((await stateOf(page)).skills).toEqual(before.skills);
+  expect((await stateOf(page)).log).toEqual(before.log);
+});
+
+
+test('home shows real mission progress, forgiving streak, stars and mini quests', async ({ page }) => {
+  const day = iso(new Date());
+  await boot(page, state => {
+    state.stars = 23;
+    state.days[day] = { q: 5, c: 4, ms: 0, mq: 5, done: false };
+    state.days[addDays(day, -1)] = { q: 18, c: 16, ms: 0, mq: 18, done: true };
+    state.days[addDays(day, -3)] = { q: 18, c: 16, ms: 0, mq: 18, done: true };
+  });
+  const mission = page.locator('.mission');
+  await expect(mission).toContainText('5/18');
+  await expect(mission.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '28');
+  await expect(mission.getByRole('button', { name: 'Continue mission' })).toBeVisible();
+  await expect(page.locator('.pstrip [role=progressbar]')).toBeVisible();
+  await expect(page.locator('.streak-tile')).toContainText('2 mission days');
+  await expect(page.locator('.streak-tile')).toContainText('23 Stars');
+  await expect(page.locator('.streak-tile')).toContainText('One missed day is allowed');
+  await expect(page.locator('.subj-grid .subj')).toHaveCount(8);
+  await expect(page.locator('.xgrid .xtile')).toHaveCount(8);
+  for (const colorScheme of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme });
+    for (const width of [320, 390, 768, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      await assertNoOverflow(page);
+      await expect(mission.getByRole('progressbar')).toBeVisible();
+      await expect(page.locator('.mini-challenges a')).toBeVisible();
+    }
+  }
+  await page.getByRole('link', { name: 'Choose a quest' }).click();
+  await expect(page.getByRole('heading', { name: /Today's quest/ })).toBeVisible();
+  await expect(page.locator('.quest-offer')).toHaveCount(3);
+});
+
+test('home mission and new sections work in Hindi', async ({ page }) => {
+  await boot(page, state => { state.profile.lang = 'hi'; });
+  await expect(page.locator('.mission')).toContainText('0/18');
+  await expect(page.locator('.mission button')).toContainText('मिशन शुरू करें');
+  await expect(page.locator('.streak-tile')).toContainText('दैनिक सिलसिला');
+  await expect(page.locator('.mini-challenges')).toContainText('छोटी चुनौतियाँ');
+  await page.setViewportSize({ width: 320, height: 800 });
+  await assertNoOverflow(page);
+});
+
+for (const select of [true, false]) {
+  test(`practice feedback is optional and ephemeral (${select ? 'select and change' : 'skip'})`, async ({ page }) => {
+    await boot(page);
+    await openSkill(page, 'm', 'Add 3-digit numbers');
+    for (let i = 0; i < 6; i++) {
+      const prompt = await page.locator('.card.q .prompt').innerText();
+      const m = prompt.match(/Add:\s*([\d,]+)\s*\+\s*([\d,]+)/);
+      expect(m).not.toBeNull();
+      await submitText(page, String(Number(m[1].replaceAll(',', '')) + Number(m[2].replaceAll(',', ''))));
+      await expect(page.locator('.feedback.good')).toBeVisible();
+      await page.getByRole('button', { name: 'Next', exact: true }).click();
+    }
+    const feedback = page.locator('.session-feeling');
+    await expect(feedback).toBeVisible();
+    await expect(feedback).toContainText('not saved or sent');
+    const before = await stateOf(page);
+    if (select) {
+      const need = feedback.getByRole('button', { name: 'I need more help' });
+      const okay = feedback.getByRole('button', { name: 'It was okay' });
+      await need.focus(); await page.keyboard.press('Enter');
+      await expect(need).toHaveAttribute('aria-pressed', 'true');
+      await okay.click();
+      await expect(need).toHaveAttribute('aria-pressed', 'false');
+      await expect(okay).toHaveAttribute('aria-pressed', 'true');
+      await expect(feedback.getByRole('status')).toContainText('Thanks for sharing');
+      expect(await stateOf(page)).toEqual(before);
+    } else {
+      await expect(feedback.locator('[aria-pressed="true"]')).toHaveCount(0);
+    }
+    for (const width of [320, 390, 768, 1280]) {
+      await page.setViewportSize({ width, height: 800 }); await assertNoOverflow(page);
+    }
+    await page.getByRole('button', { name: 'Back to home' }).click();
+    await expect(page.locator('.mission')).toBeVisible();
+    expect((await stateOf(page)).log).toEqual(before.log);
+    expect((await stateOf(page)).skills).toEqual(before.skills);
+  });
+}
+
+test('finishing a real mission updates its progress bar and streak', async ({ page }) => {
+  const day = iso(new Date());
+  await boot(page, state => {
+    state.days[day] = { q: 17, c: 16, ms: 0, mq: 17, done: false };
+    state.skills['m.add3'].due = day;
+  });
+  await page.getByRole('button', { name: 'Continue mission' }).click();
+  const prompt = await page.locator('.card.q .prompt').innerText();
+  const m = prompt.match(/Add:\s*([\d,]+)\s*\+\s*([\d,]+)/);
+  expect(m).not.toBeNull();
+  await submitText(page, String(Number(m[1].replaceAll(',', '')) + Number(m[2].replaceAll(',', ''))));
+  await expect(page.locator('.feedback.good')).toBeVisible();
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await expect(page.locator('.session-feeling')).toBeVisible();
+  await page.getByRole('button', { name: 'Back to home' }).click();
+  await expect(page.locator('.mission')).toContainText('18/18');
+  await expect(page.locator('.mission [role=progressbar]')).toHaveAttribute('aria-valuenow', '100');
+  await expect(page.locator('.mission')).toContainText('Mission complete for today');
+  await expect(page.locator('.streak-tile')).toContainText('1 mission day');
+  const state = await stateOf(page);
+  expect(state.days[day].done).toBe(true);
+  expect(state.days[day].mq).toBe(18);
 });

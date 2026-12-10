@@ -78,7 +78,7 @@ async function scan(context = window.document.body) {
 }
 
 test('every core route has zero axe violations', async () => {
-  for (const route of ['home', 'map', 'study', 'grow', 'labs', 'parent', 'wellbeing', 'quests', 'stories', 'encyclopedia', 'english', 'progress', 'studio']) {
+  for (const route of ['home', 'map', 'study', 'grow', 'labs', 'parent', 'wellbeing', 'quests', 'stories', 'encyclopedia', 'english', 'word-garden', 'progress', 'studio']) {
     await go(route);
     assert.ok(window.document.querySelector('#app').children.length > 0, `${route} rendered`);
     const found = await scan();
@@ -93,6 +93,13 @@ test('study mind map and flashcard have no axe violations', async () => {
     const found = await scan();
     assert.equal(found.length, 0, `${id}: ${found.join(' | ')}`);
   }
+});
+
+test('word garden reading mode has no axe violations', async () => {
+  await go('word-garden');
+  window.document.querySelector('#wg-mode-reading').click();
+  const found = await scan();
+  assert.equal(found.length, 0, found.join(' | '));
 });
 
 test('the parent gate asks for a PIN with a labelled field', async () => {
@@ -177,4 +184,22 @@ test('the English coach lists every topic group, the check and the booster, and 
   assert.ok(doc.querySelectorAll('.grade-card').length === 6, 'five topic groups and Talk Time, collapsed');
   assert.ok(doc.querySelectorAll('.sk-btn').length >= 25, 'topic buttons');
   assert.ok(doc.querySelectorAll('details.enc-card').length === 10, 'ten Talk Time prompts');
+});
+
+test('optional session feedback is accessible and never writes state', async () => {
+  await go('home');
+  const { h } = await import('../src/ui/dom.js');
+  const { sessionFeedback } = await import('../src/ui/session-feedback.js');
+  const node = sessionFeedback(h, label => label.en);
+  window.document.querySelector('main').append(node);
+  const before = window.localStorage.length && JSON.stringify(window.localStorage);
+  assert.equal((await scan(node)).length, 0, 'feedback has no axe violations');
+  const buttons = node.querySelectorAll('button');
+  assert.equal(buttons.length, 3);
+  buttons[0].click(); buttons[2].click();
+  assert.equal(buttons[0].getAttribute('aria-pressed'), 'false');
+  assert.equal(buttons[2].getAttribute('aria-pressed'), 'true');
+  assert.match(node.querySelector('[role=status]').textContent, /Thanks/);
+  assert.equal(window.localStorage.length && JSON.stringify(window.localStorage), before);
+  node.remove();
 });
