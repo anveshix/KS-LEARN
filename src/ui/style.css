@@ -702,6 +702,22 @@ body { -webkit-tap-highlight-color: transparent; }
 /* Reading text is justified, not centred, so the lines fill the card. */
 .card p, .enc-card p, .mission p, .lesson p, .tip, .enc-think p { text-align: justify; text-justify: inter-word; hyphens: auto; -webkit-hyphens: auto; }
 .card .muted.small, .eyebrow, .mstat, .big-stats p { text-align: start; }
+
+/* Study tools: a readable, keyboard-friendly graph that reflows on small screens. */
+.study-controls { display: grid; gap: .65rem; }
+.study-controls select { width: 100%; max-width: 100%; }
+.study-modes { margin-top: .5rem; }
+.study-card { overflow-wrap: anywhere; }
+.study-graph { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr) minmax(0,1fr); align-items: center; gap: 1rem; margin: 1rem 0; }
+.study-branch { min-width: 0; }
+.study-branch-title { font-size: 1rem; }
+.study-branch ul { list-style: none; padding: 0; display: grid; gap: .5rem; }
+.study-node { width: 100%; white-space: normal; text-align: left; }
+.study-center { border: 2px solid #5267cc; border-radius: 1rem; padding: 1rem; background: #f1f4ff; }
+.study-center h2 { margin: .4rem 0 0; }
+.study-answer { border-left: 4px solid #5267cc; padding-left: 1rem; margin: 1rem 0; }
+.study-answer:empty { display: none; }
+@media (max-width: 640px) { .study-graph { grid-template-columns: minmax(0,1fr); } }
 .enc-think .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 6px; } .enc-think input { flex: 1 1 180px; min-height: 44px; border-radius: 12px; border: 1px solid var(--line); padding: 8px 12px; font: inherit; background: var(--surface); color: var(--ink); }
 .enc-out { margin-top: 8px; } .enc-out p { margin: .3em 0; }
 .enc-visual { display: block; width: 100%; max-width: 360px; height: auto; margin: 8px auto; background: var(--bg); border-radius: 14px; padding: 6px; }

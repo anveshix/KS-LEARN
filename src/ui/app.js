@@ -26,6 +26,7 @@ import { createConsentFlow } from './consent-ui.js';
 import { createAccountFlow } from './account-ui.js';
 import { createLabsUI } from './labs-ui.js';
 import { createEncyclopediaUI } from './encyclopedia-ui.js';
+import { createStudyUI } from './study-ui.js';
 import { createEnglishUI } from './english-ui.js';
 import { createStudioUI } from './studio-ui.js';
 import { createProgressUI } from './progress-ui.js';
@@ -108,6 +109,7 @@ const wellbeingUI = createWellbeingUI(uiCtx());
 const questsUI = createQuestsUI(uiCtx());
 const storiesUI = createStoriesUI(uiCtx());
 const encUI = createEncyclopediaUI(uiCtx());
+const studyUI = createStudyUI({ ...uiCtx(), getSkills: () => skills, unlocked, strandName: s => strandName(s) });
 const studioUI = createStudioUI({ ...uiCtx(), getSkills: () => skills });
 const progUI = createProgressUI({ ...uiCtx(), getSkills: () => skills });
 const engUI = createEnglishUI({ ...uiCtx(), getSkills: () => skills, T, skillStatus, unlocked, startCheck: () => startEnglishCheck(), startBooster: w => startEnglishBooster(w),
@@ -386,7 +388,7 @@ function viewHome() {
     h('div', { class: 'eyebrow' }, `🧩 ${u(T.contentGap)}`), h('p', { class: 'muted small' }, u(T.contentGapNote)), h('p', { class: 'small' }, gaps.map(strandName).join(' · '))) : null;
   const labSum = labSummary(state);
   const explore = h('section', { class: 'home-sec', 'aria-label': u(L('Explore', 'खोजो')) }, h('h2', { class: 'sec-h' }, u(L('Explore', 'खोजो'))),
-    h('div', { class: 'xgrid' }, progUI.homeTile(), studioUI.homeTile(), engUI.homeTile(), encUI.homeTile(), xtile('labs', '🔭', u(T.labs), `${labSum.done}/${labSum.total}`), storiesUI.homeTile(), questsUI.homeTile(), wellbeingUI.homeTile()));
+    h('div', { class: 'xgrid' }, xtile('study', '🧠', u(L('Study cards & mind map', 'अध्ययन कार्ड और माइंड मैप')), u(L('Concepts and recall', 'अवधारणाएँ और याद करना'))), progUI.homeTile(), studioUI.homeTile(), engUI.homeTile(), encUI.homeTile(), xtile('labs', '🔭', u(T.labs), `${labSum.done}/${labSum.total}`), storiesUI.homeTile(), questsUI.homeTile(), wellbeingUI.homeTile()));
   const masteredN = skills.filter(sk => state.skills[sk.id] && state.skills[sk.id].m).length;
   const got = Object.keys(state.rw.badges).length;
   const more = h('details', { class: 'card more' },
@@ -754,6 +756,7 @@ function skillSheet(sk) {
       sk.explore && h('a', { href: sk.explore, target: '_blank', rel: 'noopener noreferrer', referrerpolicy: 'no-referrer', class: 'explore' }, u(T.explore)),
       h('div', { class: 'actions' },
         h('button', { class: 'btn ghost', 'aria-label': u(T.close), onclick: () => close() }, '✕'),
+        sk.grade <= classNow(state.profile, now()) && enabledStrands().includes(sk.strand) && h('button', { class: 'btn', onclick: () => { close(); studyUI.openSkill(sk.id); } }, u(L('Study cards & mind map', 'अध्ययन कार्ड और माइंड मैप'))),
         SKILL_MISSION[sk.id] && classNow(state.profile, now()) >= 4 && h('button', { class: 'btn', onclick: () => { close(); go('studio/' + SKILL_MISSION[sk.id]); } }, `🎨 ${u(L('Try it in Code Studio', 'कोड स्टूडियो में आज़माओ'))}`),
         ok && h('button', { class: 'btn primary', onclick: () => { close(); startSkill(sk.id); } }, u(T.practiseThis)))));
   let release = () => {};
@@ -1021,6 +1024,7 @@ function render() {
   if (r === 'progress') return progUI.viewProgress();
   if (r.startsWith('cert/')) return progUI.viewCert(r.slice(5));
   if (r === 'encyclopedia') return encUI.viewEncyclopedia();
+  if (r === 'study') return studyUI.viewStudy();
   if (r === 'grow') return viewGrow();
   if (r === 'wellbeing') return wellbeingUI.viewWellbeing();
   if (r === 'quests') return questsUI.viewQuests();

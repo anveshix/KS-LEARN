@@ -1,0 +1,64 @@
+# Study cards and mind map
+
+The Study tools tile on Home, or the button in a skill's map sheet, opens three
+read-only views built from the actual curriculum (including validated local content packs):
+
+- **Concept card:** the skill title, its existing teaching tip and direct prerequisites.
+- **Mind map:** direct prerequisites → selected skill → direct dependents. Select a branch
+  to navigate. This is a local relationship map, not a free-form editor or an AI-generated map.
+- **Flashcard:** recall the skill's idea in your own words before revealing its existing tip;
+  move through the selected subject's cards. These are concept-recall prompts, not a separate
+  authored question deck or self-graded examination.
+
+Cards and their order use existing device-local progress. Within the selected subject,
+due mastered skills come first, then previously attempted/seen unmastered skills (weakest
+estimate first), then new skills, then other mastered skills. Only enabled subjects at or
+below the child's current class are shown; map edges to other skills are omitted. The current
+prerequisite gate is respected when starting practice. Card browsing and revealing never store
+answers, change mastery, earn stars, or reschedule a review. Use normal practice to provide
+independent evidence. No additional tracking, storage or network access is introduced.
+
+The Hindi/English material is the existing skill content; a concise tip is not a substitute
+for a teacher-authored, fully worked concept lesson. Some skills have no prerequisites or
+dependents. Each map shows immediate connections, not an entire course graph. Flashcards do
+not have their own per-card spaced-repetition scheduler, ratings, or reminders; the ordering
+uses the app's existing skill review dates. Selecting a subject may show no skills if that class
+has no available content in it.
+
+## Repository comparison and design choice
+
+- [Markmap](https://github.com/markmap/markmap) (MIT) turns Markdown into foldable visual
+  mind maps. Its navigable branches informed the skill-link view. It is a general-purpose
+  Markdown/SVG/canvas tool; this app already has a validated prerequisite graph and a strict
+  offline single-file size and security budget, so it was not integrated as a dependency.
+- [Anki](https://github.com/ankitects/anki) is a spaced-repetition flashcard application.
+  Its reveal-after-recall interaction informed the flashcard. This implementation is not
+  Anki or its scheduler; the existing skill review schedule remains the source of due dates.
+- [LearnKit](https://github.com/ctrlaltwill/LearnKit) (MIT) combines notes, flashcards,
+  reviews and tests in Obsidian. It illustrates a fuller study workflow; its vault/plugin
+  architecture is not a match for this app's self-contained, child-oriented offline design.
+
+Only high-level ideas were considered; no code was copied or repositories installed. Check
+upstream licenses and dependency/security consequences before incorporating their code later.
+
+## Next improvements for a modern personalised learning app
+
+1. **Content quality and depth:** teacher- and subject-expert review of Hindi/English tips,
+   examples and misconceptions; add worked examples and richer cards for each class, especially
+   the smaller class 3 and incomplete class 8 coverage.
+2. **Real card learning:** author atomic question/answer cards and validate their answers;
+   add a transparent per-card recall schedule and safe bounded local persistence/backup,
+   only after deciding how recall evidence differs from graded mastery.
+3. **Explainability and control:** make recommendations explain *why* each item is offered,
+   let the child/guardian set goals and pacing, and avoid presenting uncertain BKT estimates
+   as definitive measures of ability.
+4. **Accessibility and learner research:** test keyboard and screen-reader flows, contrast,
+   physical phones, slow devices and installed/offline updates with children and teachers;
+   add adjustable type/spacing and more complete Hindi/audio support.
+5. **Progress and continuity:** age-appropriate insights and recovery guidance, reliable
+   backups and optional guardian-controlled multi-device sync. There is currently no cloud
+   sync, separate student account, teacher dashboard or assignment workflow; any future sync
+   needs a separate privacy/security and consent design.
+6. **Evaluation:** compare learning and retention against ordinary practice with opt-in,
+   ethical studies; validate algorithm parameters and recommendation fairness. Passing
+   software tests alone does not show improved educational outcomes.

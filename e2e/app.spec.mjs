@@ -231,3 +231,32 @@ test('home, skill map, subject dialog and practice fit phone and desktop widths'
     await expect(page.locator('#ans')).toBeVisible();
   }
 });
+
+test('study hub shows concept cards, connected mind map and recall flashcards without changing mastery', async ({ page }) => {
+  await boot(page);
+  const before = await stateOf(page);
+  await page.locator('a[href="#study"]').click();
+  await expect(page.getByRole('heading', { name: 'Study cards & mind map' })).toBeVisible();
+  await page.locator('#study-subject').selectOption('m');
+  await page.locator('#study-skill').selectOption('m.add3');
+  await expect(page.locator('.study-card')).toContainText('Add ones, then tens');
+  await page.getByRole('button', { name: 'Flashcard', exact: true }).click();
+  await expect(page.locator('.study-answer')).not.toContainText('Add ones, then tens');
+  await page.getByRole('button', { name: 'Show answer' }).click();
+  await expect(page.locator('.study-answer')).toContainText('Add ones, then tens');
+  await page.getByRole('button', { name: 'Mind map', exact: true }).click();
+  await expect(page.locator('.study-center')).toContainText('Add 3-digit numbers');
+  await expect(page.locator('.study-node').first()).toBeVisible();
+  await page.locator('.study-node').first().click();
+  await expect(page.locator('.study-center')).not.toContainText('Add 3-digit numbers');
+  for (const width of [320, 390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await assertNoOverflow(page);
+  }
+  const after = await stateOf(page);
+  expect(after.skills).toEqual(before.skills);
+  expect(after.log).toEqual(before.log);
+  await page.locator('#study-skill').selectOption('m.add3');
+  await page.getByRole('button', { name: 'Practise this skill' }).click();
+  await expect(page.locator('.card.q, .card.lesson')).toBeVisible();
+});
