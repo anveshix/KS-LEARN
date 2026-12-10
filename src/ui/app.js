@@ -28,6 +28,8 @@ import { createLabsUI } from './labs-ui.js';
 import { createEncyclopediaUI } from './encyclopedia-ui.js';
 import { createStudyUI } from './study-ui.js';
 import { createEnglishUI } from './english-ui.js';
+import { createWordGardenUI } from './word-garden-ui.js';
+import { sessionFeedback } from './session-feedback.js';
 import { createStudioUI } from './studio-ui.js';
 import { createProgressUI } from './progress-ui.js';
 import { sync as ecoSync, avatarIcon } from '../core/economy.js';
@@ -114,6 +116,7 @@ const studioUI = createStudioUI({ ...uiCtx(), getSkills: () => skills });
 const progUI = createProgressUI({ ...uiCtx(), getSkills: () => skills });
 const engUI = createEnglishUI({ ...uiCtx(), getSkills: () => skills, T, skillStatus, unlocked, startCheck: () => startEnglishCheck(), startBooster: w => startEnglishBooster(w),
   speak: x => voice.speak(x), canSpeak: () => voice.available() });
+const wordGardenUI = createWordGardenUI({ ...uiCtx(), speak: x => voice.speak(x), canSpeak: () => voice.available() });
 const root = () => document.getElementById('app');
 function mount(...nodes) { const r = root(); r.replaceChildren(...nodes); window.scrollTo(0, 0); }
 function toast(msg, ms = 2600) {
@@ -369,8 +372,12 @@ function viewHome() {
   const td = state.days[day] || { q: 0, c: 0, mq: 0, done: false };
   const remaining = Math.max(1, p.dailyQ - (td.mq || 0));
   const due = dueReviews(skills, state.skills, day).length;
+  const goal = Math.max(1, p.dailyQ || 18), doneCount = Math.min(goal, Math.max(0, td.mq || 0));
   const mission = h('section', { class: 'card mission hero' + (td.done ? ' complete' : '') },
-    h('div', { class: 'eyebrow' }, u(T.todayMission)),
+    h('div', { class: 'mission-top' }, h('span', { class: 'eyebrow' }, u(T.todayMission)), h('span', { class: 'mission-icon', 'aria-hidden': 'true' }, '🚀')),
+    h('div', { class: 'mission-progress' }, h('div', { class: 'mission-progress-label' },
+      h('b', {}, u(L('Your progress', 'तुम्हारी प्रगति'))), h('span', {}, `${doneCount}/${goal}`)),
+      bar(doneCount / goal, '', `${u(T.todayMission)}: ${doneCount}/${goal}`)),
     td.done
       ? [h('h2', {}, u(T.missionDone)), h('p', {}, u(T.missionDoneNote))]
       : [h('h2', {}, `${remaining} ${u(T.questions)}`), h('p', { class: 'muted' }, `~${Math.max(3, Math.round(remaining * 0.75))} ${u(T.minutes)}${due ? ` · ${due} ${u(T.dueReviews)}` : ''}`),
@@ -386,21 +393,32 @@ function viewHome() {
   const gaps = contentGaps(skills, p, d);
   const gapCard = gaps.length ? h('section', { class: 'card content-gap' },
     h('div', { class: 'eyebrow' }, `🧩 ${u(T.contentGap)}`), h('p', { class: 'muted small' }, u(T.contentGapNote)), h('p', { class: 'small' }, gaps.map(strandName).join(' · '))) : null;
-  const labSum = labSummary(state);
+  const labSum = labSummary(state), streakDays = streak(state.days, day, addDays);
+  const streakTile = h('section', { class: 'card streak-tile', 'aria-label': u(L('Daily streaks', 'दैनिक सिलसिला')) },
+    h('span', { class: 'streak-icon', 'aria-hidden': 'true' }, '🔥'),
+    h('div', { class: 'streak-text' }, h('h2', {}, u(L('Daily streaks', 'दैनिक सिलसिला'))),
+      h('p', {}, h('b', {}, String(streakDays)), ` ${u(streakDays === 1 ? L('mission day', 'मिशन वाला दिन') : L('mission days', 'मिशन वाले दिन'))}`),
+      h('p', {}, `⭐ ${state.stars || 0} ${u(T.stars)}`),
+      h('p', { class: 'muted small' }, u(L('A break is okay. One missed day is allowed.', 'आराम भी ज़रूरी है। एक दिन छूटने पर भी सिलसिला बना रहता है।')))));
+  const challenges = h('section', { class: 'card mini-challenges' },
+    h('span', { class: 'challenge-icon', 'aria-hidden': 'true' }, '🏁'),
+    h('div', {}, h('h2', {}, u(L('Mini challenges', 'छोटी चुनौतियाँ'))),
+      h('p', {}, u(L('Choose a daily quest or try an off-screen challenge.', 'एक दैनिक लक्ष्य चुनो या बिना स्क्रीन की चुनौती आज़माओ।'))),
+      h('p', { class: 'muted small' }, t(offscreenToday())),
+      h('a', { class: 'btn', href: '#quests' }, u(L('Choose a quest', 'लक्ष्य चुनो')))));
   const explore = h('section', { class: 'home-sec', 'aria-label': u(L('Explore', 'खोजो')) }, h('h2', { class: 'sec-h' }, u(L('Explore', 'खोजो'))),
-    h('div', { class: 'xgrid' }, xtile('study', '🧠', u(L('Study cards & mind map', 'अध्ययन कार्ड और माइंड मैप')), u(L('Concepts and recall', 'अवधारणाएँ और याद करना'))), progUI.homeTile(), studioUI.homeTile(), engUI.homeTile(), encUI.homeTile(), xtile('labs', '🔭', u(T.labs), `${labSum.done}/${labSum.total}`), storiesUI.homeTile(), questsUI.homeTile(), wellbeingUI.homeTile()));
+    h('div', { class: 'xgrid' }, xtile('study', '🧠', u(L('Study cards & mind map', 'अध्ययन कार्ड और माइंड मैप')), u(L('Concepts and recall', 'अवधारणाएँ और याद करना'))), progUI.homeTile(), studioUI.homeTile(), engUI.homeTile(), encUI.homeTile(), xtile('labs', '🔭', u(T.labs), `${labSum.done}/${labSum.total}`), storiesUI.homeTile(), wellbeingUI.homeTile()));
   const masteredN = skills.filter(sk => state.skills[sk.id] && state.skills[sk.id].m).length;
   const got = Object.keys(state.rw.badges).length;
   const more = h('details', { class: 'card more' },
-    h('summary', {}, h('b', {}, u(L('More', 'और'))), h('small', { class: 'muted' }, `${u(T.test)} · ${u(T.offscreen)} · ${u(T.badges)} ${got}/${BADGES.length}`)),
+    h('summary', {}, h('b', {}, u(L('More', 'और'))), h('small', { class: 'muted' }, `${u(T.test)} · ${u(T.badges)} ${got}/${BADGES.length}`)),
     h('div', { class: 'more-body' },
       h('div', { class: 'row' }, h('div', {}, h('div', { class: 'eyebrow' }, u(T.test)), h('p', { class: 'muted small' }, u(masteredN >= 5 ? T.testNote : T.testNeeds))),
         h('button', { class: 'btn', disabled: masteredN < 5, onclick: () => startTest() }, u(T.start))),
-      h('div', {}, h('div', { class: 'eyebrow' }, u(T.offscreen)), h('p', {}, t(offscreenToday()))),
       badgeShelf()));
   mount(header(), h('main', { class: 'wrap home' }, !storage.ok && h('p', { class: 'warn' }, u(T.storageWarn)), boot.recovered && h('p', { class: 'warn' }, u(T.recovered)),
     h('div', { class: 'hello-row' }, h('h1', { class: 'hello' }, `${u(T.hello)}, ${p.name}`), h('span', { class: 'program-chip' }, ui(T.program, 'bi'))),
-    mission, progressStrip(), progUI.coachLineCard(), subjects, gapCard, explore, more), nav('home'));
+    mission, progressStrip(), streakTile, progUI.coachLineCard(), subjects, gapCard, challenges, explore, more), nav('home'));
   if (!isEmpty(pending)) celebrate(pending);
 }
 
@@ -715,6 +733,7 @@ function finish() {
       h('p', {}, t(r.q.prompt)), !r.ok && h('p', {}, h('b', {}, `${u(T.correctAnswer)}: `), answerText(r.q)), !r.ok && h('p', { class: 'muted' }, t(r.q.explain))))));
   }
   if (run.mode === 'mission') rows.push(h('div', { class: 'card offscreen inset' }, h('div', { class: 'eyebrow' }, u(T.offscreen)), h('p', {}, t(offscreenToday()))));
+  if (!isTest && st.asked > 0) rows.push(sessionFeedback(h, u));
   rows.push(h('button', { class: 'btn primary big', onclick: () => go('home') }, u(T.backHome)));
   run = null;
   mount(h('main', { class: 'wrap narrow' }, h('section', { class: 'card done' }, rows)));
@@ -1019,6 +1038,7 @@ function render() {
   if (r === 'labs') return labsUI.viewLabs();
   if (r.startsWith('labs/')) return labsUI.viewLab(r.slice(5));
   if (r === 'english') return engUI.viewEnglish();
+  if (r === 'word-garden') return wordGardenUI.view();
   if (r === 'studio') return studioUI.viewStudio();
   if (r.startsWith('studio/')) return studioUI.viewStudio(r.slice(7));
   if (r === 'progress') return progUI.viewProgress();
