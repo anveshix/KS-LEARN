@@ -13,6 +13,9 @@ export default defineConfig({
   reporter: [['list'], ...(process.env.CI ? [['github']] : []), ['html', { open: 'never' }]],
   use: {
     baseURL: 'http://127.0.0.1:4173',
+    // Keep cross-browser actionability checks deterministic while exercising the app's
+    // supported reduced-motion mode; decorative animations are not part of the flows.
+    reducedMotion: 'reduce',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
