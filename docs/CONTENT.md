@@ -94,3 +94,7 @@ Block-based turtle graphics (`src/core/blocks.js`, `src/ui/studio-ui.js`): the s
 ## Subject enrichment (Encyclopedia)
 
 `src/content/encyclopedia-subjects.js` adds 35 think-first entries across English language (`en`), Hindi language (`hi`), Logic and puzzles (`lg`), Coding and computers (`cd`), General knowledge (`gk`) and Maths (`ma`). Each is one fact, a "Think" question and a hidden answer, in both languages, and was written from standard references. A teacher should review them before wider release. Not yet done: a full rewrite of all 158 skill tips into lessons, which is a larger job.
+
+## Encyclopedia diagrams
+
+`src/ui/enc-visuals.js` holds 12 schematic diagrams (Earth's layers, the Moon, rainbow, heart, binary, Tower of Hanoi, pigeonhole, odd-number squares, 3-4-5 triangle, Logo square, Nepal's flag, Gauss pairing). They are drawn with the DOM API, not innerHTML, and keyed by the entry's English title; a test checks each key matches a real entry. Other entries still have only the emoji. Adding more is one function per entry.

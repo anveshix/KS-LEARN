@@ -1,5 +1,6 @@
 // Encyclopedia screen: fact of the day, search, category chips and open-me cards.
 // Reading only: nothing is scored, saved or sent. The text is unpacked on first open.
+import { visualFor } from './enc-visuals.js';
 import { L } from '../core/i18n.js';
 import { xtile } from './dom.js';
 import { unpack, toEntries, search, factOfDay, CAT_IDS, catName } from '../core/encyclopedia.js';
@@ -15,7 +16,10 @@ const S = {
   surprise: L('Surprise me', 'कुछ नया दिखाओ'),
   none: L('Nothing found. Try another word.', 'कुछ नहीं मिला। कोई दूसरा शब्द आज़माओ।'),
   wow: L('Wow!', 'वाह!'),
-  think: L('Think:', 'सोचो:'), reveal: L('Show the answer after you think', 'सोचने के बाद उत्तर देखो'),
+  think: L('Think:', 'सोचो:'), reveal: L('Show the answer', 'उत्तर दिखाओ'),
+  guessHint: L('Write your guess (optional)', 'अपना अनुमान लिखो (ज़रूरी नहीं)'), guessLabel: L('Your guess', 'तुम्हारा अनुमान'),
+  back: L('Come back to these', 'इन्हें फिर से सोचो'), backNote: L('You opened these questions yesterday or earlier. Take another look before the answer.', 'ये प्रश्न पहले खोले थे। उत्तर देखने से पहले एक बार फिर सोचो।'),
+  youSaid: L('You guessed', 'तुमने अनुमान लिखा'), noGuess: L('No guess written. That is fine: thinking about it counts.', 'कोई अनुमान नहीं लिखा। ठीक है: सोचना भी गिना जाता है।'), answer: L('Answer', 'उत्तर'),
   entries: L('entries', 'प्रविष्टियाँ'),
   loading: L('Opening the encyclopedia…', 'ज्ञानकोश खुल रहा है…'),
   failed: L('This browser cannot open the encyclopedia. Please update it.', 'यह ब्राउज़र ज्ञानकोश नहीं खोल सका। कृपया उसे अपडेट करो।'),
@@ -30,19 +34,34 @@ export const primeEncyclopedia = rows => { cache = toEntries(rows); };
 const load = async () => cache || (cache = toEntries(await unpack(PACK)));
 
 export function createEncyclopediaUI(ctx) {
-  const { h, mount, go, header, nav, today, u, t } = ctx;
+  const { h, mount, go, header, nav, today, u, t, getState, persist } = ctx;
+  const enc = () => { const st = getState(); return st.enc || (st.enc = { pend: {}, seen: {} }); };
 
   function homeTile() {
     return xtile('encyclopedia', '📚', u(S.title), u(S.homeLine));
   }
 
-  const card = (e, open = false) => h('details', { class: 'card enc-card', id: 'enc-' + e.id, open },
+  const card = (e, open = false) => h('details', { class: 'card enc-card', id: 'enc-' + e.id, open, ontoggle: ev => { if (ev.currentTarget.open && e.think && !enc().seen[e.id]) { enc().pend[e.id] = today(); persist(); } } },
     h('summary', {}, h('span', { class: 'enc-ico', 'aria-hidden': 'true' }, e.ico), h('span', { class: 'enc-t' }, t(e.title))),
     h('span', { class: 'chip enc-tag' }, `${CATS[e.cat][0]} ${u(catName(e.cat))}`),
     h('p', {}, t(e.body)),
     h('p', { class: 'enc-wow' }, h('b', {}, `🤯 ${u(S.wow)} `), t(e.wow)),
-    e.think ? h('div', { class: 'enc-think' }, h('p', {}, h('b', {}, `🤔 ${u(S.think)} `), t(e.think.q)),
-      h('details', {}, h('summary', {}, u(S.reveal)), h('p', {}, t(e.think.a)))) : null);
+    visualFor(e.title.en) || null,
+    e.think ? thinkBox(e) : null);
+
+  // "Your turn": the child writes a guess first. Nothing is graded, stored or rewarded.
+  function thinkBox(e) {
+    const guess = h('input', { type: 'text', maxlength: '80', placeholder: u(S.guessHint), 'aria-label': u(S.guessLabel) });
+    const out = h('div', { class: 'enc-out', role: 'status' });
+    const reveal = h('button', { class: 'btn small', type: 'button', onclick: () => {
+      const g = guess.value.trim();
+      out.replaceChildren(h('p', { class: 'muted small' }, g ? `${u(S.youSaid)}: ${g}` : u(S.noGuess)), h('p', {}, h('b', {}, `✅ ${u(S.answer)}: `), t(e.think.a)));
+      reveal.disabled = true;
+      const en = enc(); delete en.pend[e.id]; en.seen[e.id] = today(); persist();
+    } }, u(S.reveal));
+    return h('div', { class: 'enc-think' }, h('p', {}, h('b', {}, `🤔 ${u(S.think)} `), t(e.think.q)),
+      h('div', { class: 'row' }, guess, reveal), out);
+  }
 
   async function viewEncyclopedia() {
     mount(header(), h('main', { class: 'wrap' }, h('section', { class: 'card' }, h('p', { role: 'status' }, u(S.loading)))), nav('home'));
@@ -71,10 +90,16 @@ export function createEncyclopediaUI(ctx) {
       if (el) { el.scrollIntoView({ block: 'center' }); el.querySelector('summary').focus(); }
     };
     draw();
+    // Questions opened on an earlier day and never revealed come back here, up to three.
+    const en = enc(), day = today();
+    const due = all.filter(e => e.think && en.pend[e.id] && en.pend[e.id] < day && !en.seen[e.id]).slice(0, 3);
+    const back = due.length ? h('section', { class: 'card enc-back' }, h('div', { class: 'eyebrow' }, `🧩 ${u(S.back)}`), h('p', { class: 'muted small' }, u(S.backNote)),
+      due.map(e => h('div', { class: 'enc-back-item' }, h('p', {}, h('b', {}, t(e.title))), thinkBox(e)))) : null;
     mount(header(), h('main', { class: 'wrap' },
       h('section', { class: 'card' },
         h('button', { class: 'btn ghost small', onclick: () => go('home') }, `← ${u(S.home)}`),
         h('h1', {}, `📚 ${u(S.title)}`), h('p', {}, u(S.intro))),
+      back,
       h('section', { class: 'card enc-today' }, h('div', { class: 'eyebrow' }, `✨ ${u(S.today)}`), card(fact, true)),
       h('section', { class: 'card' }, input, chips, h('div', { class: 'row' }, count, h('button', { class: 'btn small', onclick: surprise }, `🎲 ${u(S.surprise)}`))),
       list), nav('home'));

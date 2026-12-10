@@ -41,3 +41,18 @@ test('think entries: question and answer in both languages, and every new catego
   }
   assert.ok(entries.filter(e => e.cat === 'so').length >= 9 && entries.filter(e => e.cat === 'te').length >= 6);
 });
+
+import { freshState as freshSt, sanitize as sanitizeSt } from '../src/core/store.js';
+test('think progress keeps only well-formed ids and dates', () => {
+  const st = freshSt(); st.profile = { name: 'A', pin: 'x', cls: 5 };
+  st.enc = { pend: { en1: '2026-03-10', 'bad id': '2026-03-10', so2: 'nope' }, seen: { hi3: '2026-03-09' } };
+  const o = sanitizeSt(JSON.parse(JSON.stringify(st))).enc;
+  assert.deepEqual(o.pend, { en1: '2026-03-10' }); assert.deepEqual(o.seen, { hi3: '2026-03-09' });
+});
+
+import { VISUAL_TITLES } from '../src/ui/enc-visuals.js';
+test('every diagram belongs to a real encyclopedia entry', () => {
+  const titles = new Set(entries.map(e => e.title.en));
+  assert.ok(VISUAL_TITLES.length >= 12);
+  for (const t of VISUAL_TITLES) assert.ok(titles.has(t), `no entry titled "${t}"`);
+});

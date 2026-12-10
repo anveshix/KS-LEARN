@@ -47,6 +47,7 @@ export const T = {
   thisClass: L('this class', 'इस कक्षा में'),
   ahead: L('ahead', 'आगे के'),
   newSkill: L('New skill', 'नया कौशल'),
+  rememberRule: L('Remember', 'याद रखो'), commonMistake: L('Common mistake', 'आम गलती'),
   example: L('Worked example', 'हल किया हुआ उदाहरण'),
   answerIs: L('Answer', 'उत्तर'),
   gotIt: L('I am ready', 'मैं तैयार हूँ'),
