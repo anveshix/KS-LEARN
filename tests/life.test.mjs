@@ -2,9 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gunzipSync } from 'node:zlib';
 import { STOPS } from '../src/content/talk-trail.js';
+import { SELF_STOPS } from '../src/content/self-trail.js';
 import { LIFE_STRANDS, LIFE_SOURCES, LIFE_ORDER } from '../src/content/life-map.js';
 import {
-  STOP_IDS, MODES, STAMPS_TOTAL, validateTrail, stamp, stopStamps, stopDone, trailSummary, preferredMode, modeOrder,
+  STOP_IDS, TRAILS, TRAIL_IDS, MODES, STAMPS_TOTAL, validateTrail, lifeSummary, stamp, stopStamps, stopDone, trailSummary, preferredMode, modeOrder,
   nextStop, nextMode, firstRound, secondRound, grade, fillFrame, sanitizeLife, freshLife,
 } from '../src/core/life.js';
 import { freshState, sanitize } from '../src/core/store.js';
@@ -32,9 +33,9 @@ test('the checker catches broken content', () => {
   assert.match(errs, /clear\.why: Hindi text has no Devanagari/);
 });
 
-test('the skills map has five bilingual strands with talk open first, and named sources', () => {
+test('the skills map has five bilingual strands, every built trail open, and named sources', () => {
   assert.deepEqual(LIFE_STRANDS.map(s => s.id), LIFE_ORDER);
-  assert.equal(LIFE_STRANDS.filter(s => s.open).map(s => s.id).join(), 'talk');
+  assert.deepEqual(LIFE_STRANDS.filter(s => s.open).map(s => s.id), TRAIL_IDS, 'open strands are exactly the built trails');
   for (const s of LIFE_STRANDS) assert.ok(/[ऀ-ॿ]/.test(s.name.hi) && /[ऀ-ॿ]/.test(s.line.hi), s.id);
   assert.ok(LIFE_SOURCES.length >= 4 && LIFE_SOURCES.every(x => !/https?:/.test(x.en + x.hi)), 'sources are named, never linked');
 });
@@ -105,7 +106,7 @@ test('storage keeps only known stops, ways and dates; choices never survive', ()
   const raw = freshState();
   raw.life = { talk: { listen: { play: DAY, build: 'x', chose: 'b', sentence: 'secret' }, hack: { play: DAY }, ask: 'nope' }, extra: 1 };
   const clean = sanitize(raw).life;
-  assert.deepEqual(clean, { talk: { listen: { play: DAY } } });
+  assert.deepEqual(clean, { talk: { listen: { play: DAY } }, self: {} });
   assert.deepEqual(sanitizeLife(null), freshLife());
   assert.deepEqual(sanitize({ ...freshState(), life: undefined }).life, freshLife(), 'older backups load with an empty trail');
 });
@@ -114,8 +115,8 @@ test('the packed trail round-trips and stays small', () => {
   const b64 = packLife();
   const back = JSON.parse(gunzipSync(Buffer.from(b64, 'base64')));
   assert.deepEqual(back, JSON.parse(JSON.stringify(lifeData())));
-  assert.deepEqual(back.stops.map(s => s.id), STOP_IDS);
-  assert.ok(b64.length < 32 * 1024, `packed trail is ${b64.length} bytes`);
+  for (const t of TRAIL_IDS) assert.deepEqual(back.trails[t].map(s => s.id), TRAILS[t]);
+  assert.ok(b64.length < 32 * 1024 * TRAIL_IDS.length, `packed trails are ${b64.length} bytes`);
 });
 
 test('screen text is bilingual and the early text does not repeat the packed text', () => {
@@ -127,4 +128,69 @@ test('screen text is bilingual and the early text does not repeat the packed tex
   walk(LIFE_UI, 'ui'); walk(LIFE_UI_CORE, 'core');
   for (const k of Object.keys(LIFE_UI_CORE)) assert.ok(!(k in LIFE_UI), `${k} is in both`);
   for (const g of ['best', 'okay', 'again']) assert.ok(LIFE_UI[g], `reply label for ${g}`);
+});
+
+// ---------- Heart Trail (know myself, care for others) ----------
+
+test('Heart Trail content is complete, bilingual and well formed', () => {
+  assert.deepEqual(validateTrail(SELF_STOPS, 'self'), []);
+  assert.deepEqual(SELF_STOPS.map(s => s.id), TRAILS.self);
+  assert.equal(new Set(SELF_STOPS.map(s => s.value.en)).size, 8, 'each stop carries its own value');
+  assert.match(validateTrail(SELF_STOPS).join(), /stop ids/, 'checked against its own trail, not Talk Trail');
+});
+
+test('Heart Trail stays gentle: no labels, no health claims, and heavy feelings lead to a trusted grown-up', () => {
+  const text = JSON.stringify(SELF_STOPS);
+  for (const w of ['depress', 'disorder', 'anxiety', 'diagnos', 'therapy', 'medicine', 'ADHD', 'mental illness', 'weak person', 'stupid', 'crybaby'])
+    assert.ok(!text.toLowerCase().includes(w.toLowerCase()), `avoids "${w}"`);
+  // The tricky situation about a lasting heavy feeling: the best answer tells a trusted grown-up.
+  for (const id of ['calm', 'bounce']) {
+    const tricky = SELF_STOPS.find(s => s.id === id).play[2];
+    assert.match(tricky.o.find(o => o[0] === 2)[1].en, /grown-up you trust|trusted grown-up/, id);
+  }
+  // Online teasing ends with telling a grown-up too.
+  assert.match(SELF_STOPS.find(s => s.id === 'kind').play[2].o.find(o => o[0] === 2)[1].en, /trusted grown-up/);
+  // Every feeling is okay; the think-again replies talk about actions, not the child.
+  assert.match(SELF_STOPS.find(s => s.id === 'name').play[2].o.find(o => o[0] === 0)[2].en, /Every feeling is okay/);
+  assert.ok(LIFE_UI.heartNote && /trust/.test(LIFE_UI.heartNote.en));
+});
+
+test('Heart Trail Hindi build sentences need no gendered verb ending', () => {
+  for (const s of SELF_STOPS) {
+    const hi = s.build.frame.hi + s.build.slots.flat().map(c => c.hi).join(' ');
+    assert.ok(!/(सकता|सकती|करूँगा|करूँगी|गया हूँ|गई हूँ)/.test(hi), `${s.id}: ${hi}`);
+  }
+  const shoes = SELF_STOPS.find(s => s.id === 'shoes').build;
+  const picks = shoes.slots.map(c => c[0]);
+  assert.equal(fillFrame(shoes.frame.en, picks.map(p => p.en)), 'I think the new student might feel lonely. Maybe I can sit with them.');
+  assert.equal(fillFrame(shoes.frame.hi, picks.map(p => p.hi)), 'शायद नए विद्यार्थी के मन में अकेलापन है। तो क्यों न मैं उनके पास बैठूँ?');
+});
+
+test('trails keep separate stamps; "your way" and totals span both', () => {
+  const s = st();
+  assert.equal(stamp(s, 'calm', 'build', DAY), false, 'a Heart Trail stop is not a Talk Trail stop');
+  assert.equal(stamp(s, 'calm', 'build', DAY, 'self'), true);
+  assert.equal(stamp(s, 'listen', 'build', DAY, 'self'), false, 'and the other way round');
+  assert.equal(stamp(s, 'calm', 'build', DAY, 'nope'), false);
+  assert.deepEqual(stopStamps(s, 'calm', 'self'), ['build']);
+  assert.deepEqual(stopStamps(s, 'calm'), []);
+  assert.equal(nextStop(s, 'self'), 'name');
+  assert.equal(trailSummary(s, 'self').stamps, 1);
+  assert.equal(trailSummary(s).stamps, 0);
+  stamp(s, 'listen', 'build', DAY);
+  assert.equal(preferredMode(s), 'build', 'one build on each trail makes two: a pattern');
+  assert.equal(nextMode(s, 'name', 'self'), 'build');
+  const all = lifeSummary(s);
+  assert.deepEqual([all.stamps, all.of, all.stops], [2, 48, 16]);
+});
+
+test('storage: Heart Trail keeps dates only, and an old Talk-only save gains an empty Heart Trail', () => {
+  const raw = freshState();
+  raw.life = { talk: {}, self: { name: { play: DAY, feeling: 'angry' }, calm: { build: DAY, sentence: 'x' }, hack: { try: DAY } } };
+  assert.deepEqual(sanitize(raw).life, { talk: {}, self: { name: { play: DAY }, calm: { build: DAY } } });
+  const old = freshState(); old.life = { talk: { listen: { try: DAY } } };
+  assert.deepEqual(sanitize(old).life, { talk: { listen: { try: DAY } }, self: {} });
+  const legacy = { life: { talk: {} } };
+  assert.equal(stamp(legacy, 'kind', 'try', DAY, 'self'), true, 'a state saved before Heart Trail can stamp it');
+  assert.deepEqual(legacy.life.self, { kind: { try: DAY } });
 });

@@ -19,9 +19,11 @@ const encPlugin = { name: 'enc-packed', setup(b) {
   b.onResolve({ filter: /life-packed\.js$/ }, () => ({ path: 'life-packed', namespace: 'life' }));
   b.onLoad({ filter: /.*/, namespace: 'life' }, () => ({ contents: `export default ${JSON.stringify(packLife())};`, loader: 'js' }));
 } };
+// charset utf8: Hindi ships as UTF-8 (3 bytes a letter) instead of \u escapes (6 bytes a letter).
+// Every page declares <meta charset="utf-8"> first, and the CSP hash covers the same UTF-8 bytes.
 const bundle = async pwa => {
   const { outputFiles } = await build({
-    entryPoints: ['src/ui/app.js'], bundle: true, minify: true, format: 'iife', write: false, target: ['es2020'], legalComments: 'none',
+    entryPoints: ['src/ui/app.js'], bundle: true, minify: true, format: 'iife', write: false, target: ['es2020'], legalComments: 'none', charset: 'utf8',
     define: { __PWA__: String(pwa) }, plugins: [encPlugin],
   });
   return outputFiles[0].text.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');

@@ -10,8 +10,8 @@ skills that stay useful whatever job exists in 2040.
 | Strand | What it covers | Status |
 |---|---|---|
 | 🗣️ Communicate & connect (बोलो और जुड़ो) | listening, questions, explaining, feelings, saying no, sorry, solving disagreements, asking for help | **Built: Talk Trail** |
-| 💛 Know myself, care for others (खुद को जानो, दूसरों की परवाह करो) | naming feelings, calming down, bouncing back, empathy | next |
-| 🧩 Think, solve & create (सोचो, सुलझाओ, रचो) | asking why, weighing choices, breaking problems into steps, new ideas, learning to learn | after |
+| 💛 Know myself, care for others (खुद को जानो, दूसरों की परवाह करो) | naming feelings, calming down, bouncing back, empathy | **Built: Heart Trail** |
+| 🧩 Think, solve & create (सोचो, सुलझाओ, रचो) | asking why, weighing choices, breaking problems into steps, new ideas, learning to learn | next |
 | 🪙 Money & everyday life (पैसा और रोज़मर्रा का जीवन) | needs and wants, saving, planning time, helping at home, safety, nature | after |
 | 🤖 Digital & AI smart (डिजिटल और AI की समझ) | privacy, checking what is true online, kind online talk, using AI as a helper | after |
 
@@ -44,10 +44,12 @@ uses it every hour of the day.
     and say it aloud. There is no wrong build.
   - 🌍 **Try it**: one small mission at home, with a tip for the grown-up.
 - **Your way first.** Once a child has clearly finished one way more than the others (at least
-  two, and ahead), that way is shown first and marked "your way". All ways stay open.
+  two, and ahead), that way is shown first and marked "your way". All ways stay open. It is
+  counted across every trail, because it is about the child: a way learnt on Talk Trail comes
+  first on Heart Trail too.
 - **Today's stop.** The trail suggests the first stop not started, then the one with fewest
   stamps. Every stop is always open; the child can go anywhere.
-- **Stamps, not scores.** One stamp per way per stop (24 in all). No stars, coins, timers or
+- **Stamps, not scores.** One stamp per way per stop (24 per trail). No stars, coins, timers or
   wrong-answer counts. Confetti when a stop gets all three.
 - **Parent view.** In the parent area: stamps per stop, real-life missions done, and the next
   mission with its tip for the grown-up.
@@ -68,10 +70,40 @@ uses it every hour of the day.
 Safety content (stops 5 and 8: online strangers, getting lost, bullying) always ends at
 "tell a trusted adult". The app never asks the child to type anything personal.
 
+## 3b. The Heart Trail stops (मन की राह)
+
+Four pairs: feelings, calming down, bouncing back, empathy.
+
+| # | Stop | Value |
+|---|---|---|
+| 1 | 🌈 Every feeling has a name | Acceptance |
+| 2 | 🫀 Clues in your body | Mindfulness |
+| 3 | 🌬️ Calm the storm | Self-control |
+| 4 | 🚦 Stop, think, choose | Wisdom |
+| 5 | 🌱 Mistakes help me grow | Perseverance |
+| 6 | 🏀 Bounce back after a bad day | Hope |
+| 7 | 👟 Walk in their shoes | Compassion |
+| 8 | 🤲 Small acts, big kindness | Kindness |
+
+Ground rules for this trail, checked by `tests/life.test.mjs`:
+
+- **Every feeling is okay; actions are the choice.** "Think again" replies talk about what was
+  done, never about the child.
+- **No labels, no health claims.** No diagnosis words, no therapy or medicine talk.
+- **Heavy feelings go to a grown-up.** The tricky situations in "Calm the storm" and "Bounce back"
+  (a feeling that stays big or sad for days) and online teasing in "Small acts" have "tell a
+  grown-up you trust" as the best answer. The trail page says it too. The parent tip for
+  "Bounce back" says when to talk to a doctor or the school counsellor.
+- **Feelings stay on the screen.** Build sentences use feeling chips; the chosen feeling is never
+  stored, same as every other choice.
+- **Hindi without gendered verb endings** in build sentences (feeling nouns such as गुस्सा, उदासी
+  in place of adjectives; subjunctive verbs such as बैठूँ, पूछूँ), so it fits any child.
+
 ## 4. Privacy
 
-Saved per stop: the first date each way was finished. Never saved: the option picked, the
-sentence built, what happened in real life. See `docs/DPDP.md` and `sanitizeLife()` in
+Saved per trail and stop (`state.life.talk`, `state.life.self`): the first date each way was
+finished. Never saved: the option picked, the feeling chosen, the sentence built, what happened in
+real life. See `docs/DPDP.md` and `sanitizeLife()` in
 `src/core/life.js`.
 
 ## 5. Code
@@ -79,20 +111,21 @@ sentence built, what happened in real life. See `docs/DPDP.md` and `sanitizeLife
 | File | Role |
 |---|---|
 | `src/content/life-map.js` | five strands and named sources (small, not packed) |
-| `src/content/talk-trail.js` | the eight stops, bilingual, gzip-packed into the build by `tools/life-pack.mjs` |
-| `src/core/life.js` | stamps, "your way", today's stop, play rounds, sentence frames, content checker |
-| `src/ui/life-ui.js` | `#life`, `#life/talk`, `#life/talk/<stop>`, Grow card, home tile, parent card |
+| `src/content/talk-trail.js` | Talk Trail's eight stops, bilingual, gzip-packed into the build by `tools/life-pack.mjs` |
+| `src/content/self-trail.js` | Heart Trail's eight stops, packed the same way |
+| `src/core/life.js` | `TRAILS`, stamps per trail, "your way", today's stop, play rounds, sentence frames, content checker |
+| `src/ui/life-ui.js` | `#life`, `#life/<trail>`, `#life/<trail>/<stop>`, Grow card, home tile, parent card |
 | `tests/life.test.mjs` | content, logic, storage whitelist, packing |
 | `tests/a11y.test.mjs` | axe scan of all three screens and every way, end-to-end stamps |
 
-A new strand is a new content file with the same shape, a new id in `life.js`, and its
-`open: true` on the map. `validateTrail()` checks every stop has three situations with exactly
+A new strand is a new content file with the same shape, its stop ids under `TRAILS` in `life.js`,
+its stops in `lifeData()` in `tools/life-pack.mjs`, its name and intro in the life text files, and
+its `open: true` on the map. `validateTrail()` checks every stop has three situations with exactly
 one best option, sentence frames whose blanks match the chips in both languages, and Hindi in
 Devanagari.
 
 ## 6. Next modules, in order
 
-1. 💛 Know myself, care for others: feelings words, calming down, bouncing back, empathy.
-2. 🧩 Think, solve & create: why-questions, choices, steps, ideas.
-3. 🪙 Money & everyday life: needs and wants, saving jar, time plan, chores, safety.
-4. 🤖 Digital & AI smart: privacy, true or fake, kind online, AI as a helper not a replacement.
+1. 🧩 Think, solve & create: why-questions, choices, steps, ideas.
+2. 🪙 Money & everyday life: needs and wants, saving jar, time plan, chores, safety.
+3. 🤖 Digital & AI smart: privacy, true or fake, kind online, AI as a helper not a replacement.

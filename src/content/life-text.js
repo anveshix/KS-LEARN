@@ -1,4 +1,4 @@
-// Talk Trail screen text. Packed with the stops by tools/life-pack.mjs, never imported by the UI.
+// Life skills screen text. Packed with the stops by tools/life-pack.mjs, never imported by the UI.
 import { L } from '../core/i18n.js';
 
 export const LIFE_UI = {
@@ -8,22 +8,28 @@ export const LIFE_UI = {
   why: L('Why these skills?', 'यही कौशल क्यों?'),
   whyBody: L('These five strands come from what these sources agree a child needs to grow up well and stay employable. Each stop also carries one human value.',
     'ये पाँच धाराएँ इन स्रोतों की साझा बात से बनी हैं: बच्चे को अच्छे से बड़ा होने और हमेशा काम के लायक बने रहने के लिए क्या चाहिए। हर पड़ाव के साथ एक मानवीय मूल्य भी है।'),
-  trailIntro: L('Eight stops for talking and getting along. At each stop, choose how you learn: play, build or try. Do one, or all three.',
-    'बात करने और मिलजुलकर रहने के आठ पड़ाव। हर पड़ाव पर तुम चुनो कैसे सीखना है: खेलो, बनाओ या आज़माओ। एक करो, या तीनों।'),
-  back: L('Life skills', 'जीवन कौशल'), backTrail: L('Talk Trail', 'बातचीत की राह'),
+  intros: {
+    talk: L('Eight stops for talking and getting along. At each stop, choose how you learn: play, build or try. Do one, or all three.',
+      'बात करने और मिलजुलकर रहने के आठ पड़ाव। हर पड़ाव पर तुम चुनो कैसे सीखना है: खेलो, बनाओ या आज़माओ। एक करो, या तीनों।'),
+    self: L('Eight stops for understanding your feelings, calming down, bouncing back and caring for others. At each stop, choose how you learn: play, build or try.',
+      'अपनी भावनाएँ समझने, शांत होने, फिर उठने और दूसरों की परवाह करने के आठ पड़ाव। हर पड़ाव पर तुम चुनो कैसे सीखना है: खेलो, बनाओ या आज़माओ।'),
+  },
+  heartNote: L('Every feeling is okay. If a feeling stays big or heavy for many days, tell a grown-up you trust.',
+    'हर भावना ठीक है। अगर कोई भावना कई दिनों तक बड़ी या भारी बनी रहे, तो किसी भरोसेमंद बड़े को बताओ।'),
+  back: L('Life skills', 'जीवन कौशल'),
   today: L('Try today', 'आज आज़माओ'), start: L('Start', 'शुरू करो'), allDone: L('Every stamp collected. Visit any stop again whenever you like.', 'सारे ठप्पे मिल गए। जब मन हो, किसी भी पड़ाव पर फिर जाओ।'),
   yourWay: L('Your way', 'तुम्हारा तरीका'),
   yourWayLine: L('You seem to like this way best, so it comes first. Every way stays open.', 'लगता है तुम्हें यह तरीका सबसे ज़्यादा पसंद है, इसलिए यह पहले आता है। बाकी तरीके भी खुले हैं।'),
   value: L('Value', 'मूल्य'),
   modes: {
-    play: [L('Play', 'खेलो'), '🎲', L('Pick what to say in real situations.', 'असली स्थितियों में चुनो कि क्या कहना है।')],
+    play: [L('Play', 'खेलो'), '🎲', L('Pick the best choice in real situations.', 'असली स्थितियों में सबसे अच्छा विकल्प चुनो।')],
     build: [L('Build', 'बनाओ'), '🧱', L('Build a sentence, then say it aloud.', 'एक वाक्य बनाओ, फिर उसे ज़ोर से बोलो।')],
     try: [L('Try it', 'आज़माओ'), '🌍', L('A small mission in real life.', 'असल ज़िंदगी में एक छोटा मिशन।')],
   },
   round: L('Situation', 'स्थिति'), of: L('of', 'में से'),
   best: L('Best choice!', 'सबसे अच्छा!'), okay: L('Okay, and there is a better way.', 'ठीक है, पर इससे अच्छा तरीका भी है।'), again: L('Think again.', 'फिर सोचो।'),
   next: L('Next situation', 'अगली स्थिति'), finish: L('Finish', 'पूरा करो'),
-  playDone: L('Play stamp earned. You picked kind, clear words.', 'खेल का ठप्पा मिला। तुमने दयालु, साफ़ शब्द चुने।'),
+  playDone: L('Play stamp earned. You found the wise, kind choice.', 'खेल का ठप्पा मिला। तुमने समझदारी और दया वाला विकल्प ढूँढा।'),
   choose: L('Pick one for each blank', 'हर खाली जगह के लिए एक चुनो'),
   blank: L('Blank', 'खाली जगह'), yourSentence: L('Your sentence', 'तुम्हारा वाक्य'),
   listen: L('Listen', 'सुनो'), said: L('I said it aloud', 'मैंने ज़ोर से बोला'),

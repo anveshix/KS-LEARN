@@ -11,7 +11,7 @@ export const LIFE_STRANDS = [
       'सुनना, पूछना, समझाना, भावना बताना, "ना" कहना, माफ़ी माँगना, मतभेद सुलझाना, मदद माँगना।'),
   },
   {
-    id: 'self', ico: '💛',
+    id: 'self', ico: '💛', open: true,
     name: L('Know myself, care for others', 'खुद को जानो, दूसरों की परवाह करो'),
     line: L('Name feelings, calm big emotions, bounce back from mistakes, see through another person\'s eyes.',
       'भावनाओं को पहचानना, बड़ी भावनाओं को शांत करना, गलती से फिर उठना, दूसरे की नज़र से देखना।'),
