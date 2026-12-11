@@ -38,6 +38,7 @@ import { checkPlan, boosterPlan, applyCheck } from '../core/english.js';
 import { createWellbeingUI } from './wellbeing-ui.js';
 import { createQuestsUI } from './quests-ui.js';
 import { createStoriesUI } from './stories-ui.js';
+import { createLifeUI } from './life-ui.js';
 import { labSummary } from '../core/labs.js';
 import { verifyConsent, purposeOn, setChildDetails } from '../core/consent.js';
 
@@ -110,6 +111,7 @@ const uiCtx = () => ({
 const wellbeingUI = createWellbeingUI(uiCtx());
 const questsUI = createQuestsUI(uiCtx());
 const storiesUI = createStoriesUI(uiCtx());
+const lifeUI = createLifeUI({ ...uiCtx(), speak: x => voice.speak(x), canSpeak: () => voice.available() });
 const encUI = createEncyclopediaUI(uiCtx());
 const studyUI = createStudyUI({ ...uiCtx(), getSkills: () => skills, unlocked, strandName: s => strandName(s) });
 const studioUI = createStudioUI({ ...uiCtx(), getSkills: () => skills });
@@ -407,7 +409,7 @@ function viewHome() {
       h('p', { class: 'muted small' }, t(offscreenToday())),
       h('a', { class: 'btn', href: '#quests' }, u(L('Choose a quest', 'लक्ष्य चुनो')))));
   const explore = h('section', { class: 'home-sec', 'aria-label': u(L('Explore', 'खोजो')) }, h('h2', { class: 'sec-h' }, u(L('Explore', 'खोजो'))),
-    h('div', { class: 'xgrid' }, xtile('study', '🧠', u(L('Study cards & mind map', 'अध्ययन कार्ड और माइंड मैप')), u(L('Concepts and recall', 'अवधारणाएँ और याद करना'))), progUI.homeTile(), studioUI.homeTile(), engUI.homeTile(), encUI.homeTile(), xtile('labs', '🔭', u(T.labs), `${labSum.done}/${labSum.total}`), storiesUI.homeTile(), wellbeingUI.homeTile()));
+    h('div', { class: 'xgrid' }, xtile('study', '🧠', u(L('Study cards & mind map', 'अध्ययन कार्ड और माइंड मैप')), u(L('Concepts and recall', 'अवधारणाएँ और याद करना'))), progUI.homeTile(), studioUI.homeTile(), engUI.homeTile(), encUI.homeTile(), xtile('labs', '🔭', u(T.labs), `${labSum.done}/${labSum.total}`), storiesUI.homeTile(), lifeUI.homeTile(), wellbeingUI.homeTile()));
   const masteredN = skills.filter(sk => state.skills[sk.id] && state.skills[sk.id].m).length;
   const got = Object.keys(state.rw.badges).length;
   const more = h('details', { class: 'card more' },
@@ -442,7 +444,7 @@ function viewGrow() {
   mount(header(), h('main', { class: 'wrap' },
     h('h1', { class: 'page-h' }, `🌱 ${u(T.grow)}`),
     h('p', { class: 'muted' }, u(T.growIntro)),
-    h('div', { class: 'grow-grid' }, wellbeingUI.growCard(), questsUI.growCard(), storiesUI.growCard()),
+    h('div', { class: 'grow-grid' }, lifeUI.growCard(), wellbeingUI.growCard(), questsUI.growCard(), storiesUI.growCard()),
     h('details', { class: 'card grow-note' },
       h('summary', {}, h('b', {}, `🪷 ${u(T.growWhyTitle)}`)),
       h('p', {}, u(T.growWhy)),
@@ -857,7 +859,7 @@ function viewParent() {
   const askCard = h('section', { class: 'card' }, h('div', { class: 'eyebrow' }, u(T.asks)),
     asks.length ? h('ul', { class: 'asks' }, asks.map(a => h('li', {}, h('span', {}, `${a.d} · ${byId[a.s] ? t(byId[a.s].title) : a.s}: ${a.q}`),
       h('button', { class: 'btn small', onclick: () => { a.done = true; persist(); viewParent(); } }, u(T.resolved))))) : h('p', { class: 'muted' }, u(T.noAsks)));
-  mount(header(), h('main', { class: 'wrap' }, h('h1', { class: 'page-h' }, u(T.parent)), accountFlow.card(), flow.card(), wellbeingUI.parentCard(), progUI.parentCard(viewParent), week, model, helpCard, askCard, mist, road, settingsCard(), pinCard(), packsCard(), backupCard(),
+  mount(header(), h('main', { class: 'wrap' }, h('h1', { class: 'page-h' }, u(T.parent)), accountFlow.card(), flow.card(), wellbeingUI.parentCard(), progUI.parentCard(viewParent), lifeUI.parentCard(), week, model, helpCard, askCard, mist, road, settingsCard(), pinCard(), packsCard(), backupCard(),
     h('button', { class: 'btn ghost', onclick: () => { parentOpen = false; go('home'); } }, u(T.lockParent))), nav('parent'));
 }
 function settingsCard() {
@@ -1050,6 +1052,7 @@ function render() {
   if (r === 'quests') return questsUI.viewQuests();
   if (r === 'stories') return storiesUI.viewStories();
   if (r.startsWith('stories/')) return storiesUI.viewStory(r.slice(8));
+  if (r === 'life' || r.startsWith('life/')) return lifeUI.view(r);
   if (r === 'parent') return viewParent();
   return viewHome();
 }

@@ -308,7 +308,7 @@ test('home shows real mission progress, forgiving streak, stars and mini quests'
   await expect(page.locator('.streak-tile')).toContainText('23 Stars');
   await expect(page.locator('.streak-tile')).toContainText('One missed day is allowed');
   await expect(page.locator('.subj-grid .subj')).toHaveCount(8);
-  await expect(page.locator('.xgrid .xtile')).toHaveCount(8);
+  await expect(page.locator('.xgrid .xtile')).toHaveCount(9);
   for (const colorScheme of ['light', 'dark']) {
     await page.emulateMedia({ colorScheme });
     for (const width of [320, 390, 768, 1280]) {
@@ -394,4 +394,21 @@ test('finishing a real mission updates its progress bar and streak', async ({ pa
   const state = await stateOf(page);
   expect(state.days[day].done).toBe(true);
   expect(state.days[day].mq).toBe(18);
+});
+
+test('Talk Trail opens from the packed build and saves only stamp dates', async ({ page }) => {
+  await boot(page);
+  await page.locator('a[href="#life"]').click();
+  await expect(page.getByRole('heading', { name: /Life skills/ })).toBeVisible();
+  await page.getByRole('button', { name: /Open: Talk Trail/ }).click();
+  await expect(page.locator('.tt-stop')).toHaveCount(8);
+  await page.locator('a[href="#life/talk/help"]').click();
+  await expect(page.getByRole('heading', { name: /Ask for help, speak up/ })).toBeVisible();
+  await page.locator('.tt-mode').filter({ hasText: 'Try it' }).click();
+  await page.getByRole('button', { name: /I did it/ }).click();
+  await expect(page.getByRole('button', { name: /Next stop/ })).toBeVisible();
+  const life = (await stateOf(page)).life;
+  expect(Object.keys(life.talk)).toEqual(['help']);
+  expect(Object.keys(life.talk.help)).toEqual(['try']);
+  await assertNoOverflow(page);
 });

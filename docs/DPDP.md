@@ -24,6 +24,7 @@ fails if the bundle gains a `fetch`, a socket or an external resource
 | Wellbeing rhythm: active seconds today, the guardian's pause limit, pause counts, day of the last pause, and counts of moments with each of the five layers | Show a gentle pause bar and let a parent set the rhythm; no activity names or wall-clock surveillance | `memory` | Until erased | Nobody |
 | Daily quest: the day, the chosen quest id, whether it was claimed, and the lifetime number of claimed quests | Keep a self-chosen goal and pay its stars once | `memory` | Until erased | Nobody |
 | Story progress: which story was seen or finished, the day, and how many reflections were completed | Let the child revisit a story and a parent see that it was read | `memory` | Until erased | Nobody |
+| Talk Trail stamps: for each of 8 stops, the first date play, build and try-it were finished | Show the child their stamps, order the ways they like best, and show a parent which stops are done | `memory` | Until erased | Nobody |
 
 The learning model itself (BKT estimates, personal slip/learn rates and recent practice
 patterns) is arithmetic on those local records. Graded log rows can include the authored
@@ -47,6 +48,11 @@ was finished and reflected on, never **which** option the child chose, which fee
 named, or what they said in a reflection. Those are the most sensitive things a child could
 produce in this app, and they never leave the screen. A restore or backup cannot put them back:
 `sanitize()` rebuilds each story record from a whitelist of `seen`, `done` and `reflections`.
+
+The Talk Trail follows the same rule. It keeps the first date each of play, build and try-it
+was finished at each stop, and nothing else: not the option picked, not the sentence built,
+not what happened in the real-world mission. `sanitizeLife()` rebuilds the record from the
+eight stop ids, the three ways and real dates.
 
 ## 2. Notice (Sec 6(3))
 

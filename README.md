@@ -11,6 +11,7 @@ and a device-local guardian account (no email, no cloud) gate the privacy action
 - How the learning model works (BKT + scaffolding): [`docs/LEARNING.md`](docs/LEARNING.md)
 - Curiosity Labs (on-device 3D models): [`docs/LABS.md`](docs/LABS.md)
 - Wellbeing, daily quests and moral stories: [`docs/WELLBEING.md`](docs/WELLBEING.md)
+- Life skills map and Talk Trail (communication): [`docs/LIFE-SKILLS.md`](docs/LIFE-SKILLS.md)
 - Stack decisions for this upgrade: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Brand board (open in a browser): [`brand/index.html`](brand/index.html)
 - Brand guide: [`docs/BRAND.md`](docs/BRAND.md)

@@ -56,6 +56,8 @@ async function boot() {
   save(window.localStorage, st);
   const { primeEncyclopedia } = await import('../src/ui/encyclopedia-ui.js');
   primeEncyclopedia((await import('../src/content/encyclopedia.js')).ROWS);
+  const { primeLife } = await import('../src/ui/life-ui.js');
+  primeLife((await import('../tools/life-pack.mjs')).lifeData());
   await import('../src/ui/app.js');
   await new Promise(r => setTimeout(r, 30));
   window.eval(axe.source);
@@ -78,7 +80,7 @@ async function scan(context = window.document.body) {
 }
 
 test('every core route has zero axe violations', async () => {
-  for (const route of ['home', 'map', 'study', 'grow', 'labs', 'parent', 'wellbeing', 'quests', 'stories', 'encyclopedia', 'english', 'word-garden', 'progress', 'studio']) {
+  for (const route of ['home', 'map', 'study', 'grow', 'labs', 'parent', 'wellbeing', 'quests', 'stories', 'encyclopedia', 'english', 'word-garden', 'progress', 'studio', 'life', 'life/talk', 'life/talk/listen']) {
     await go(route);
     assert.ok(window.document.querySelector('#app').children.length > 0, `${route} rendered`);
     const found = await scan();
@@ -202,4 +204,41 @@ test('optional session feedback is accessible and never writes state', async () 
   assert.match(node.querySelector('[role=status]').textContent, /Thanks/);
   assert.equal(window.localStorage.length && JSON.stringify(window.localStorage), before);
   node.remove();
+});
+
+test('Talk Trail: every way at a stop is accessible, and finishing saves only dates', async () => {
+  const { STOPS } = await import('../src/content/talk-trail.js');
+  const stop = STOPS.find(x => x.id === 'feel');
+  await go('life/talk/feel');
+  const doc = window.document, tab = n => [...doc.querySelectorAll('.tt-mode')][n];
+  assert.equal(doc.querySelectorAll('.tt-mode').length, 3);
+  assert.equal(tab(0).getAttribute('aria-pressed'), 'true');
+  // Play: pick a wrong answer, then the best one, twice.
+  const bestText = i => stop.play[i].o.find(o => o[0] === 2)[1].en.slice(0, 18);
+  const pick = startsWith => [...doc.querySelectorAll('.tt-panel .opt')].find(b => b.textContent.startsWith(startsWith));
+  const wrong = [...doc.querySelectorAll('.tt-panel .opt')].find(b => !b.textContent.startsWith(bestText(0)));
+  wrong.click();
+  assert.ok(wrong.disabled, 'a missed option is set aside, the others stay open');
+  pick(bestText(0)).click();
+  assert.equal((await scan()).length, 0);
+  [...doc.querySelectorAll('.tt-panel button')].find(b => /Next situation/.test(b.textContent)).click();
+  pick(bestText(1)).click(); // not best first time in round 1, so round 2 is the second easy one
+  let saved = JSON.parse(window.localStorage.getItem(Object.keys(window.localStorage).find(k => /ks/.test(k))));
+  assert.deepEqual(Object.keys(saved.life.talk.feel), ['play']);
+  // Build: pick a chip in every blank, then say it aloud.
+  tab(1).click();
+  assert.equal(tab(1).getAttribute('aria-pressed'), 'true');
+  const said = [...doc.querySelectorAll('.tt-panel button')].find(b => /said it aloud/.test(b.textContent));
+  assert.ok(said.disabled, 'needs every blank first');
+  for (const g of doc.querySelectorAll('.tt-chips')) g.querySelector('.tt-chip').click();
+  assert.match(doc.querySelector('.tt-sentence').textContent, /I feel upset when/);
+  assert.equal((await scan()).length, 0, 'build mode');
+  said.click();
+  // Try it: one press.
+  tab(2).click();
+  assert.equal((await scan()).length, 0, 'try mode');
+  [...doc.querySelectorAll('.tt-panel button')].find(b => /I did it/.test(b.textContent)).click();
+  saved = JSON.parse(window.localStorage.getItem(Object.keys(window.localStorage).find(k => /ks/.test(k))));
+  assert.deepEqual(Object.keys(saved.life.talk.feel).sort(), ['build', 'play', 'try']);
+  assert.ok(!/upset|tiffin|chose|sentence/.test(JSON.stringify(saved.life)), 'no choice or sentence is stored');
 });
