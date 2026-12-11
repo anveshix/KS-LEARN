@@ -763,3 +763,37 @@ body { -webkit-tap-highlight-color: transparent; }
 .feeling-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .feeling-emoji { font-size: 2rem; line-height: 1.1; }
 .feedback-thanks:empty { display: none; }
+
+/* ---------- Life skills: map and Talk Trail ---------- */
+.life-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin: 14px 0; }
+.life-strand { display: grid; gap: 6px; align-content: start; }
+.life-strand.open { border-top: 4px solid var(--accent); }
+.life-strand-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.life-ico { font-size: 2rem; }
+.tt-today { border-left: 5px solid var(--accent); margin: 14px 0; }
+.tt-list { list-style: none; padding: 0; margin: 14px 0; display: grid; gap: 10px; }
+.tt-stop { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 12px; align-items: center; color: var(--ink); text-decoration: none; min-height: 56px; }
+.tt-stop.done { border-left: 5px solid var(--good); }
+.tt-num { font: 700 .9rem var(--display); color: var(--muted); width: 1.4em; text-align: center; }
+.tt-ico { font-size: 1.6rem; }
+.tt-name { display: grid; gap: 2px; }
+.tt-stamps { display: inline-flex; gap: 4px; vertical-align: middle; }
+.tt-stamp { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; border: 2px dashed var(--line); filter: grayscale(1); opacity: .45; font-size: .95rem; }
+.tt-stamp.on { border: 2px solid var(--good); background: var(--good-bg); filter: none; opacity: 1; }
+.tt-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 14px 0 6px; }
+.tt-mode { display: grid; justify-items: center; gap: 2px; padding: 10px 6px; min-height: 64px; border-radius: 12px; border: 2px solid var(--line); background: var(--surface); color: var(--ink); font: 500 1rem var(--body); cursor: pointer; }
+.tt-mode span { font-size: 1.4rem; }
+.tt-mode.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
+.tt-mode small { font-size: .72rem; color: var(--muted); }
+.tt-mode .tt-got { color: var(--good); font-weight: 700; }
+.tt-panel { display: grid; gap: 10px; }
+.tt-situation { font-size: 1.12rem; line-height: 1.5; }
+.tt-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.tt-chip { font: 600 .98rem var(--body); border: 2px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 99px; padding: 8px 14px; min-height: 44px; cursor: pointer; }
+.tt-chip.on { border-color: var(--good); background: var(--good-bg); }
+.tt-sentence { border-radius: 12px; padding: 12px 14px; background: color-mix(in srgb, var(--accent) 8%, var(--surface)); font-size: 1.1rem; line-height: 1.5; }
+.tt-sentence p { margin: 4px 0; }
+.tt-mission { border-left: 5px solid var(--good); }
+.tt-parent summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; font-weight: 600; }
+.tt-parent-list { list-style: none; padding: 0; display: grid; gap: 6px; }
+@media (prefers-reduced-motion: reduce) { .tt-mode, .tt-chip { transition: none; } }

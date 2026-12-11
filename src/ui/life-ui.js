@@ -1,0 +1,251 @@
+// Life Skills: a map of five strands and the first trail, Talk Trail (communication).
+// Each stop can be learnt three ways and the child chooses: play situations, build a sentence,
+// or try it in real life. No stars, no timer, no wrong-answer count. Only the first date each
+// way was finished is saved; choices and built sentences stay on the screen and are forgotten.
+import { L } from '../core/i18n.js';
+import { xtile } from './dom.js';
+import { unpack } from '../core/encyclopedia.js';
+import { LIFE_UI_CORE } from '../content/life-text-core.js';
+import {
+  STOP_IDS, MODES, stamp, stopStamps, stopDone, trailSummary, preferredMode, modeOrder,
+  nextStop, nextMode, firstRound, secondRound, grade, fillFrame,
+} from '../core/life.js';
+import PACK from './life-packed.js';
+
+let S = LIFE_UI_CORE;
+
+// The packed text: { stops, strands, sources, ui }. Opened once, on the first life screen.
+let cache = null;
+const ready = d => { cache = d; S = { ...LIFE_UI_CORE, ...d.ui }; return d; };
+// Tests (which run the sources, not the packed build) hand the data over directly.
+export const primeLife = data => { ready(data); };
+const load = async () => cache || ready(await unpack(PACK));
+const shuffle = a => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+
+export function createLifeUI(ctx) {
+  const { getState, h, mount, go, header, nav, persist, toast, confetti, today, t, u, speak = () => {}, canSpeak = () => false } = ctx;
+  const mode = () => (getState().profile && getState().profile.lang) || 'bi';
+  // A chip or a built sentence in both languages when the child reads both.
+  const both = v => (mode() === 'bi' ? `${v.en} (${v.hi})` : t(v));
+
+  const stampRow = id => {
+    const have = stopStamps(getState(), id);
+    return h('span', { class: 'tt-stamps', role: 'img', 'aria-label': `${have.length}/3 ${u(S.stamps)}` },
+      ...MODES.map(m => h('span', { class: 'tt-stamp' + (have.includes(m) ? ' on' : ''), 'aria-hidden': 'true', title: u(S.modes[m][0]) }, S.modes[m][1])));
+  };
+
+  function earn(id, m) {
+    const st = getState();
+    if (!stamp(st, id, m, today())) return;
+    persist();
+    if (stopDone(st, id)) { confetti(); toast(u(S.stopComplete)); }
+  }
+
+  // ---------- #life: the skills map ----------
+  async function viewMap() {
+    mount(header(), h('main', { class: 'wrap' }, h('p', { class: 'muted', role: 'status' }, u(S.loading))), nav('grow'));
+    const { strands, sources } = await load();
+    if ((location.hash || '').slice(1) !== 'life') return;
+    const sum = trailSummary(getState());
+    mount(header(), h('main', { class: 'wrap' },
+      h('button', { class: 'btn ghost small', onclick: () => go('grow') }, `← ${u(L('Grow', 'विकास'))}`),
+      h('h1', { class: 'page-h' }, `🧭 ${u(S.title)}`),
+      h('p', { class: 'muted' }, u(S.intro)),
+      h('div', { class: 'life-grid' }, ...strands.map(s => h('section', { class: 'card life-strand' + (s.open ? ' open' : '') },
+        h('div', { class: 'life-strand-top' }, h('span', { class: 'life-ico', 'aria-hidden': 'true' }, s.ico),
+          h('span', { class: 'chip ' + (s.open ? 'chip-ok' : 'chip-opt') }, s.open ? `${sum.stamps}/${sum.of} ${u(S.stamps)}` : u(S.soon))),
+        h('h2', {}, t(s.name)),
+        h('p', { class: 'muted small' }, t(s.line)),
+        s.open ? h('button', { class: 'btn primary', onclick: () => go('life/' + s.id) }, `${u(S.open)}: ${u(S.trail)}`) : null))),
+      h('details', { class: 'card grow-note' },
+        h('summary', {}, h('b', {}, `🪷 ${u(S.why)}`)),
+        h('p', {}, u(S.whyBody)),
+        h('ul', { class: 'small' }, ...sources.map(x => h('li', {}, u(x)))))), nav('grow'));
+  }
+
+  // ---------- #life/talk: the trail ----------
+  async function viewTrail() {
+    mount(header(), h('main', { class: 'wrap' }, h('p', { class: 'muted', role: 'status' }, u(S.loading))), nav('grow'));
+    const { stops } = await load();
+    if ((location.hash || '').slice(1) !== 'life/talk') return; // the child moved on while it opened
+    const st = getState(), sum = trailSummary(st), pref = preferredMode(st), nx = nextStop(st);
+    const nxStop = nx && stops.find(s => s.id === nx);
+    mount(header(), h('main', { class: 'wrap' },
+      h('button', { class: 'btn ghost small', onclick: () => go('life') }, `← ${u(S.back)}`),
+      h('h1', { class: 'page-h' }, `🗣️ ${u(S.trail)}`),
+      h('p', { class: 'muted' }, u(S.trailIntro)),
+      h('p', { class: 'small' }, h('b', {}, `${sum.stamps}/${sum.of}`), ` ${u(S.stamps)} · `, h('b', {}, `${sum.done}/${sum.stops}`), ` ${u(S.stopsDone)}`),
+      pref ? h('p', { class: 'feedback note' }, `${S.modes[pref][1]} ${u(S.yourWay)}: ${u(S.modes[pref][0])}. ${u(S.yourWayLine)}`) : null,
+      nxStop ? h('section', { class: 'card tt-today' },
+        h('div', { class: 'eyebrow' }, u(S.today)),
+        h('h2', {}, `${nxStop.ico} ${t(nxStop.title)}`),
+        h('p', { class: 'muted small' }, t(nxStop.why)),
+        h('button', { class: 'btn primary', onclick: () => go('life/talk/' + nxStop.id) }, u(S.start)))
+        : h('p', { class: 'feedback good' }, u(S.allDone)),
+      h('ol', { class: 'tt-list' }, ...stops.map((s, i) => h('li', {},
+        h('a', { class: 'card tt-stop' + (stopDone(st, s.id) ? ' done' : ''), href: '#life/talk/' + s.id },
+          h('span', { class: 'tt-num', 'aria-hidden': 'true' }, String(i + 1)),
+          h('span', { class: 'tt-ico', 'aria-hidden': 'true' }, s.ico),
+          h('span', { class: 'tt-name' }, h('b', {}, t(s.title)), h('small', { class: 'muted' }, `${u(S.value)}: ${t(s.value)}`)),
+          stampRow(s.id)))))), nav('grow'));
+  }
+
+  // ---------- #life/talk/<stop>: one stop ----------
+  async function viewStop(id) {
+    if (!STOP_IDS.includes(id)) return go('life/talk');
+    mount(header(), h('main', { class: 'wrap' }, h('p', { class: 'muted', role: 'status' }, u(S.loading))), nav('grow'));
+    const { stops } = await load(), stop = stops.find(s => s.id === id);
+    if ((location.hash || '').slice(1) !== 'life/talk/' + id) return;
+    const order = modeOrder(getState()), pref = preferredMode(getState());
+    let current = nextMode(getState(), id) || order[0];
+    const panel = h('div', { class: 'tt-panel' });
+    const tabs = h('div', { class: 'tt-modes', role: 'group', 'aria-label': u(L('How do you want to learn?', 'कैसे सीखना चाहते हो?')) });
+
+    function paintTabs() {
+      tabs.replaceChildren(...order.map(m => h('button', {
+        class: 'tt-mode' + (m === current ? ' on' : ''), 'aria-pressed': String(m === current),
+        onclick: () => { current = m; paintTabs(); paint(); },
+      }, h('span', { 'aria-hidden': 'true' }, S.modes[m][1]), h('b', {}, u(S.modes[m][0])),
+        m === pref ? h('small', {}, u(S.yourWay)) : null,
+        stopStamps(getState(), id).includes(m) ? h('small', { class: 'tt-got' }, '✓') : null)));
+    }
+    const doneBox = (msg) => {
+      const nx = nextStop(getState());
+      return h('div', { class: 'feedback good', role: 'status' }, h('p', {}, u(msg)),
+        h('div', { class: 'row' },
+          nx && nx !== id ? h('button', { class: 'btn primary', onclick: () => go('life/talk/' + nx) }, `${u(S.nextStop)} →`) : null,
+          h('button', { class: 'btn', onclick: () => go('life/talk') }, u(S.backTrail))));
+    };
+    const listen = text => (canSpeak() ? h('button', { class: 'btn small', onclick: () => speak(text) }, `🔊 ${u(S.listen)}`) : null);
+
+    function playPanel() {
+      const replay = stopStamps(getState(), id).includes('play');
+      let round = 1, idx = firstRound(replay), firstTry = true;
+      const box = h('div', {});
+      const show = () => {
+        const p = stop.play[idx], fb = h('div', { class: 'feedback', role: 'status', 'aria-live': 'polite' });
+        const opts = shuffle(p.o).map(o => {
+          const b = h('button', { class: 'opt', onclick: () => {
+            const g = grade(o[0]);
+            fb.className = 'feedback ' + (g === 'best' ? 'good' : g === 'okay' ? 'note' : 'bad');
+            fb.replaceChildren(h('b', {}, u(S[g])), ' ', t(o[2]));
+            if (g !== 'best') { b.disabled = true; b.classList.add('miss'); firstTry = false; return; }
+            b.classList.add('right'); opts.forEach(x => { x.disabled = true; });
+            if (round === 1) {
+              const bestFirst = firstTry;
+              fb.append(h('div', {}, h('button', { class: 'btn primary', onclick: () => { round = 2; idx = secondRound(idx, bestFirst); firstTry = true; show(); } }, `${u(S.next)} →`)));
+            } else {
+              earn(id, 'play'); paintTabs();
+              fb.append(doneBox(S.playDone));
+            }
+          } }, t(o[1]));
+          return b;
+        });
+        box.replaceChildren(
+          h('p', { class: 'eyebrow' }, `${u(S.round)} ${round} ${u(S.of)} 2`),
+          h('p', { class: 'tt-situation' }, t(p.s)), listen(t(p.s)),
+          h('div', { class: 'options' }, ...opts), fb);
+        const first = box.querySelector('.opt'); if (first && round === 2) first.focus();
+      };
+      show();
+      return box;
+    }
+
+    function buildPanel() {
+      const b = stop.build, picks = b.slots.map(() => null);
+      const out = h('div', { class: 'tt-sentence', 'aria-live': 'polite' });
+      const said = h('button', { class: 'btn primary', disabled: true, onclick: () => {
+        earn(id, 'build'); paintTabs(); said.replaceWith(doneBox(S.buildDone));
+      } }, `🗣️ ${u(S.said)}`);
+      const lines = () => {
+        const en = fillFrame(b.frame.en, picks.map(p => p && p.en)), hi = fillFrame(b.frame.hi, picks.map(p => p && p.hi));
+        return mode() === 'en' ? [en] : mode() === 'hi' ? [hi] : [en, hi];
+      };
+      const paintOut = () => {
+        const ls = lines(), ready = picks.every(Boolean);
+        out.replaceChildren(h('div', { class: 'eyebrow' }, u(S.yourSentence)), ...ls.map(x => h('p', {}, x)), ready ? listen(ls.join(' ')) : null);
+        said.disabled = !ready;
+      };
+      const groups = b.slots.map((chips, i) => {
+        const g = h('div', { class: 'tt-chips', role: 'group', 'aria-label': `${u(S.blank)} ${i + 1}` });
+        const paint = () => g.replaceChildren(...chips.map(c => h('button', {
+          class: 'tt-chip' + (picks[i] === c ? ' on' : ''), 'aria-pressed': String(picks[i] === c),
+          onclick: () => { picks[i] = c; paint(); paintOut(); },
+        }, both(c))));
+        paint();
+        return h('div', {}, h('p', { class: 'small muted' }, `${u(S.blank)} ${i + 1}`), g);
+      });
+      paintOut();
+      return h('div', {}, h('p', { class: 'eyebrow' }, u(S.choose)), ...groups, out,
+        h('p', { class: 'muted small' }, `💡 ${t(b.tip)}`), h('p', { class: 'muted small' }, u(S.buildHint)), said);
+    }
+
+    function tryPanel() {
+      const got = stopStamps(getState(), id).includes('try');
+      const btn = h('button', { class: 'btn primary', disabled: got, onclick: () => {
+        earn(id, 'try'); paintTabs(); btn.replaceWith(doneBox(S.tryDone));
+      } }, got ? `✓ ${u(S.stamped)}` : `🌟 ${u(S.didIt)}`);
+      return h('div', {},
+        h('section', { class: 'card tt-mission' }, h('div', { class: 'eyebrow' }, `🌍 ${u(S.mission)}`), h('p', {}, t(stop.tryit.mission)), listen(t(stop.tryit.mission))),
+        h('details', { class: 'tt-parent' }, h('summary', {}, `👪 ${u(S.grownUp)}`), h('p', { class: 'small' }, t(stop.tryit.parent))),
+        btn, h('p', { class: 'muted small' }, u(S.tryNote)));
+    }
+
+    function paint() {
+      panel.replaceChildren(h('p', { class: 'muted small' }, u(S.modes[current][2])),
+        current === 'play' ? playPanel() : current === 'build' ? buildPanel() : tryPanel());
+    }
+
+    paintTabs(); paint();
+    mount(header(), h('main', { class: 'wrap' },
+      h('button', { class: 'btn ghost small', onclick: () => go('life/talk') }, `← ${u(S.backTrail)}`),
+      h('h1', { class: 'page-h' }, `${stop.ico} ${t(stop.title)}`),
+      h('p', {}, h('span', { class: 'chip chip-ok' }, `${u(S.value)}: ${t(stop.value)}`), ' ', stampRow(id)),
+      h('p', { class: 'muted' }, t(stop.why)),
+      tabs, panel), nav('grow'));
+  }
+
+  function view(route) {
+    if (route === 'life') return viewMap();
+    if (route === 'life/talk') return viewTrail();
+    if (route.startsWith('life/talk/')) return viewStop(route.slice(10));
+    return go('life'); // a strand that is not built yet
+  }
+
+  function homeTile() {
+    const sum = trailSummary(getState());
+    return xtile('life', '🧭', u(S.title), `${sum.stamps}/${sum.of}`);
+  }
+
+  function growCard() {
+    const sum = trailSummary(getState());
+    return h('section', { class: 'card grow-card' },
+      h('div', { class: 'grow-ico', 'aria-hidden': 'true' }, '🧭'),
+      h('div', { class: 'grow-body' },
+        h('div', { class: 'eyebrow' }, u(S.title)),
+        h('h2', {}, u(S.trail)),
+        h('p', { class: 'muted small' }, u(S.growLine)),
+        h('small', { class: 'muted' }, `${sum.stamps}/${sum.of} ${u(S.stamps)}`)),
+      h('button', { class: 'btn', onclick: () => go('life') }, u(S.open)));
+  }
+
+  // Parent view: stamps per stop and one mission to help with. Text comes from the packed trail,
+  // so the card fills in once it has opened.
+  function parentCard() {
+    const st = getState(), sum = trailSummary(st);
+    const body = h('div', {});
+    const card = h('section', { class: 'card' }, h('h2', {}, `🗣️ ${u(S.parentTitle)}`),
+      h('p', {}, h('b', {}, `${sum.stamps}/${sum.of}`), ` ${u(S.stamps)} · `, h('b', {}, `${sum.done}/${sum.stops}`), ` ${u(S.stopsDone)} · `,
+        h('b', {}, String(sum.modes.try)), ` ${u(S.parentTry)}`),
+      body, h('p', { class: 'muted small' }, u(S.parentPrivacy)));
+    load().then(({ stops }) => {
+      const nx = STOP_IDS.find(i => !stopStamps(st, i).includes('try')), s = nx && stops.find(x => x.id === nx);
+      body.replaceChildren(
+        h('ul', { class: 'tt-parent-list small' }, ...stops.map(x => h('li', {}, `${x.ico} ${t(x.title)} `, stampRow(x.id)))),
+        s ? h('div', { class: 'feedback note' }, h('b', {}, `${u(S.parentNext)}: ${s.ico} ${t(s.title)}`), h('p', {}, t(s.tryit.mission)), h('p', { class: 'small' }, `👪 ${t(s.tryit.parent)}`)) : null);
+    }).catch(() => {});
+    return card;
+  }
+
+  return { view, homeTile, growCard, parentCard };
+}
