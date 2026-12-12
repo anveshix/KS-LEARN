@@ -73,6 +73,17 @@ and ship packed; `F(..., null)` reads them through `FD`. Disputed or changing fa
 numbers, records, renamed places) are left out on purpose. Hindi number names and a few words
 (बछेड़ा, शकरखोरा, किलकिला, बावड़ी, भानजा) would benefit from a Hindi teacher's review.
 
+## Story Time (v2.12)
+
+24 bilingual fables in Explore: 15 from the Panchatantra (13 in `fables-pt.js`, the last two
+in `fables-hp.js`) and 9 from the Hitopadesha. Each has 5 to 7 short pages, a moral, a "brave
+like the story" line, 3 words to catch, 4 listening questions (each tied to the page that answers
+it) and 3 speaking prompts. `validateFables()` in `src/core/fables.js` checks every field; run
+`node tools/fable-pack.mjs` after editing to refresh the shelf index. Deaths and violence in the
+traditional plots are softened for a class-4 reader (the crocodile is outwitted, the heron is
+sent away, the hunter is escaped). Words that would benefit from a Hindi teacher's review: कील,
+टब, कौवी, टिटहरी, बिल्ला, ख़याली पुलाव, हथिनी, and the animal-sound spellings.
+
 ## Adding content
 
 Two routes:

@@ -25,6 +25,7 @@ fails if the bundle gains a `fetch`, a socket or an external resource
 | Daily quest: the day, the chosen quest id, whether it was claimed, and the lifetime number of claimed quests | Keep a self-chosen goal and pay its stars once | `memory` | Until erased | Nobody |
 | Story progress: which story was seen or finished, the day, and how many reflections were completed | Let the child revisit a story and a parent see that it was read | `memory` | Until erased | Nobody |
 | Talk Trail stamps: for each of 8 stops, the first date play, build and try-it were finished | Show the child their stamps, order the ways they like best, and show a parent which stops are done | `memory` | Until erased | Nobody |
+| Story Time (v2.12): for each fable, the first date it was read, the first date the listening check was done, the best first-try listening score (0 to 4), the first date the speaking step was finished, and a count of brave tries | Pick a new story of the day, pay stars once, and show a parent listening and speaking progress | `memory` | Until erased | Nobody |
 
 The learning model itself (BKT estimates, personal slip/learn rates and recent practice
 patterns) is arithmetic on those local records. Graded log rows can include the authored
@@ -53,6 +54,11 @@ The Talk Trail follows the same rule. It keeps the first date each of play, buil
 was finished at each stop, and nothing else: not the option picked, not the sentence built,
 not what happened in the real-world mission. `sanitizeLife()` rebuilds the record from the
 eight stop ids, the three ways and real dates.
+
+Story Time keeps the same line. The listening check stores only the best first-try score, never
+which option was tapped. The speaking step uses no microphone and records nothing: the child
+ticks a three-line rubric on screen, and the ticks are not stored. `sanitizeFables()` rebuilds
+each record from the known fable ids, real dates and whole numbers in range.
 
 ## 2. Notice (Sec 6(3))
 
