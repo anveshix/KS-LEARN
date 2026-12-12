@@ -6,9 +6,12 @@ read-only views built from the actual curriculum (including validated local cont
 - **Concept card:** the skill title, its existing teaching tip and direct prerequisites.
 - **Mind map:** direct prerequisites → selected skill → direct dependents. Select a branch
   to navigate. This is a local relationship map, not a free-form editor or an AI-generated map.
-- **Flashcard:** recall the skill's idea in your own words before revealing its existing tip;
-  move through the selected subject's cards. These are concept-recall prompts, not a separate
-  authored question deck or self-graded examination.
+- **Flashcard:** (v2.13) the front is a real question from the skill's own generator, when it
+  reads on its own (no code, grid, matching list, passage or dictation); otherwise "explain this
+  idea in your own words". Reveal shows the worked explanation and the key idea; "Another
+  question" draws a new one. The child then rates "I knew it" or "Not yet", and "Not yet" skills
+  are listed with a practise button. The tally lives only on screen: nothing is saved, and it
+  never touches mastery or review dates.
 
 Cards and their order use existing device-local progress. Within the selected subject,
 due mastered skills come first, then previously attempted/seen unmastered skills (weakest

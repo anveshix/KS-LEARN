@@ -17,7 +17,7 @@ export const LIFE_STRANDS = [
       'भावनाओं को पहचानना, बड़ी भावनाओं को शांत करना, गलती से फिर उठना, दूसरे की नज़र से देखना।'),
   },
   {
-    id: 'think', ico: '🧩',
+    id: 'think', ico: '🧩', open: true,
     name: L('Think, solve & create', 'सोचो, सुलझाओ, रचो'),
     line: L('Ask why, weigh choices, break a big problem into steps, make new ideas, learn how you learn.',
       '"क्यों" पूछना, विकल्प तौलना, बड़ी समस्या को छोटे चरणों में बाँटना, नए विचार बनाना, सीखने का अपना तरीका जानना।'),

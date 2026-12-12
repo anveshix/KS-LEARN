@@ -6,6 +6,7 @@
 export const TRAILS = {
   talk: ['listen', 'ask', 'clear', 'feel', 'no', 'sorry', 'solve', 'help'],
   self: ['name', 'body', 'calm', 'choose', 'grow', 'bounce', 'shoes', 'kind'],
+  think: ['why', 'facts', 'weigh', 'steps', 'stuck', 'ideas', 'check', 'learn'],
 };
 export const TRAIL_IDS = Object.keys(TRAILS);
 export const STOP_IDS = TRAILS.talk; // Talk Trail, kept for older callers

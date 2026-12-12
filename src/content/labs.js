@@ -3,7 +3,7 @@
 // no image assets to download and nothing leaves the device.
 import { L } from '../core/i18n.js';
 
-export const LAB_SCENES = ['shapes', 'water', 'earth', 'plant'];
+export const LAB_SCENES = ['shapes', 'water', 'earth', 'plant', 'shadow', 'clock', 'fraction'];
 
 export const LABS = [
   {
@@ -143,6 +143,108 @@ export const LABS = [
         hint: L('It is the tall pipe between the roots and the leaves.', 'यह जड़ों और पत्तियों के बीच की लंबी नली है।'),
         why: L('The stem carries water and minerals upward and holds the leaves up to the light.',
           'तना पानी और खनिज ऊपर पहुँचाता है और पत्तियों को रोशनी में थामे रखता है।'),
+      },
+    ],
+  },
+  {
+    id: 'labs.shadow', strand: 's', grade: 4, scene: 'shadow', skill: 's.light', icon: '🌞',
+    title: L('Sun and shadows', 'सूरज और परछाईं'),
+    blurb: L('Move the Sun across the sky from morning to evening and watch the pole\'s shadow grow, shrink and swing.',
+      'सुबह से शाम तक सूरज को आसमान में चलाओ और देखो खंभे की परछाईं कैसे बढ़ती, घटती और घूमती है।'),
+    notice: L('The orange box is east and the blue box is west. Watch where the Sun is, and where the shadow points.',
+      'नारंगी डिब्बा पूरब है और नीला डिब्बा पश्चिम। देखो सूरज कहाँ है और परछाईं किधर जाती है।'),
+    alt: L('A flag pole on open ground with its shadow. The Sun moves from the east box to the west box; the shadow is long in the morning and evening and short at noon.',
+      'खुले मैदान में झंडे का खंभा और उसकी परछाईं। सूरज पूरब वाले डिब्बे से पश्चिम वाले डिब्बे की ओर चलता है; परछाईं सुबह-शाम लंबी और दोपहर में छोटी होती है।'),
+    control: L('Time of day', 'दिन का समय'),
+    steps: [
+      {
+        q: L('At what time of day is the pole\'s shadow shortest?', 'दिन में किस समय खंभे की परछाईं सबसे छोटी होती है?'),
+        options: [L('Around noon', 'दोपहर के आसपास'), L('Early morning', 'सुबह-सुबह'), L('Evening', 'शाम को')], answer: 0,
+        hint: L('Slide slowly from 6 AM to 6 PM and watch the dark strip on the ground.', 'सुबह 6 से शाम 6 तक धीरे-धीरे खिसकाओ और ज़मीन पर काली पट्टी देखो।'),
+        why: L('At noon the Sun is highest in the sky, so light falls almost straight down and the shadow is short. A low Sun makes long shadows.',
+          'दोपहर में सूरज आसमान में सबसे ऊँचा होता है, रोशनी लगभग सीधी नीचे गिरती है, इसलिए परछाईं छोटी होती है। नीचे सूरज लंबी परछाईं बनाता है।'),
+      },
+      {
+        q: L('In the morning the Sun is in the east. Which way does the shadow point?', 'सुबह सूरज पूरब में होता है। परछाईं किस ओर जाती है?'),
+        options: [L('Towards the west', 'पश्चिम की ओर'), L('Towards the east', 'पूरब की ओर'), L('Straight up', 'सीधे ऊपर')], answer: 0,
+        hint: L('Set the time to 8 AM. Is the shadow near the orange box or the blue box?', 'समय सुबह 8 बजे करो। परछाईं नारंगी डिब्बे के पास है या नीले के?'),
+        why: L('A shadow always points away from the light. The Sun is in the east in the morning, so the shadow stretches west. In the evening it is the other way round.',
+          'परछाईं हमेशा रोशनी से उलटी ओर बनती है। सुबह सूरज पूरब में होता है, इसलिए परछाईं पश्चिम की ओर फैलती है। शाम को इसका उलटा होता है।'),
+      },
+      {
+        q: L('Why does the pole make a shadow at all?', 'खंभे की परछाईं बनती ही क्यों है?'),
+        options: [L('Light cannot pass through the pole', 'रोशनी खंभे के आर-पार नहीं जा सकती'), L('The pole gives out dark light', 'खंभा काली रोशनी देता है'), L('The ground is wet there', 'वहाँ ज़मीन गीली है')], answer: 0,
+        hint: L('Light travels in straight lines. What happens when something stands in its way?', 'रोशनी सीधी रेखा में चलती है। जब कोई चीज़ रास्ते में आए तो क्या होता है?'),
+        why: L('Light travels in straight lines. The pole is opaque and blocks the light, so the patch behind it gets no sunlight. That dark patch is the shadow.',
+          'रोशनी सीधी रेखा में चलती है। खंभा अपारदर्शी है और रोशनी रोक देता है, इसलिए उसके पीछे धूप नहीं पहुँचती। वही अँधेरा हिस्सा परछाईं है।'),
+      },
+    ],
+  },
+  {
+    id: 'labs.clock', strand: 'm', grade: 4, scene: 'clock', skill: 'm.time', icon: '🕒',
+    title: L('Clock workshop', 'घड़ी की कार्यशाला'),
+    blurb: L('Turn the time and watch both hands move together, the long one quickly and the short one slowly.',
+      'समय घुमाओ और दोनों सुइयों को साथ चलते देखो, लंबी तेज़ और छोटी धीरे।'),
+    notice: L('The long blue hand shows minutes and the short dark hand shows hours. The red marks are at 12, 3, 6 and 9.',
+      'लंबी नीली सुई मिनट बताती है और छोटी काली सुई घंटे। लाल निशान 12, 3, 6 और 9 पर हैं।'),
+    alt: L('A round wall clock with twelve hour marks, red marks at 12, 3, 6 and 9, a short dark hour hand and a long blue minute hand.',
+      'गोल दीवार घड़ी: बारह घंटों के निशान, 12, 3, 6 और 9 पर लाल निशान, छोटी काली घंटे की सुई और लंबी नीली मिनट की सुई।'),
+    control: L('Set the time', 'समय सेट करो'),
+    steps: [
+      {
+        q: L('The minute hand points at 6. How many minutes past the hour is it?', 'मिनट की सुई 6 पर है। घंटे के कितने मिनट बाद का समय है?'),
+        options: [L('30 minutes (half past)', '30 मिनट (साढ़े)'), L('6 minutes', '6 मिनट'), L('60 minutes', '60 मिनट')], answer: 0,
+        hint: L('Each number on the clock is 5 minutes for the long hand. Count 5, 10, 15 up to 6.', 'लंबी सुई के लिए घड़ी का हर अंक 5 मिनट है। 6 तक 5, 10, 15 गिनो।'),
+        why: L('6 × 5 = 30. When the minute hand is at 6 it has gone half way round, so it is half past the hour.',
+          '6 × 5 = 30। मिनट की सुई 6 पर हो तो वह आधा चक्कर घूम चुकी है, यानी साढ़े बजे हैं।'),
+      },
+      {
+        q: L('From 3:00 to 3:15, the minute hand moves from 12 to which number?', '3:00 से 3:15 तक मिनट की सुई 12 से किस अंक तक जाती है?'),
+        options: [L('3', '3'), L('15', '15'), L('6', '6')], answer: 0,
+        hint: L('Set the clock to 3:00, then move it on 15 minutes and look where the long hand stops.', 'घड़ी 3:00 पर करो, फिर 15 मिनट आगे बढ़ाओ और देखो लंबी सुई कहाँ रुकती है।'),
+        why: L('15 minutes is three jumps of 5, so the minute hand points at 3. We call 3:15 a quarter past three, because 15 minutes is a quarter of an hour.',
+          '15 मिनट यानी 5 की तीन छलाँगें, इसलिए मिनट की सुई 3 पर होती है। 3:15 को सवा तीन कहते हैं, क्योंकि 15 मिनट घंटे का चौथाई है।'),
+      },
+      {
+        q: L('In one full hour, how far does the short hour hand move?', 'पूरे एक घंटे में छोटी घंटे की सुई कितना चलती है?'),
+        options: [L('From one number to the next', 'एक अंक से अगले अंक तक'), L('All the way round', 'पूरा एक चक्कर'), L('It does not move', 'वह नहीं चलती')], answer: 0,
+        hint: L('Set 2:00, then 3:00. Watch only the short hand.', '2:00 करो, फिर 3:00। केवल छोटी सुई देखो।'),
+        why: L('In one hour the minute hand goes all the way round, while the hour hand moves just one number. That is why at 2:30 the hour hand sits half way between 2 and 3.',
+          'एक घंटे में मिनट की सुई पूरा चक्कर लगाती है, जबकि घंटे की सुई केवल एक अंक आगे बढ़ती है। इसीलिए 2:30 पर घंटे की सुई 2 और 3 के बीच में होती है।'),
+      },
+    ],
+  },
+  {
+    id: 'labs.fraction', strand: 'm', grade: 4, scene: 'fraction', skill: 'm.frac_like', icon: '🍫',
+    title: L('Fraction bar', 'भिन्न की पट्टी'),
+    blurb: L('Cut a bar into equal pieces, colour some of them and see fractions with your own eyes.',
+      'एक पट्टी को बराबर टुकड़ों में काटो, कुछ टुकड़ों में रंग भरो और भिन्न को अपनी आँखों से देखो।'),
+    notice: L('The grey bar at the back is one whole. Compare one piece with it each time you change the cuts.',
+      'पीछे की धूसर पट्टी एक पूरा है। हर बार टुकड़े बदलकर एक टुकड़े की तुलना उससे करो।'),
+    alt: L('A bar cut into equal pieces, some coloured orange, with a whole grey bar of the same length behind it.',
+      'बराबर टुकड़ों में कटी एक पट्टी, कुछ टुकड़े नारंगी, और उसके पीछे उतनी ही लंबी एक पूरी धूसर पट्टी।'),
+    control: L('Equal pieces and coloured pieces', 'बराबर टुकड़े और रंगीन टुकड़े'),
+    steps: [
+      {
+        q: L('A bar has 8 equal pieces and 3 of them are coloured. What fraction is coloured?', 'एक पट्टी में 8 बराबर टुकड़े हैं और 3 रंगीन हैं। कितना भाग रंगीन है?'),
+        options: [L('3/8', '3/8'), L('8/3', '8/3'), L('3/5', '3/5')], answer: 0,
+        hint: L('Make 8 pieces and colour 3. The bottom number counts all the equal pieces.', '8 टुकड़े बनाओ और 3 में रंग भरो। नीचे की संख्या सारे बराबर टुकड़े गिनती है।'),
+        why: L('The bottom number (denominator) is how many equal pieces the whole is cut into: 8. The top number (numerator) is how many we take: 3. So it is 3/8.',
+          'नीचे की संख्या (हर) बताती है कि पूरे को कितने बराबर टुकड़ों में काटा: 8। ऊपर की संख्या (अंश) बताती है कितने लिए: 3। इसलिए 3/8।'),
+      },
+      {
+        q: L('Which is bigger, 1/2 or 1/4 of the same bar?', 'एक ही पट्टी का 1/2 बड़ा है या 1/4?'),
+        options: [L('1/2', '1/2'), L('1/4', '1/4'), L('They are the same', 'दोनों बराबर हैं')], answer: 0,
+        hint: L('Colour one piece with 2 cuts, then one piece with 4 cuts. Which single piece is longer?', '2 टुकड़ों में एक रंगो, फिर 4 टुकड़ों में एक। कौन-सा अकेला टुकड़ा लंबा है?'),
+        why: L('The more pieces you cut the same bar into, the smaller each piece gets. Half the bar is two quarters, so 1/2 is bigger than 1/4.',
+          'एक ही पट्टी के जितने ज़्यादा टुकड़े करो, हर टुकड़ा उतना छोटा होता है। आधी पट्टी दो चौथाई के बराबर है, इसलिए 1/2, 1/4 से बड़ा है।'),
+      },
+      {
+        q: L('Colour 2 of 4 pieces. Which fraction covers the same amount?', '4 में से 2 टुकड़े रंगो। कौन-सी भिन्न उतना ही भाग ढकती है?'),
+        options: [L('1/2', '1/2'), L('1/4', '1/4'), L('2/8', '2/8')], answer: 0,
+        hint: L('Look at the coloured part against the grey whole bar. How much of the whole is it?', 'रंगीन भाग को पीछे की पूरी पट्टी से मिलाओ। वह पूरे का कितना है?'),
+        why: L('2/4 covers exactly half the bar, so 2/4 = 1/2. Fractions that cover the same amount are called equivalent fractions. 2/8 is only a quarter.',
+          '2/4 ठीक आधी पट्टी ढकता है, इसलिए 2/4 = 1/2। जो भिन्न बराबर भाग ढकें उन्हें तुल्य भिन्न कहते हैं। 2/8 केवल चौथाई है।'),
       },
     ],
   },

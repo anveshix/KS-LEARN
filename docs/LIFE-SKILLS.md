@@ -11,7 +11,7 @@ skills that stay useful whatever job exists in 2040.
 |---|---|---|
 | 🗣️ Communicate & connect (बोलो और जुड़ो) | listening, questions, explaining, feelings, saying no, sorry, solving disagreements, asking for help | **Built: Talk Trail** |
 | 💛 Know myself, care for others (खुद को जानो, दूसरों की परवाह करो) | naming feelings, calming down, bouncing back, empathy | **Built: Heart Trail** |
-| 🧩 Think, solve & create (सोचो, सुलझाओ, रचो) | asking why, weighing choices, breaking problems into steps, new ideas, learning to learn | next |
+| 🧩 Think, solve & create (सोचो, सुलझाओ, रचो) | asking why, weighing choices, breaking problems into steps, new ideas, learning to learn | **Built: Think Trail** (v2.13) |
 | 🪙 Money & everyday life (पैसा और रोज़मर्रा का जीवन) | needs and wants, saving, planning time, helping at home, safety, nature | after |
 | 🤖 Digital & AI smart (डिजिटल और AI की समझ) | privacy, checking what is true online, kind online talk, using AI as a helper | after |
 
@@ -99,9 +99,27 @@ Ground rules for this trail, checked by `tests/life.test.mjs`:
 - **Hindi without gendered verb endings** in build sentences (feeling nouns such as गुस्सा, उदासी
   in place of adjectives; subjunctive verbs such as बैठूँ, पूछूँ), so it fits any child.
 
+## 3c. The Think Trail stops (सोच की राह, v2.13)
+
+| # | Stop | Value |
+|---|---|---|
+| 1 | 🤔 Ask "why?" and "how do we know?" | Wonder |
+| 2 | 🔎 Fact or opinion? Check first | Truth |
+| 3 | 🧭 Weigh your choices | Good judgement |
+| 4 | 🪜 Big job, small steps | Patience |
+| 5 | 🧗 When it gets hard, keep going | Determination |
+| 6 | 💡 Make new ideas | Imagination |
+| 7 | ✅ Check and fix your work | Carefulness |
+| 8 | 🧠 Learn how you learn | Love of learning |
+
+Stop 5 is written for a child who gets upset when work is hard: getting stuck is treated as
+normal and coming back is praised, and the parent tip says comfort first, then coach, and never
+call the tears silly.
+`tests/life.test.mjs` checks that its child-facing text has no shaming words.
+
 ## 4. Privacy
 
-Saved per trail and stop (`state.life.talk`, `state.life.self`): the first date each way was
+Saved per trail and stop (`state.life.talk`, `state.life.self`, `state.life.think`): the first date each way was
 finished. Never saved: the option picked, the feeling chosen, the sentence built, what happened in
 real life. See `docs/DPDP.md` and `sanitizeLife()` in
 `src/core/life.js`.
@@ -113,6 +131,7 @@ real life. See `docs/DPDP.md` and `sanitizeLife()` in
 | `src/content/life-map.js` | five strands and named sources (small, not packed) |
 | `src/content/talk-trail.js` | Talk Trail's eight stops, bilingual, gzip-packed into the build by `tools/life-pack.mjs` |
 | `src/content/self-trail.js` | Heart Trail's eight stops, packed the same way |
+| `src/content/think-trail.js` | Think Trail's eight stops (why, facts, weigh, steps, stuck, ideas, check, learn), packed the same way |
 | `src/core/life.js` | `TRAILS`, stamps per trail, "your way", today's stop, play rounds, sentence frames, content checker |
 | `src/ui/life-ui.js` | `#life`, `#life/<trail>`, `#life/<trail>/<stop>`, Grow card, home tile, parent card |
 | `tests/life.test.mjs` | content, logic, storage whitelist, packing |
@@ -126,6 +145,5 @@ Devanagari.
 
 ## 6. Next modules, in order
 
-1. 🧩 Think, solve & create: why-questions, choices, steps, ideas.
-2. 🪙 Money & everyday life: needs and wants, saving jar, time plan, chores, safety.
-3. 🤖 Digital & AI smart: privacy, true or fake, kind online, AI as a helper not a replacement.
+1. 🪙 Money & everyday life: needs and wants, saving jar, time plan, chores, safety.
+2. 🤖 Digital & AI smart: privacy, true or fake, kind online, AI as a helper not a replacement.

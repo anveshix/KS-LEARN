@@ -125,7 +125,13 @@ in one place. The card also states, in plain language, exactly what fills that p
 ## 5. Story paths
 
 `src/content/stories.js` contains four graphs (`story.purse`, `story.paratha`,
-`story.cricket`, `story.message`), 8–10 nodes each, with 4–6 endings. A node either:
+`story.cricket`, `story.message`), 8–10 nodes each, with 4–6 endings. v2.13 adds six more in
+`src/content/stories-more.js`, written to build courage and keep a sensitive child trying:
+`story.stage` (stage fright at assembly), `story.puzzle` (a sum that will not open),
+`story.lost` (separated at a mela: stay put, choose a safe helper, know a number),
+`story.vase` (telling the truth after breaking something), `story.teased` (standing up kindly)
+and `story.race` (losing well after training hard). Each has a brave or try-again route and
+gentle second chances; no ending calls the child bad. 10–11 nodes, 6 endings each. A node either:
 
 - has 2–3 bilingual choices pointing at other nodes, or
 - is an ending with `end: true`, a bilingual **lesson**, and a **reflection** question with

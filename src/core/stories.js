@@ -2,9 +2,12 @@
 // The choice path is deliberately *not* stored. Keeping "which moral option the child picked"
 // would build a behavioural profile of a child on a shared device; only "seen", "finished"
 // and "reflection done" are kept, and the parent sees counts, never answers.
-import { STORIES } from '../content/stories.js';
+import { STORY_INDEX } from '../content/story-index.js';
 
-export { STORIES };
+// Ten story paths: the first four, then six on courage, trying again and honesty (v2.13).
+// This is the shelf index only (no nodes): the graphs ship packed and open when a story is
+// walked (src/ui/stories-ui.js). The full sources live in src/content/stories*.js.
+export const STORIES = STORY_INDEX;
 export const STORY_ID = /^story\.[a-z0-9_]{1,30}$/;
 export const STORY_STARS = 2;
 

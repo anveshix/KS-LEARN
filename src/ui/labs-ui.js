@@ -4,13 +4,13 @@
 import { L } from '../core/i18n.js';
 import { LABS } from '../content/labs.js';
 import { labById, labsFor, checkLabStep, markSeen, markDone, noteLabTry, labProgress, labSummary, LAB_STARS } from '../core/labs.js';
-import { buildScene } from './labs-scenes.js';
+import { buildScene, FRACTION_PARTS, fractionModel } from './labs-scenes.js';
 import { createRenderer, clamp } from './gl.js';
 
 const LABEL = {
   title: L('Curiosity Labs', 'जिज्ञासा लैब'),
-  intro: L('Turn a shape, warm a pond, spin the Earth and open a plant. These are small models built on this device — nothing is downloaded and nothing is sent anywhere.',
-    'आकार घुमाओ, तालाब गरम करो, पृथ्वी घुमाओ और पौधा खोलो। ये छोटे मॉडल इसी डिवाइस पर बने हैं — कुछ डाउनलोड नहीं होता और कहीं भेजा नहीं जाता।'),
+  intro: L('Turn a shape, warm a pond, chase a shadow, set a clock, cut a fraction bar, spin the Earth and open a plant. These are small models built on this device — nothing is downloaded and nothing is sent anywhere.',
+    'आकार घुमाओ, तालाब गरम करो, परछाईं का पीछा करो, घड़ी मिलाओ, भिन्न की पट्टी काटो, पृथ्वी घुमाओ और पौधा खोलो। ये छोटे मॉडल इसी डिवाइस पर बने हैं — कुछ डाउनलोड नहीं होता और कहीं भेजा नहीं जाता।'),
   open: L('Open lab', 'लैब खोलो'),
   again: L('Open again', 'फिर खोलो'),
   newLab: L('New', 'नया'),
@@ -38,13 +38,18 @@ const LABEL = {
   doneLine: L('labs explored', 'लैब देखी'),
 };
 
-const MODEL_DEFAULT = { shapes: { shape: 'cube' }, water: { heat: 0.4 }, earth: { hour: 12 }, plant: { part: 'none' } };
+const MODEL_DEFAULT = { shapes: { shape: 'cube' }, water: { heat: 0.4 }, earth: { hour: 12 }, plant: { part: 'none' }, shadow: { hour: 9 }, clock: { min: 180 }, fraction: { parts: 4, shaded: 1 } };
 const VIEW = {
   shapes: { radius: 6.6, target: [0, 1.0, 0], phi: 1.03 },
   water: { radius: 7.8, target: [0, 1.2, 0], phi: 1.05 },
   earth: { radius: 8.4, target: [0, 1.0, 0], phi: 1.1 },
   plant: { radius: 7.2, target: [0, 1.5, 0], phi: 1.0 },
+  shadow: { radius: 10.5, target: [0, 1.0, 0], phi: 0.95 },
+  clock: { radius: 7.4, target: [0, 2.0, 0], phi: 1.4 },
+  fraction: { radius: 8.2, target: [0, 0.2, 0], phi: 0.9 },
 };
+// The clock and the fraction bar are read face on, so they start facing the child.
+const THETA = { clock: 0, fraction: 0 };
 const SHAPE_NAME = {
   cube: L('Cube', 'घन'), cuboid: L('Cuboid', 'घनाभ'), cylinder: L('Cylinder', 'बेलन'),
   cone: L('Cone', 'शंकु'), sphere: L('Sphere', 'गोला'),
@@ -96,7 +101,7 @@ export function createLabsUI(ctx) {
     const day = today();
     markSeen(state, lab.id, day); persist();
     const model = { ...(MODEL_DEFAULT[lab.scene] || {}) };
-    const view = { ...(VIEW[lab.scene] || VIEW.shapes), theta: 0.82, radius: (VIEW[lab.scene] || VIEW.shapes).radius, phi: (VIEW[lab.scene] || VIEW.shapes).phi };
+    const view = { ...(VIEW[lab.scene] || VIEW.shapes), theta: THETA[lab.scene] ?? 0.82, radius: (VIEW[lab.scene] || VIEW.shapes).radius, phi: (VIEW[lab.scene] || VIEW.shapes).phi };
     const motionOK = !(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
     let auto = motionOK;
 
@@ -158,6 +163,29 @@ export function createLabsUI(ctx) {
         const out = h('output', { class: 'lab-out' }, clock(model.hour));
         const range = h('input', { type: 'range', min: '0', max: '24', step: '0.5', value: String(model.hour), 'aria-label': u(lab.control) });
         range.addEventListener('input', () => { model.hour = +range.value; out.textContent = clock(model.hour); rebuild(); });
+        controls.append(h('div', { class: 'lab-range' }, range, out));
+      } else if (lab.scene === 'shadow') {
+        const out = h('output', { class: 'lab-out' }, clock(model.hour));
+        const range = h('input', { type: 'range', min: '6', max: '18', step: '0.5', value: String(model.hour), 'aria-label': u(lab.control) });
+        range.addEventListener('input', () => { model.hour = +range.value; out.textContent = clock(model.hour); rebuild(); });
+        controls.append(h('div', { class: 'lab-range' }, range, out));
+      } else if (lab.scene === 'clock') {
+        const out = h('output', { class: 'lab-out' }, clockMin(model.min));
+        const range = h('input', { type: 'range', min: '0', max: '715', step: '5', value: String(model.min), 'aria-label': u(lab.control) });
+        const set = v => { model.min = ((v % 720) + 720) % 720; range.value = String(model.min); out.textContent = clockMin(model.min); rebuild(); };
+        range.addEventListener('input', () => set(+range.value));
+        controls.append(h('div', { class: 'lab-range' }, range, out),
+          chip(L('− 5 min', '− 5 मिनट'), false, () => set(model.min - 5)),
+          chip(L('+ 5 min', '+ 5 मिनट'), false, () => set(model.min + 5)),
+          chip(L('+ 1 hour', '+ 1 घंटा'), false, () => set(model.min + 60)));
+      } else if (lab.scene === 'fraction') {
+        const fm = fractionModel(model);
+        for (const n of FRACTION_PARTS) {
+          controls.append(chip(L(`${n} pieces`, `${n} टुकड़े`), fm.parts === n, () => { model.parts = n; model.shaded = Math.min(fractionModel(model).shaded, n); paintControls(); rebuild(); }));
+        }
+        const out = h('output', { class: 'lab-out' }, `${fm.shaded}/${fm.parts}`);
+        const range = h('input', { type: 'range', min: '0', max: String(fm.parts), step: '1', value: String(fm.shaded), 'aria-label': u(L('Coloured pieces', 'रंगीन टुकड़े')) });
+        range.addEventListener('input', () => { model.shaded = +range.value; out.textContent = `${model.shaded}/${fractionModel(model).parts}`; rebuild(); });
         controls.append(h('div', { class: 'lab-range' }, range, out));
       } else {
         for (const key of Object.keys(PLANT_PART)) {
@@ -281,6 +309,12 @@ export function createLabsUI(ctx) {
   }
 
   return { viewLabs, viewLab, stopLab };
+}
+
+function clockMin(min) {
+  const m = ((Math.round(min || 0) % 720) + 720) % 720;
+  const hh = Math.floor(m / 60) || 12, mm = m % 60;
+  return `${hh}:${String(mm).padStart(2, '0')}`;
 }
 
 function clock(hour) {
