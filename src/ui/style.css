@@ -797,3 +797,12 @@ body { -webkit-tap-highlight-color: transparent; }
 .tt-parent summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; font-weight: 600; }
 .tt-parent-list { list-style: none; padding: 0; display: grid; gap: 6px; }
 @media (prefers-reduced-motion: reduce) { .tt-mode, .tt-chip { transition: none; } }
+/* Coach passport (Home) */
+.coach-pass .cp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; margin: 8px 0; }
+.cp-stamp { display: grid; justify-items: center; gap: 2px; padding: 8px 4px; border: 1.5px dashed var(--line); border-radius: 12px; text-align: center; min-width: 0; }
+.cp-stamp.on { border-style: solid; border-color: var(--s); background: color-mix(in srgb, var(--s) 12%, transparent); }
+.cp-stamp .cp-ico { font-size: 1.3rem; }
+.cp-stamp small { font-size: .78rem; overflow-wrap: anywhere; }
+.cp-must { margin: 6px 0; }
+.cp-how summary { cursor: pointer; font-weight: 600; }
+.star-pop.big { font-size: 1.15em; font-weight: 700; }

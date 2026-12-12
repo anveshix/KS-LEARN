@@ -50,6 +50,18 @@ The setup form, the parent settings and the gate all read it. The class list no 
 - **Above-class work** is never selected invisibly. When a class is exhausted, the planner may
   return an explicit `ahead` step, and every question card labels it “one class ahead”.
 
+## Deeper domains (v2.10)
+
+46 new skills and 29 deeper fact banks, across all eight domains (maths money, measures, data,
+calendar, Roman numerals, estimation; reasoning series, analogies, ranks, puzzles; coding
+algorithms, tracing, loops, bugs; Hindi anekarthi, lokokti, upsarg, shrutisam; English
+homophones, prefixes, collective nouns, story order; science seeds, forests, safety, life
+cycles; social science symbols). The new fact rows live in `src/content/deep-rows-data.js`;
+the build ships them gzip-packed (`deep-rows-packed.js`, about 62 KB for 174 KB of text) and
+`content/deep-store.js` opens them once at start. Existing rows keep their keys, new rows
+follow them, so earlier answers still map to the same questions. Hindi idioms, sandhi rows and
+class-5 grammar categories would benefit from a Hindi teacher's review.
+
 ## Adding content
 
 Two routes:

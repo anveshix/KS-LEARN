@@ -251,7 +251,8 @@ export function createLabsUI(ctx) {
         first && h('p', { class: 'badge-line' }, h('span', { class: 'star-pop' }, `+${LAB_STARS} ⭐`), ' ', u(LABEL.firstStars)),
         h('div', { class: 'actions' },
           h('button', { class: 'btn primary', onclick: () => go('labs') }, u(LABEL.back)),
-          lab.skill && h('button', { class: 'btn', onclick: () => startSkill(lab.skill) }, u(LABEL.practise))));
+          lab.skill && h('button', { class: 'btn', onclick: () => startSkill(lab.skill) }, u(LABEL.practise))),
+        ctx.feedback ? ctx.feedback('lab') : null);
     }
     renderStep();
 

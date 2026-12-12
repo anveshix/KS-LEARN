@@ -6,10 +6,40 @@ import { xtile } from './dom.js';
 import {
   PANCHAKOSHA, KOSHA_IDS, koshaById, BREATH_PHASES, BREATH_CYCLES, BREATH_TOTAL_MS,
   LIMIT_CHOICES, summary, ensureWellbeing, tick, setLimit, noteBreak, noteLayer, clock,
+  shouldAsk, noteAsk, snooze, setRemind,
 } from '../core/wellbeing.js';
 import { trapFocus } from './dialog.js';
 
+// A brain break is a small treat, not a lecture: a riddle, resting the eyes, a stretch, or a slow breath.
+const RIDDLES = [
+  [L('What has hands but cannot clap?', 'किसके हाथ होते हैं पर वह ताली नहीं बजा सकती?'), L('A clock', 'घड़ी')],
+  [L('What gets wetter the more it dries?', 'क्या चीज़ सुखाते-सुखाते और गीली होती जाती है?'), L('A towel', 'तौलिया')],
+  [L('What has a neck but no head?', 'किसकी गर्दन होती है पर सिर नहीं?'), L('A bottle', 'बोतल')],
+  [L('What has many teeth but never bites?', 'किसके बहुत दाँत होते हैं पर वह काटती नहीं?'), L('A comb', 'कंघी')],
+  [L('What goes up but never comes down?', 'क्या ऊपर जाता है पर कभी नीचे नहीं आता?'), L('Your age', 'तुम्हारी उम्र')],
+  [L('The more you take, the more you leave behind. What are they?', 'जितने ज़्यादा उठाओ, उतने पीछे छूटते हैं। क्या?'), L('Footsteps', 'कदमों के निशान')],
+  [L('What has an eye but cannot see?', 'किसकी आँख होती है पर वह देख नहीं सकती?'), L('A needle', 'सुई')],
+  [L('What can you catch but not throw?', 'क्या पकड़ सकते हो पर फेंक नहीं सकते?'), L('A cold', 'ज़ुकाम')],
+  [L('What has keys but opens no lock?', 'किसकी चाबियाँ होती हैं पर कोई ताला नहीं खुलता?'), L('A piano or keyboard', 'पियानो या कीबोर्ड')],
+  [L('What runs but never walks?', 'क्या दौड़ता है पर कभी चलता नहीं?'), L('Water in a river', 'नदी का पानी')],
+];
+const EYE_SECONDS = 20;
 const B = {
+  brainBreak: L('Brain break!', 'दिमाग़ी विराम!'),
+  brainBody: L('You have done good work. Pick a quick break, then come back fresh.', 'बढ़िया काम किया। एक छोटा विराम चुनो, फिर ताज़ा होकर लौटो।'),
+  riddleBtn: L('A riddle', 'एक पहेली'),
+  eyesBtn: L('Rest my eyes', 'आँखों को आराम'),
+  stretchBtn: L('Stretch', 'खिंचाव'),
+  breatheBtn: L('Slow breath', 'धीमी साँस'),
+  showAnswer: L('Show the answer', 'उत्तर दिखाओ'),
+  riddleDone: L('Done, back to learning', 'हो गया, वापस पढ़ाई'),
+  eyesTitle: L('Look far away', 'दूर देखो'),
+  eyesHint: L('Look at something far away, out of a window if you can, until the number reaches 0. Blink slowly.', 'किसी दूर की चीज़ को देखो, हो सके तो खिड़की से बाहर, जब तक गिनती 0 न हो जाए। धीरे-धीरे पलकें झपकाओ।'),
+  eyesDone: L('Your eyes are rested', 'आँखों को आराम मिल गया'),
+  remindLabel: L('Break reminder', 'विराम की याद'),
+  remindOn: L('On', 'चालू'),
+  remindOff: L('Off', 'बंद'),
+  remindLine: L('The reminder waits for a calm moment (Home or the end of a session), never during a question, and asks at most twice a day.', 'याद दिलाना शांत पल का इंतज़ार करता है (होम या सत्र के अंत में), प्रश्न के बीच कभी नहीं, और दिन में अधिकतम दो बार।'),
   title: L('The five layers', 'पाँच परतें'),
   backGrow: L('Grow', 'बढ़ो'),
   intro: L('Panchakosha is an old way of looking at a person: a body, a breath, a mind, a way of understanding, and a layer of joy underneath. Tap a layer to take that kind of pause. None of this is a score.', 'पंचकोश व्यक्ति को देखने का एक पुराना तरीका है: शरीर, साँस, मन, समझ, और उसके नीचे आनंद की परत। किसी परत को दबाओ और वैसा विराम लो। यह कोई अंक नहीं है।'),
@@ -268,20 +298,55 @@ export function createWellbeingUI(ctx) {
   // ---------- break overlay ----------
   function promptBreak() {
     if (sheet) return;
-    const sm = summary(state());
+    const pick = fn => () => { fn(); };
     const body = h('section', { class: 'card wb-break-card' },
       h('div', { class: 'eyebrow' }, `⏳ ${u(B.pauseDue)}`),
-      h('h2', {}, u(B.due)),
-      h('p', {}, u(B.pauseBody)),
-      h('div', { class: 'wb-prompt-orb', 'aria-hidden': 'true' }, h('i', {})),
+      h('h2', {}, `🧠 ${u(B.brainBreak)}`),
+      h('p', {}, u(B.brainBody)),
       h('div', { class: 'actions wrap-row' },
-        h('button', { class: 'btn primary big', onclick: () => openBreak('prana') }, `🌬️ ${u(B.breatheNow)}`),
-        h('button', { class: 'btn', onclick: () => openBreak('anna') }, `🌿 ${u(B.moveNow)}`),
-        h('button', { class: 'btn ghost', onclick: () => { close(); toast(u(B.laterNote)); } }, u(B.later))),
+        h('button', { class: 'btn primary big', onclick: pick(openRiddle) }, `🧩 ${u(B.riddleBtn)}`),
+        h('button', { class: 'btn', onclick: pick(openEyes) }, `👀 ${u(B.eyesBtn)}`),
+        h('button', { class: 'btn', onclick: pick(() => openBreak('anna')) }, `🤸 ${u(B.stretchBtn)}`),
+        h('button', { class: 'btn', onclick: pick(() => openBreak('prana')) }, `🌬️ ${u(B.breatheBtn)}`),
+        h('button', { class: 'btn ghost', onclick: () => { snooze(state()); persist(); close(); toast(u(B.laterNote)); } }, u(B.later))),
       h('p', { class: 'muted small' }, u(B.timerNote)));
     sheet = h('div', { class: 'sheet wb-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': u(B.pauseDue) }, body);
     document.body.append(sheet);
-    releaseSheet = trapFocus(sheet, { onClose: () => close(), initial: body.querySelector('.btn.primary') });
+    releaseSheet = trapFocus(sheet, { onClose: () => { snooze(state()); persist(); close(); }, initial: body.querySelector('.btn.primary') });
+  }
+  // A finished brain break counts like any other pause (resets the timer, fills the layer ring).
+  function finishBreak(layer) {
+    noteBreak(state(), { day: today(), layer }); persist();
+    const r = settleNow(); if (r.badges.length || r.levelUp) celebrate(r);
+  }
+  function smallSheet(label, card, initial) {
+    clearSheet();
+    sheet = h('div', { class: 'sheet wb-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': label }, card);
+    document.body.append(sheet);
+    releaseSheet = trapFocus(sheet, { onClose: () => { close(); renderIfHere(); }, initial });
+  }
+  function openRiddle() {
+    const [q, a] = RIDDLES[Math.floor(Math.random() * RIDDLES.length)];
+    const ans = h('p', { class: 'wb-reply', 'aria-live': 'polite' }, '');
+    const done = h('button', { class: 'btn primary', hidden: true, onclick: () => { finishBreak('vijnana'); close(); renderIfHere(); } }, u(B.riddleDone));
+    const show = h('button', { class: 'btn big', onclick: () => { ans.textContent = `💡 ${t(a)}`; show.hidden = true; done.hidden = false; done.focus(); } }, u(B.showAnswer));
+    const card = h('section', { class: 'card wb-break-card' }, h('div', { class: 'eyebrow' }, `🧩 ${u(B.riddleBtn)}`), h('h2', {}, t(q)), ans, h('div', { class: 'actions' }, show, done));
+    smallSheet(u(B.riddleBtn), card, show);
+  }
+  function openEyes() {
+    let left = EYE_SECONDS;
+    const n = h('b', { class: 'wb-orb-n', 'aria-live': 'polite' }, String(left));
+    const stopBtn = h('button', { class: 'btn ghost', onclick: () => { close(); renderIfHere(); } }, u(B.stop));
+    const card = h('section', { class: 'card wb-break-card' }, h('div', { class: 'eyebrow' }, `👀 ${u(B.eyesTitle)}`), h('p', {}, u(B.eyesHint)),
+      h('div', { class: 'wb-orb-stage' }, h('div', { class: 'wb-orb still', 'aria-hidden': 'true' }, h('i', {})), n), h('div', { class: 'actions' }, stopBtn));
+    smallSheet(u(B.eyesTitle), card, stopBtn);
+    const id = setInterval(() => {
+      if (!sheet || !card.isConnected) { clearInterval(id); return; }
+      left--; n.textContent = String(Math.max(0, left));
+      if (left <= 0) { clearInterval(id); finishBreak('anna'); card.replaceChildren(h('div', { class: 'wb-done-ico', 'aria-hidden': 'true' }, '👀'), h('h2', {}, u(B.eyesDone)),
+        h('div', { class: 'actions' }, h('button', { class: 'btn primary', onclick: () => { close(); renderIfHere(); } }, u(B.back)))); }
+    }, 1000);
+    breath = () => clearInterval(id);
   }
 
   function close() { clearSheet(); }
@@ -468,17 +533,27 @@ export function createWellbeingUI(ctx) {
         h('div', {}, h('b', {}, String(sm.breaksToday)), h('small', {}, u(B.parentBreaks))),
         h('div', {}, h('b', {}, String(sm.breaks)), h('small', {}, u(B.breaksAll)))),
       h('div', { class: 'wb-limit' }, h('span', {}, `${u(B.parentLimit)}:`), h('div', { class: 'actions wrap-row' }, buttons)),
+      remindRow(st),
       h('p', { class: 'muted small' }, `${u(B.parentLayers)}: ${layerLine}`));
+  }
+
+  function remindRow(st) {
+    const w = ensureWellbeing(st, today());
+    const btn = on => h('button', { class: 'btn small' + ((w.remind !== false) === on ? ' primary' : ''), 'aria-pressed': String((w.remind !== false) === on),
+      onclick: e => { setRemind(st, on); persist(); toast(u(B.saved)); for (const b of e.currentTarget.parentNode.children) { const mine = b === e.currentTarget; b.classList.toggle('primary', mine); b.setAttribute('aria-pressed', String(mine)); } } }, u(on ? B.remindOn : B.remindOff));
+    return h('div', { class: 'wb-limit' }, h('span', {}, `${u(B.remindLabel)}:`), h('div', { class: 'actions wrap-row' }, btn(true), btn(false)), h('p', { class: 'muted small' }, u(B.remindLine)));
   }
 
   // ---------- heartbeat ----------
   // The app calls this on a slow interval. Only child screens count, and only while the
   // page is visible; a hidden tab is rest, not screen time.
-  function beat(active) {
+  function beat(active, calm = false) {
     const st = state();
     if (!st.profile) return;
     const sm = tick(st, { day: today(), now: nowMs(), active: !!active && !document.hidden });
-    if (active && sm.due && !sheet && nowMs() - lastAsk > 120000) { lastAsk = nowMs(); promptBreak(); }
+    // Only at a calm spot, never mid-question; "Later" snoozes 10 active minutes; at most twice a day.
+    if (active && !sheet && shouldAsk(st, { calm: !!calm, day: today() }) && nowMs() - lastAsk > 5000) { lastAsk = nowMs(); noteAsk(st, { day: today() }); persist(); promptBreak(); }
+    return sm;
   }
 
   return { viewWellbeing, stop, beat, openBreak, homeTile, growCard, parentCard, summary: () => summary(state()) };

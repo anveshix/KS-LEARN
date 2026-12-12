@@ -37,8 +37,8 @@ const EXPLORE = {
   's.matter': 'states-of-matter-basics', 's.space': 'gravity-and-orbits', 's.force': 'forces-and-motion-basics', 's.light': 'bending-light',
 };
 export const SKILLS = [...MATH, ...ENGLISH, ...HINDI, ...HINDI_MORE, ...SCIENCE, ...SCIENCE_MORE, ...LOGIC, ...CODE, ...AI_LIT, ...GK, ...GK_MORE, ...SST, ...INTERACTIVE, ...CLASS3, ...ENGLISH_PLUS, ...PACKS.flatMap(p => p.SKILLS_NEW || [])]
-  .map(extendDeep)
-  .map(s => (EXPLORE[s.id] ? { ...s, explore: PHET + EXPLORE[s.id] } : s));
+  .map(s => (EXPLORE[s.id] ? { ...s, explore: PHET + EXPLORE[s.id] } : s))
+  .map(extendDeep); // last, so the lazy size and rows getters stay live
 // Lesson rule and common mistake, where a skill has them (see lessons-c4.js).
 const ALL_LESSONS = Object.assign({}, LESSONS, ...PACKS.map(p => p.LESSONS_NEW || {}));
 for (const sk of SKILLS) if (ALL_LESSONS[sk.id]) Object.assign(sk, ALL_LESSONS[sk.id]);

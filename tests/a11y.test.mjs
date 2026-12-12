@@ -188,7 +188,7 @@ test('the English coach lists every topic group, the check and the booster, and 
   assert.ok(doc.querySelectorAll('details.enc-card').length === 10, 'ten Talk Time prompts');
 });
 
-test('optional session feedback is accessible and never writes state', async () => {
+test('optional feeling card is accessible, answers kindly and never writes state', async () => {
   await go('home');
   const { h } = await import('../src/ui/dom.js');
   const { sessionFeedback } = await import('../src/ui/session-feedback.js');
@@ -201,7 +201,7 @@ test('optional session feedback is accessible and never writes state', async () 
   buttons[0].click(); buttons[2].click();
   assert.equal(buttons[0].getAttribute('aria-pressed'), 'false');
   assert.equal(buttons[2].getAttribute('aria-pressed'), 'true');
-  assert.match(node.querySelector('[role=status]').textContent, /Thanks/);
+  assert.match(node.querySelector('[role=status]').textContent, /Thanks for sharing\. Wonderful/);
   assert.equal(window.localStorage.length && JSON.stringify(window.localStorage), before);
   node.remove();
 });

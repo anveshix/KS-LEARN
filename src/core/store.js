@@ -131,6 +131,7 @@ export function sanitize(raw) {
     if (obj(raw.rw.badges)) for (const id of BADGE_IDS) { const d = date(raw.rw.badges[id]); if (d) st.rw.badges[id] = d; }
     st.rw.lvl = int(raw.rw.lvl, 0, LEVELS.length - 1, st.rw.lvl);
     st.rw.bonusDay = date(raw.rw.bonusDay); st.rw.startDay = date(raw.rw.startDay); st.rw.gold = int(raw.rw.gold, 0, 1e6, 0); st.rw.rec = int(raw.rw.rec, 0, 1e6, 0);
+    st.rw.hard = int(raw.rw.hard, 0, 1e6, 0); st.rw.brave = int(raw.rw.brave, 0, 1e6, 0); st.rw.passes = int(raw.rw.passes, 0, 1e4, 0); st.rw.passWeek = date(raw.rw.passWeek);
   }
   if (Array.isArray(raw.asks)) for (const a of raw.asks.slice(-LIMITS.asks)) if (obj(a) && date(a.d) && SKILL_ID.test(a.s)) st.asks.push({ d: a.d, s: a.s, q: str(a.q, 400), done: a.done === true });
   // Packs are only shape-checked here; the app re-validates each one against the skill graph before use.
@@ -155,6 +156,7 @@ export function sanitize(raw) {
       limitMin: LIMIT_CHOICES.includes(w.limitMin) ? w.limitMin : DEFAULT_LIMIT_MIN,
       breaks: int(w.breaks, 0, 1e6, 0), breaksToday: int(w.breaksToday, 0, 1e4, 0),
       lastBreak: date(w.lastBreak), lastTick: 0, layers,
+      remind: w.remind !== false, snoozeAt: int(w.snoozeAt, 0, MAX_ACTIVE_MS, 0), asks: int(w.asks, 0, 99, 0),
     };
   }
   // One chosen quest a day; the total survives so badges can see real effort over time.

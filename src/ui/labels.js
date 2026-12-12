@@ -135,7 +135,7 @@ export const T = {
   otherTab: L('Progress changed in another tab. This tab has been refreshed.', 'किसी दूसरे टैब में प्रगति बदली। यह टैब ताज़ा कर दिया गया।'),
   recovered: L('Saved data on this device could not be read. A copy was kept; restore from your last backup file.', 'इस डिवाइस का सहेजा डेटा पढ़ा नहीं जा सका। उसकी प्रति रख ली गई है; अपनी पिछली बैकअप फ़ाइल से वापस लाइए।'),
   errorTitle: L('Something went wrong', 'कुछ गड़बड़ हो गई'),
-  errorNote: L('Your progress is saved. Reload to continue.', 'आपकी प्रगति सुरक्षित है। जारी रखने के लिए दोबारा खोलिए।'),
+  errorNote: L('Your progress is saved. Go back home, or reload to continue.', 'आपकी प्रगति सुरक्षित है। मुख्य पृष्ठ पर लौटिए या दोबारा खोलिए।'),
   reload: L('Reload', 'दोबारा खोलें'),
   packBad: L('Not a valid pack file.', 'यह मान्य पैक फ़ाइल नहीं है।'),
   packAdded: L('skill(s) added', 'कौशल जोड़े गए'),

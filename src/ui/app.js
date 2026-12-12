@@ -31,6 +31,8 @@ import { createStudyUI } from './study-ui.js';
 import { createEnglishUI } from './english-ui.js';
 import { createWordGardenUI } from './word-garden-ui.js';
 import { sessionFeedback } from './session-feedback.js';
+import { coachDrive } from '../core/drive.js';
+import { createCoachUI, COACH_LABELS } from './coach-ui.js';
 import { createStudioUI } from './studio-ui.js';
 import { createProgressUI } from './progress-ui.js';
 import { sync as ecoSync, avatarIcon } from '../core/economy.js';
@@ -99,15 +101,17 @@ function persist() {
 const M = () => (state.profile && state.profile.lang) || 'bi';
 const t = v => tx(v, M());
 const u = v => ui(v, M());
+// Feeling card after any activity (practice, lab, story, life skill). Ephemeral: nothing is saved.
+const feedback = kind => sessionFeedback(h, u, kind);
 const labsUI = createLabsUI({
   getState: () => state, h, mount, go, header, nav, persist, toast, confetti, today, t, u,
-  currentClass: () => classNow(state.profile, now()), startSkill: id => startSkill(id),
+  currentClass: () => classNow(state.profile, now()), startSkill: id => startSkill(id), feedback,
 });
 
 const uiCtx = () => ({
   getState: () => state, h, mount, go, header, nav, persist, toast, confetti, today, t, u,
   currentClass: () => classNow(state.profile, now()), startSkill: id => startSkill(id),
-  settleNow: extra => settleNow(extra), celebrate: r => celebrate(r),
+  settleNow: extra => settleNow(extra), celebrate: r => celebrate(r), feedback,
 });
 const wellbeingUI = createWellbeingUI(uiCtx());
 const questsUI = createQuestsUI(uiCtx());
@@ -265,6 +269,16 @@ function header() {
       h('span', { class: 'pill-stat', title: u(T.stars) }, h('span', { class: 'ico', 'aria-hidden': 'true' }, '⭐'), String(state.stars || 0))));
 }
 const ICON = { m: '➗', e: '🔤', h: 'अ', s: '🔬', l: '🧩', c: '💻', g: '🌏', t: '🏛️' };
+// Coach drive: from the learner's own saved answers, which subjects must appear today, which are
+// strong enough for challenge questions, and this week's passport. Subjects with nothing at this class are left out.
+function drive() {
+  try {
+    const cls = classNow(state.profile, now());
+    const avail = enabledStrands().filter(s => skills.some(sk => sk.strand === s && sk.grade <= cls));
+    return coachDrive(skills, state, today(), avail);
+  } catch { return null; } // the coach is a helper: if it fails, missions still run as before
+}
+const coachUI = createCoachUI({ h, u, strandName, icon: s => ICON[s] || '📘' });
 const offscreenToday = () => OFFSCREEN[Math.floor(now().getTime() / 864e5) % OFFSCREEN.length];
 
 // ---------- brand ----------
@@ -338,6 +352,7 @@ function rewardLines(r) {
   const out = [];
   if (r.gold) out.push(h('p', { class: 'rw-line gold' }, h('span', { class: 'rw-ico' }, '🌟'), ` ${u(T.goldStar)} +${r.gold}`));
   if (r.bonus) out.push(h('p', { class: 'rw-line' }, h('span', { class: 'rw-ico' }, '🎁'), ` ${u(T.missionBonus)} +${r.bonus}`));
+  if (r.passport) out.push(h('p', { class: 'rw-line gold' }, h('span', { class: 'rw-ico' }, '🛂'), ` ${u(COACH_LABELS.passport)} +${r.passport}`));
   for (const id of r.badges) { const b = BADGES.find(x => x.id === id); out.push(h('p', { class: 'rw-line' }, h('span', { class: 'rw-ico' }, b.icon), ` ${u(T.newBadge)}: `, h('b', {}, t(b.name)), h('span', { class: 'muted small' }, ` · ${t(b.desc)}`))); }
   if (r.levelUp) { const L2 = LEVELS[r.levelUp.to]; out.push(h('div', { class: 'levelup' }, h('div', { class: 'lu-ico' }, L2.icon), h('h2', {}, u(T.levelUp)), h('p', {}, `${u(T.youAre)} `, h('b', {}, t(L2.name))))); }
   return out;
@@ -365,7 +380,7 @@ function badgeShelf() {
     h('div', { class: 'shelf' }, BADGES.map(b => h('div', { class: 'badge' + (got[b.id] ? ' on' : ''), title: `${t(b.name)}: ${t(b.desc)}`, role: 'img', 'aria-label': `${t(b.name)}${got[b.id] ? '' : ' (locked)'}` },
       h('span', { class: 'b-ico' }, got[b.id] ? b.icon : '🔒'), h('small', {}, t(b.name))))));
 }
-const settleNow = (extra = {}) => { const r = settle(state, { day: today(), streakNow: streak(state.days, today(), addDays), ...extra }); ecoSync(state); return r; };
+const settleNow = (extra = {}) => { const dv = state.profile ? drive() : null; const r = settle(state, { day: today(), streakNow: streak(state.days, today(), addDays), passport: dv ? dv.passport : null, ...extra }); ecoSync(state); return r; };
 
 // ---------- home ----------
 function viewHome() {
@@ -421,7 +436,7 @@ function viewHome() {
       badgeShelf()));
   mount(header(), h('main', { class: 'wrap home' }, !storage.ok && h('p', { class: 'warn' }, u(T.storageWarn)), boot.recovered && h('p', { class: 'warn' }, u(T.recovered)),
     h('div', { class: 'hello-row' }, h('h1', { class: 'hello' }, `${u(T.hello)}, ${p.name}`), h('span', { class: 'program-chip' }, ui(T.program, 'bi'))),
-    mission, progressStrip(), streakTile, progUI.coachLineCard(), subjects, gapCard, challenges, explore, more), nav('home'));
+    mission, progressStrip(), coachUI.card(drive()), streakTile, progUI.coachLineCard(), subjects, gapCard, challenges, explore, more), nav('home'));
   if (!isEmpty(pending)) celebrate(pending);
 }
 
@@ -462,17 +477,19 @@ function writable() {
 function startMission() {
   if (!writable()) return;
   const p = state.profile, day = today(), td = state.days[day] || { mq: 0 };
-  const plan = buildMission(skills, state.skills, { ...p, dailyQ: Math.max(1, p.dailyQ - (td.mq || 0)) }, now(), day);
+  const dv = drive();
+  const plan = buildMission(skills, state.skills, { ...p, dailyQ: Math.max(1, p.dailyQ - (td.mq || 0)) }, now(), day, dv);
   if (!plan.length) { toast(u(T.contentGapNote), 7000); return; }
-  begin(createSession(app, plan, { mission: true, goal: p.dailyQ }), 'mission');
+  begin(createSession(app, plan, { mission: true, goal: p.dailyQ, brave: dv ? dv.weak : [] }), 'mission');
 }
 function startPractice(strand) {
   if (!writable()) return;
   const td = state.days[today()] || { q: 0 };
   if (td.q >= state.profile.dailyQ * 2.5) { toast(u(T.enough)); return; }
-  begin(createSession(app, Array.from({ length: 8 }, () => ({ kind: 'learn', strand }))), 'practice');
+  begin(createSession(app, Array.from({ length: 8 }, () => ({ kind: 'learn', strand })), { brave: bravery() }), 'practice');
 }
-function startSkill(id) { if (!writable()) return; begin(createSession(app, Array.from({ length: 6 }, () => ({ kind: 'skill', skill: id }))), 'practice'); }
+const bravery = () => { const dv = drive(); return dv ? dv.weak : []; };
+function startSkill(id) { if (!writable()) return; begin(createSession(app, Array.from({ length: 6 }, () => ({ kind: 'skill', skill: id })), { brave: bravery() }), 'practice'); }
 function startTest() {
   if (!writable()) return;
   const pool = skills.filter(sk => state.skills[sk.id] && state.skills[sk.id].m);
@@ -614,7 +631,7 @@ function question(cur) {
       if (voice.available() && state.profile.autoRead) voice.speak(fb.textContent);
       return;
     }
-    const lines = [h('p', { class: 'verdict' }, u(T.correct), ' ', h('span', { class: 'star-pop' }, '+1 ⭐')), h('p', {}, tx(q.explain, m, seen))];
+    const lines = [h('p', { class: 'verdict' }, u(T.correct), ' ', coachUI.gainLine(res.gain)), h('p', {}, tx(q.explain, m, seen))];
     for (const e of res.events) {
       if (e === 'mastered') { lines.push(h('p', { class: 'badge-line' }, `★ ${u(T.masteredNow)}: ${t(sk.title)}`)); if (sk.explore) lines.push(h('a', { href: sk.explore, target: '_blank', rel: 'noopener noreferrer', referrerpolicy: 'no-referrer', class: 'explore' }, u(T.explore))); }
       if (e === 'review_ok') lines.push(h('p', { class: 'muted' }, u(T.reviewOk)));
@@ -625,7 +642,7 @@ function question(cur) {
   const helpBtn = h('button', { class: 'btn ghost small', onclick: e => { if (run.s.askParent()) { persist(); e.currentTarget.disabled = true; toast(u(T.helpSent)); } } }, u(T.help));
   actions.append(voice.available() && h('button', { class: 'btn ghost small', onclick: () => voice.speak(q.say ? q.say : `${prompt} ${q.kind === 'mcq' ? q.options.map((o, i) => `${'ABCDE'[i]}. ${t(o.t)}.`).join(' ') : ''}`) }, u(T.listen)), run.mode !== 'test' && helpBtn, nextBtn);
   const card = h('section', { class: `card q s-${sk.strand}` },
-    h('div', { class: 'eyebrow' }, `${strandName(sk.strand)} · ${t(sk.title)}${cur.review ? ` · ${u(T.review)}` : ''}${cur.ahead ? ` · ${u(T.aheadWork)}` : ''}${cur.hard ? ` · ${u(T.challenge)}` : ''}`),
+    h('div', { class: 'eyebrow' }, `${strandName(sk.strand)} · ${t(sk.title)}${cur.review ? ` · ${u(T.review)}` : ''}${cur.ahead ? ` · ${u(T.aheadWork)}` : ''}${cur.hard ? ` · ${u(T.challenge)} 2 ⭐` : ''}`),
     askBlock(q, m, seen), ctl.opts, ctl.row, fb, actions);
   mount(h('main', { class: 'wrap narrow' }, progressHead(cur), card));
   if (q.say && voice.available()) voice.speak(q.say);
@@ -736,7 +753,7 @@ function finish() {
       h('p', {}, t(r.q.prompt)), !r.ok && h('p', {}, h('b', {}, `${u(T.correctAnswer)}: `), answerText(r.q)), !r.ok && h('p', { class: 'muted' }, t(r.q.explain))))));
   }
   if (run.mode === 'mission') rows.push(h('div', { class: 'card offscreen inset' }, h('div', { class: 'eyebrow' }, u(T.offscreen)), h('p', {}, t(offscreenToday()))));
-  if (!isTest && st.asked > 0) rows.push(sessionFeedback(h, u));
+  if (!isTest && st.asked > 0) rows.push(feedback('practice'));
   rows.push(h('button', { class: 'btn primary big', onclick: () => go('home') }, u(T.backHome)));
   run = null;
   mount(h('main', { class: 'wrap narrow' }, h('section', { class: 'card done' }, rows)));
@@ -1057,7 +1074,7 @@ function render() {
   if (r === 'parent') return viewParent();
   return viewHome();
 }
-window.addEventListener('hashchange', () => { if (run) { run.s.finish(); persist(); run = null; } render(); });
+window.addEventListener('hashchange', () => { crashed = false; try { if (run) { run.s.finish(); persist(); run = null; } } catch { run = null; } safeRender(); });
 // The parent area also locks when left idle. (Not on backgrounding: the file picker hides the page on phones.)
 setInterval(() => { if (parentOpen && Date.now() - parentSeen > PARENT_IDLE_MS) { parentOpen = false; endGuardianSession(); if (!run && state.profile) render(); } }, 30000);
 document.addEventListener('pointerdown', () => { if (parentOpen) parentSeen = Date.now(); }, true);
@@ -1066,11 +1083,13 @@ document.addEventListener('keydown', () => { if (parentOpen) parentSeen = Date.n
 // the tab is visible, and never while the parent area is open. Persisting every 15 seconds
 // keeps the counter across a reload without writing to storage every second.
 let beats = 0;
+const CALM_ROUTES = new Set(['home', 'grow', 'progress', 'quests', 'map', 'wellbeing']);
 setInterval(() => {
   if (!state.profile) return;
   const r = (location.hash || '#home').slice(1);
   const childScreen = r !== 'parent' && r !== 'login' && r !== 'consent';
-  wellbeingUI.beat(childScreen);
+  // A calm spot: no question or activity running (Home, the end of a session, Grow, progress).
+  wellbeingUI.beat(childScreen, !run && CALM_ROUTES.has(r));
   if (++beats % 15 === 0) persist();
 }, 1000);
 // Lease heartbeat: keep this tab the writer, or notice (without touching the screen) that
@@ -1103,13 +1122,18 @@ let crashed = false;
 function crash(err) {
   if (crashed) return; crashed = true;
   try { console.error(err); voice.stop(); } catch { /* ignore */ }
+  try { persist(); } catch { /* storage may be the problem; nothing is overwritten */ }
   run = null;
   const lbl = v => ui(v, 'bi');
+  // Error guard: a soft landing. Progress is already saved; "Back home" recovers without a reload.
+  const home = () => { crashed = false; if ((location.hash || '#home') !== '#home') location.hash = '#home'; else safeRender(); };
   try {
     mount(h('main', { class: 'wrap narrow' }, h('section', { class: 'card', role: 'alert' }, h('h1', {}, lbl(T.errorTitle)), h('p', {}, lbl(T.errorNote)),
-      h('div', { class: 'actions wrap-row' }, h('button', { class: 'btn primary', onclick: () => location.reload() }, lbl(T.reload))))));
+      h('div', { class: 'actions wrap-row' }, h('button', { class: 'btn primary', onclick: home }, lbl(T.backHome)), h('button', { class: 'btn', onclick: () => location.reload() }, lbl(T.reload))))));
   } catch { /* nothing more can be done */ }
 }
+// Every screen change goes through here, so one broken screen never takes the whole app down.
+function safeRender() { try { render(); } catch (e) { crash(e); } }
 window.addEventListener('error', e => { if (e.error) crash(e.error); }); // ignores cross-origin noise from browser extensions
 window.addEventListener('unhandledrejection', e => crash(e.reason));
 document.addEventListener('keydown', e => {
@@ -1119,7 +1143,7 @@ document.addEventListener('keydown', e => {
   if (b && !b.disabled) b.click();
 });
 // The deeper fact rows open first (a few ms); if that fails the app still runs on the core banks.
-loadDeep().finally(() => { try { render(); } catch (e) { crash(e); } });
+loadDeep().finally(safeRender);
 // A document upgraded from schema 2 is written under the current key once, after the first
 // screen exists, so a failed write cannot leave the child on a blank page.
 if (boot.migrated && state.profile) persist();
