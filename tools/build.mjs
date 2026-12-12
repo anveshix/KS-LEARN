@@ -10,6 +10,9 @@ import { readFileSync, writeFileSync, mkdirSync, rmSync, copyFileSync } from 'no
 import { ICON } from './icon.mjs';
 import { packEncyclopedia } from './enc-pack.mjs';
 import { packLife } from './life-pack.mjs';
+import { gzipSync } from 'node:zlib';
+import DEEP from '../src/content/deep-rows-data.js';
+const packDeep = () => gzipSync(Buffer.from(JSON.stringify(DEEP)), { level: 9 }).toString('base64');
 
 const VERSION = JSON.parse(readFileSync('package.json', 'utf8')).version;
 const sha = (s, enc = 'base64') => createHash('sha256').update(s).digest(enc);
@@ -18,6 +21,9 @@ const encPlugin = { name: 'enc-packed', setup(b) {
   b.onLoad({ filter: /.*/, namespace: 'enc' }, () => ({ contents: `export default ${JSON.stringify(packEncyclopedia())};`, loader: 'js' }));
   b.onResolve({ filter: /life-packed\.js$/ }, () => ({ path: 'life-packed', namespace: 'life' }));
   b.onLoad({ filter: /.*/, namespace: 'life' }, () => ({ contents: `export default ${JSON.stringify(packLife())};`, loader: 'js' }));
+  // Deep fact rows: ship packed, open at start (src/content/deep-store.js).
+  b.onResolve({ filter: /deep-rows-(data|packed)\.js$/ }, a => ({ path: a.path.includes('data') ? 'data' : 'packed', namespace: 'deep' }));
+  b.onLoad({ filter: /.*/, namespace: 'deep' }, a => ({ contents: `export default ${a.path === 'data' ? 'null' : JSON.stringify(packDeep())};`, loader: 'js' }));
 } };
 // charset utf8: Hindi ships as UTF-8 (3 bytes a letter) instead of \u escapes (6 bytes a letter).
 // Every page declares <meta charset="utf-8"> first, and the CSP hash covers the same UTF-8 bytes.

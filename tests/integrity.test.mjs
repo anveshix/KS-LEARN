@@ -211,5 +211,5 @@ test('every lesson rule belongs to a real Class 4 skill, and has both languages'
     assert.equal(sk.grade, 4, `${id} is not Class 4`);
     for (const f of [v.rule, v.trap]) assert.ok(f.en.length > 10 && f.hi.length > 5, id);
   }
-  assert.equal(ALL_SKILLS.filter(s => s.grade === 4 && !LESSONS[s.id]).length, 0, 'every Class 4 skill has a lesson rule');
+  assert.equal(ALL_SKILLS.filter(s => s.grade === 4 && !LESSONS[s.id] && !s.rule).length, 0, 'every Class 4 skill has a lesson rule (lessons-c4.js or its deeper pack)');
 });

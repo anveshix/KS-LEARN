@@ -1,5 +1,6 @@
 // KS-LEARN browser app: one child, one device, works offline.
 import { SKILLS, BY_ID, MISC, STRAND_INFO } from '../content/index.js';
+import { loadDeep } from '../content/deep-store.js';
 import { tx, ui, L } from '../core/i18n.js';
 import { iso, addDays } from '../core/mastery.js';
 import { ensureState, buildMission, classNow, academicYear, strandProgress, dueReviews, frontier, aheadFrontier, contentGaps, unlocked, STRANDS, SUPPORTED_CLASSES } from '../core/planner.js';
@@ -1117,7 +1118,8 @@ document.addEventListener('keydown', e => {
   const b = i >= 0 ? document.querySelector(`.opt[data-i="${i}"]`) : null;
   if (b && !b.disabled) b.click();
 });
-try { render(); } catch (e) { crash(e); }
+// The deeper fact rows open first (a few ms); if that fails the app still runs on the core banks.
+loadDeep().finally(() => { try { render(); } catch (e) { crash(e); } });
 // A document upgraded from schema 2 is written under the current key once, after the first
 // screen exists, so a failed write cannot leave the child on a blank page.
 if (boot.migrated && state.profile) persist();

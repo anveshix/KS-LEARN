@@ -29,8 +29,8 @@ class from being maths-only; three strands preserve the multidisciplinary intent
 | Class | Skills | Strands | Maths | Language | Supported |
 |---|---:|---:|---:|---:|---|
 | 3 | 11 | 4 | 4 | 4 | Yes — FLN starter set (EVS, English, Hindi) |
-| 4 | 28 | 8 | 6 | 12 | Yes |
-| 5 | 67 | 8 | 20 | 29 | Yes |
+| 4 | 47 | 8 | 13 | 17 | Yes |
+| 5 | 95 | 8 | 26 | 38 | Yes |
 | 6 | 36 | 8 | 11 | 10 | Yes |
 | 7 | 13 | 5 | 6 | 1 | Yes |
 | 8 | 3 | 2 | 2 | 0 | **No** |
