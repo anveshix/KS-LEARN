@@ -119,7 +119,8 @@ export function createLifeUI(ctx) {
       return h('div', { class: 'feedback good', role: 'status' }, h('p', {}, u(msg)),
         h('div', { class: 'row' },
           nx && nx !== id ? h('button', { class: 'btn primary', onclick: () => go(`life/${trail}/${nx}`) }, `${u(S.nextStop)} →`) : null,
-          h('button', { class: 'btn', onclick: () => go('life/' + trail) }, u(S.trails[trail]))));
+          h('button', { class: 'btn', onclick: () => go('life/' + trail) }, u(S.trails[trail]))),
+        ctx.feedback ? ctx.feedback('life') : null);
     };
     const listen = text => (canSpeak() ? h('button', { class: 'btn small', onclick: () => speak(text) }, `🔊 ${u(S.listen)}`) : null);
 

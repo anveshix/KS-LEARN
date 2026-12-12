@@ -10,6 +10,14 @@ import { MISC } from './misc.js';
 import { CLASS3 } from './bank-c3.js';
 import { ENGLISH_PLUS } from './bank-eng.js';
 import { LESSONS } from './lessons-c4.js';
+import { extendDeep } from './deep-store.js';
+import * as SCI2 from './deep-sci.js';
+import * as LANG2 from './deep-lang.js';
+import * as GEN2 from './deep-gen.js';
+
+// Deeper packs (Dec 2026): new skills, lessons and misconceptions. Extra fact rows open from deep-store.js.
+const PACKS = [SCI2, LANG2, GEN2];
+Object.assign(MISC, ...PACKS.map(p => p.MISC_NEW || {}));
 
 export const STRAND_INFO = {
   m: { name: L('Maths', 'गणित'), color: 'm' },
@@ -28,10 +36,12 @@ const EXPLORE = {
   'm.tables': 'arithmetic', 'm.int_add': 'number-line-integers', 'm.eq1': 'equality-explorer', 'm.ratio_div': 'ratio-and-proportion',
   's.matter': 'states-of-matter-basics', 's.space': 'gravity-and-orbits', 's.force': 'forces-and-motion-basics', 's.light': 'bending-light',
 };
-export const SKILLS = [...MATH, ...ENGLISH, ...HINDI, ...HINDI_MORE, ...SCIENCE, ...SCIENCE_MORE, ...LOGIC, ...CODE, ...AI_LIT, ...GK, ...GK_MORE, ...SST, ...INTERACTIVE, ...CLASS3, ...ENGLISH_PLUS]
-  .map(s => (EXPLORE[s.id] ? { ...s, explore: PHET + EXPLORE[s.id] } : s));
+export const SKILLS = [...MATH, ...ENGLISH, ...HINDI, ...HINDI_MORE, ...SCIENCE, ...SCIENCE_MORE, ...LOGIC, ...CODE, ...AI_LIT, ...GK, ...GK_MORE, ...SST, ...INTERACTIVE, ...CLASS3, ...ENGLISH_PLUS, ...PACKS.flatMap(p => p.SKILLS_NEW || [])]
+  .map(s => (EXPLORE[s.id] ? { ...s, explore: PHET + EXPLORE[s.id] } : s))
+  .map(extendDeep); // last, so the lazy size and rows getters stay live
 // Lesson rule and common mistake, where a skill has them (see lessons-c4.js).
-for (const sk of SKILLS) if (LESSONS[sk.id]) Object.assign(sk, LESSONS[sk.id]);
+const ALL_LESSONS = Object.assign({}, LESSONS, ...PACKS.map(p => p.LESSONS_NEW || {}));
+for (const sk of SKILLS) if (ALL_LESSONS[sk.id]) Object.assign(sk, ALL_LESSONS[sk.id]);
 export const BY_ID = Object.fromEntries(SKILLS.map(s => [s.id, s]));
 export { MISC };
 

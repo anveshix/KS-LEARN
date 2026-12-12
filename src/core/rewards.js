@@ -14,7 +14,7 @@ export const LEVELS = [
   { min: 3000, icon: '👑', name: L('Master Coder', 'मास्टर कोडर') },
 ];
 
-export const REWARD = { comeback: 2, start: 1, gold: 5, mission: 10, streakCap: 7, goldMinAsked: 3, perfectMin: 8 };
+export const REWARD = { comeback: 2, start: 1, gold: 5, mission: 10, streakCap: 7, goldMinAsked: 3, perfectMin: 8, passport: 30 };
 
 // ctx: { stars, streak, mastered, missions, sessions, perfect }
 export const BADGES = [
@@ -30,8 +30,12 @@ export const BADGES = [
   { id: 'comeback', icon: '💪', name: L('Comeback Kid', 'हार नहीं मानी'), desc: L('Fix 5 mistakes with a hint', 'संकेत से 5 गलतियाँ सुधारो'), ok: c => c.recovered >= 5 },
   { id: 'stars100', icon: '⭐', name: L('100 Stars', '100 तारे'), desc: L('Collect 100 stars', '100 तारे जमा करो'), ok: c => c.stars >= 100 },
   { id: 'stars500', icon: '🌠', name: L('500 Stars', '500 तारे'), desc: L('Collect 500 stars', '500 तारे जमा करो'), ok: c => c.stars >= 500 },
-  { id: 'calm', icon: '🌬️', name: L('Calm Mind', 'शांत मन'), desc: L('Take your first breathing break', 'पहला साँस का विराम लो'), ok: c => c.calm >= 1 },
-  { id: 'calm7', icon: '🧘', name: L('Seven Breaths', 'सात साँसें'), desc: L('Take seven breathing breaks', 'सात बार साँस का विराम लो'), ok: c => c.calm >= 7 },
+  { id: 'calm', icon: '🌬️', name: L('Calm Mind', 'शांत मन'), desc: L('Take your first brain break', 'पहला दिमाग़ी विराम लो'), ok: c => c.calm >= 1 },
+  { id: 'calm7', icon: '🧘', name: L('Seven Breaks', 'सात विराम'), desc: L('Take seven brain breaks', 'सात बार दिमाग़ी विराम लो'), ok: c => c.calm >= 7 },
+  { id: 'allround', icon: '🛂', name: L('All-Rounder', 'ऑल-राउंडर'), desc: L('Fill a weekly passport: every subject stamped', 'साप्ताहिक पासपोर्ट भरो: हर विषय पर मुहर'), ok: c => c.passes >= 1 },
+  { id: 'allround4', icon: '🌍', name: L('Explorer of Everything', 'हर विषय का खोजी'), desc: L('Fill four weekly passports', 'चार साप्ताहिक पासपोर्ट भरो'), ok: c => c.passes >= 4 },
+  { id: 'brave10', icon: '🦁', name: L('Brave Learner', 'बहादुर सीखने वाला'), desc: L('Get 10 right in a subject that needs work', 'कमज़ोर विषय में 10 सही उत्तर दो'), ok: c => c.brave >= 10 },
+  { id: 'hard25', icon: '🏔️', name: L('Challenge Climber', 'चुनौती पर्वतारोही'), desc: L('Get 25 challenge questions right', '25 चुनौती प्रश्न सही करो'), ok: c => c.hard >= 25 },
   { id: 'story1', icon: '📖', name: L('Story Traveller', 'कहानी का सफ़र'), desc: L('Finish your first moral story', 'पहली नैतिक कहानी पूरी करो'), ok: c => c.stories >= 1 },
   { id: 'story3', icon: '🪔', name: L('Three Lamps', 'तीन दीप'), desc: L('Finish three moral stories', 'तीन नैतिक कहानियाँ पूरी करो'), ok: c => c.stories >= 3 },
   { id: 'quest1', icon: '🧭', name: L('Own Compass', 'अपनी दिशा'), desc: L('Choose and finish a daily quest', 'दैनिक लक्ष्य चुनकर पूरा करो'), ok: c => c.quests >= 1 },
@@ -44,7 +48,7 @@ export function levelInfo(stars) {
   const s = Math.max(0, stars | 0), i = levelIndex(s), cur = LEVELS[i], nxt = LEVELS[i + 1] || null;
   return { index: i, level: cur, next: nxt, toNext: nxt ? nxt.min - s : 0, frac: nxt ? (s - cur.min) / (nxt.min - cur.min) : 1 };
 }
-export const freshRw = stars => ({ badges: {}, lvl: levelIndex(stars || 0), bonusDay: null, startDay: null, gold: 0, rec: 0 });
+export const freshRw = stars => ({ badges: {}, lvl: levelIndex(stars || 0), bonusDay: null, startDay: null, gold: 0, rec: 0, hard: 0, brave: 0, passWeek: null, passes: 0 });
 const rwOf = state => (state.rw || (state.rw = freshRw(state.stars)));
 
 // The Retry step of the guidance loop was answered correctly: a comeback star bonus.
@@ -64,8 +68,10 @@ export function startReward(state, day) {
 
 // Call when a session ends (completed=true only when every planned step was answered) and on Home.
 // -> summary of what was newly earned; everything is empty when nothing is new.
-export function settle(state, { stats = null, completed = false, day, streakNow, mission = false }) {
-  const rw = rwOf(state), out = { gold: 0, bonus: 0, badges: [], levelUp: null };
+// passport (optional, from drive.js): a filled weekly passport pays REWARD.passport once per week.
+export function settle(state, { stats = null, completed = false, day, streakNow, mission = false, passport = null }) {
+  const rw = rwOf(state), out = { gold: 0, bonus: 0, badges: [], levelUp: null, passport: 0 };
+  if (passport && passport.done && rw.passWeek !== passport.week) { rw.passWeek = passport.week; rw.passes = (rw.passes || 0) + 1; out.passport = REWARD.passport; state.stars += REWARD.passport; }
   if (stats && completed && stats.asked >= REWARD.goldMinAsked) { out.gold = REWARD.gold; rw.gold++; state.stars += REWARD.gold; }
   const td = state.days[day];
   if (td && td.done && rw.bonusDay !== day) {
@@ -79,6 +85,7 @@ export function settle(state, { stats = null, completed = false, day, streakNow,
     calm: state.wellbeing ? state.wellbeing.breaks || 0 : 0,
     stories: state.stories ? Object.values(state.stories).filter(r => r && r.done).length : 0,
     quests: state.quests ? state.quests.total || 0 : 0,
+    passes: rw.passes || 0, brave: rw.brave || 0, hard: rw.hard || 0,
   };
   for (const b of BADGES) if (!rw.badges[b.id] && b.ok(ctx)) { rw.badges[b.id] = day; out.badges.push(b.id); }
   const li = levelIndex(state.stars);
@@ -86,4 +93,4 @@ export function settle(state, { stats = null, completed = false, day, streakNow,
   rw.lvl = Math.max(rw.lvl, li);
   return out;
 }
-export const isEmpty = r => !r.gold && !r.bonus && !r.badges.length && !r.levelUp;
+export const isEmpty = r => !r.gold && !r.bonus && !r.passport && !r.badges.length && !r.levelUp;

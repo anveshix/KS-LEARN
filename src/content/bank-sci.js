@@ -4,7 +4,9 @@ import { S, L, mcq, keyed } from './kit.js';
 
 const bank = rows => rows.map(([qe, qh, a, w, x], i) => ({ q: L(qe, qh), a: L(...a), w: w.map(p => L(...p)), x: L(...x), k: i }));
 const factGen = rows => r => { const it = r.pick(rows); return keyed(mcq(r, it.q, it.a, it.w, it.x), it.k); };
-export const F = (id, grade, title, pre, tip, rows) => { const b = bank(rows); return S(id, grade, title, pre, tip, factGen(b), { size: b.length }); };
+export const F = (id, grade, title, pre, tip, rows) => { const b = bank(rows); return S(id, grade, title, pre, tip, factGen(b), { size: b.length, rows }); };
+// Append rows to an existing fact skill. Old rows keep their index keys, so history stays valid.
+export const extendFacts = (sk, more) => (sk.rows ? F(sk.id, sk.grade, sk.title, sk.pre, sk.tip, [...sk.rows, ...more]) : sk);
 
 export const SCIENCE = [
   F('s.plants', 4, L('Plants: parts and their work', 'पौधे: भाग और उनके कार्य'), [], L('Roots hold and drink, the stem carries, leaves make food, flowers make seeds.', 'जड़ पकड़ती और पानी सोखती है, तना पहुँचाता है, पत्तियाँ भोजन बनाती हैं, फूल बीज बनाते हैं।'), [

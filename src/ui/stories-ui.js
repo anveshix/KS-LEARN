@@ -113,7 +113,8 @@ export function createStoriesUI(ctx) {
         h('div', { class: 'actions wrap-row' },
           h('button', { class: 'btn', onclick: () => { run = newRun(story); paint(); } }, `↺ ${u(S.again)}`),
           h('button', { class: 'btn ghost', onclick: () => go('stories') }, u(S.another)),
-          h('button', { class: 'btn ghost', onclick: () => go('home') }, u(S.home))));
+          h('button', { class: 'btn ghost', onclick: () => go('home') }, u(S.home))),
+        ctx.feedback ? ctx.feedback('story') : null);
       after.replaceChildren(card);
       if (pendingReward && (pendingReward.badges.length || pendingReward.levelUp)) celebrate(pendingReward);
       pendingReward = null;
