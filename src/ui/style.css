@@ -756,7 +756,7 @@ body { -webkit-tap-highlight-color: transparent; }
   .cs-play { position: sticky; top: 0; z-index: 4; padding: 6px 0; background: var(--bg); }
   .cs-blocks { position: sticky; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); z-index: 4; box-shadow: 0 -8px 24px rgb(28 45 90 / .14); }
 }
-@media (max-width: 899px) and (max-height: 720px) { .studio { --stage: min(100%, 30vh, 420px); } }
+@media (max-width: 899px) and (max-height: 780px) { .studio { --stage: min(100%, 30vh, 420px); } }
 @media (max-width: 520px) { .pbtn { min-height: 44px; padding: 6px 10px; font-size: .92rem; } .cs-ctl .btn.small { padding: 8px 10px; } .qnode { width: 78px; } .qnode + .qnode::before { left: -22px; width: 38px; } }
 @media (min-width: 720px) and (max-width: 899px) and (min-height: 600px) { .cs-blocks { bottom: 8px; } }
 @media (min-width: 900px) {
