@@ -11,7 +11,7 @@ rule: **the outcome is non-negotiable, the library is not.**
 2. Content-Security-Policy is `default-src 'none'` plus one hashed inline script and style —
    no CDN, no runtime fetch, no `unsafe-inline`.
 3. `tools/verify-dist.mjs` fails the release if the script calls `fetch`, uses `eval` or
-   `innerHTML`, loads an external host, or grows past 1200 KB (raised from 1100 KB for diagrams on encyclopedia cards) (raised from 900 KB for the encyclopedia and again for learning memory, coins and certificates; its text is gzip-packed, so 66 bilingual entries cost about 26 KB).
+   `innerHTML`, loads an external host, or grows past 1200 KB (raised from 1100 KB for diagrams on encyclopedia cards) (raised from 900 KB for the encyclopedia and again for learning memory, coins and certificates; its text is gzip-packed, so 66 bilingual entries cost about 26 KB). Since v2.9.0 the bundle ships Hindi as UTF-8 text rather than `\u` escapes (esbuild `charset: 'utf8'`), which took the single file from about 1222 KB to about 938 KB with no content removed; `verify-dist` checks it stays that way.
 4. Zero runtime dependencies; one pinned build tool.
 
 Any library that needs a network fetch, a worker/asset pipeline or a multi-megabyte payload

@@ -80,7 +80,7 @@ async function scan(context = window.document.body) {
 }
 
 test('every core route has zero axe violations', async () => {
-  for (const route of ['home', 'map', 'study', 'grow', 'labs', 'parent', 'wellbeing', 'quests', 'stories', 'encyclopedia', 'english', 'word-garden', 'progress', 'studio', 'life', 'life/talk', 'life/talk/listen']) {
+  for (const route of ['home', 'map', 'study', 'grow', 'labs', 'parent', 'wellbeing', 'quests', 'stories', 'encyclopedia', 'english', 'word-garden', 'progress', 'studio', 'life', 'life/talk', 'life/talk/listen', 'life/self', 'life/self/calm']) {
     await go(route);
     assert.ok(window.document.querySelector('#app').children.length > 0, `${route} rendered`);
     const found = await scan();
@@ -241,4 +241,35 @@ test('Talk Trail: every way at a stop is accessible, and finishing saves only da
   saved = JSON.parse(window.localStorage.getItem(Object.keys(window.localStorage).find(k => /ks/.test(k))));
   assert.deepEqual(Object.keys(saved.life.talk.feel).sort(), ['build', 'play', 'try']);
   assert.ok(!/upset|tiffin|chose|sentence/.test(JSON.stringify(saved.life)), 'no choice or sentence is stored');
+});
+
+test('Heart Trail: every way at a stop is accessible, and no feeling picked is ever stored', async () => {
+  const { SELF_STOPS } = await import('../src/content/self-trail.js');
+  const stop = SELF_STOPS.find(x => x.id === 'name');
+  await go('life/self');
+  const doc = window.document;
+  assert.equal(doc.querySelectorAll('.tt-stop').length, 8);
+  assert.match(doc.querySelector('main').textContent, /Every feeling is okay/);
+  assert.equal((await scan()).length, 0, 'trail page');
+  await go('life/self/name');
+  const bestText = i => stop.play[i].o.find(o => o[0] === 2)[1].en.slice(0, 18);
+  const pick = startsWith => [...doc.querySelectorAll('.tt-panel .opt')].find(b => b.textContent.startsWith(startsWith));
+  const playTab = [...doc.querySelectorAll('.tt-mode')].find(b => /Play/.test(b.textContent));
+  playTab.click();
+  pick(bestText(0)).click(); // best first time: round 2 is the tricky situation
+  [...doc.querySelectorAll('.tt-panel button')].find(b => /Next situation/.test(b.textContent)).click();
+  assert.match(doc.querySelector('.tt-situation').textContent, /little sister/);
+  pick(bestText(2)).click();
+  assert.equal((await scan()).length, 0, 'play mode');
+  [...doc.querySelectorAll('.tt-mode')].find(b => /Build/.test(b.textContent)).click();
+  for (const g of doc.querySelectorAll('.tt-chips')) g.querySelectorAll('.tt-chip')[3].click(); // "angry"
+  assert.match(doc.querySelector('.tt-sentence').textContent, /I feel angry because/);
+  assert.equal((await scan()).length, 0, 'build mode');
+  [...doc.querySelectorAll('.tt-panel button')].find(b => /said it aloud/.test(b.textContent)).click();
+  [...doc.querySelectorAll('.tt-mode')].find(b => /Try it/.test(b.textContent)).click();
+  assert.equal((await scan()).length, 0, 'try mode');
+  [...doc.querySelectorAll('.tt-panel button')].find(b => /I did it/.test(b.textContent)).click();
+  const saved = JSON.parse(window.localStorage.getItem(Object.keys(window.localStorage).find(k => /ks/.test(k))));
+  assert.deepEqual(Object.keys(saved.life.self.name).sort(), ['build', 'play', 'try']);
+  assert.ok(!/angry|गुस्सा|jealous|sister|because/i.test(JSON.stringify(saved.life.self)), 'no feeling, choice or sentence is stored');
 });

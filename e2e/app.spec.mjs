@@ -412,3 +412,22 @@ test('Talk Trail opens from the packed build and saves only stamp dates', async 
   expect(Object.keys(life.talk.help)).toEqual(['try']);
   await assertNoOverflow(page);
 });
+
+test('Heart Trail opens from the packed build and keeps feelings off the device', async ({ page }) => {
+  await boot(page);
+  await page.locator('a[href="#life"]').click();
+  await page.getByRole('button', { name: /Open: Heart Trail/ }).click();
+  await expect(page.locator('.tt-stop')).toHaveCount(8);
+  await expect(page.getByText(/Every feeling is okay/)).toBeVisible();
+  await page.locator('a[href="#life/self/calm"]').click();
+  await expect(page.getByRole('heading', { name: /Calm the storm/ })).toBeVisible();
+  await page.locator('.tt-mode').filter({ hasText: 'Build' }).click();
+  for (const g of await page.locator('.tt-chips').all()) await g.locator('.tt-chip').first().click();
+  await expect(page.locator('.tt-sentence')).toContainText('My calm plan: first three slow breaths');
+  await page.getByRole('button', { name: /said it aloud/ }).click();
+  await expect(page.getByRole('button', { name: /Next stop/ })).toBeVisible();
+  const life = (await stateOf(page)).life;
+  expect(life.self).toEqual({ calm: { build: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) } });
+  expect(JSON.stringify(life)).not.toContain('breaths');
+  await assertNoOverflow(page);
+});
