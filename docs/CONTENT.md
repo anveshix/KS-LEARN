@@ -29,7 +29,7 @@ class from being maths-only; three strands preserve the multidisciplinary intent
 | Class | Skills | Strands | Maths | Language | Supported |
 |---|---:|---:|---:|---:|---|
 | 3 | 11 | 4 | 4 | 4 | Yes — FLN starter set (EVS, English, Hindi) |
-| 4 | 47 | 8 | 13 | 17 | Yes |
+| 4 | 90 | 8 | 13 | 21 | Yes |
 | 5 | 95 | 8 | 26 | 38 | Yes |
 | 6 | 36 | 8 | 11 | 10 | Yes |
 | 7 | 13 | 5 | 6 | 1 | Yes |
@@ -61,6 +61,17 @@ the build ships them gzip-packed (`deep-rows-packed.js`, about 62 KB for 174 KB 
 `content/deep-store.js` opens them once at start. Existing rows keep their keys, new rows
 follow them, so earlier answers still map to the same questions. Hindi idioms, sandhi rows and
 class-5 grammar categories would benefit from a Hindi teacher's review.
+
+## Every subject at class 4 (v2.11)
+
+43 new class-4 skills so every tile in "Practise a subject" has at least 11 class-4 topics
+(maths 17, English 13, Hindi 12, science 12, reasoning 12, coding 12, GK 11, social science 12).
+They live in `src/content/c4-think.js` (reasoning and coding), `c4-gk.js` (GK banks) and
+`c4-world.js` (social science, science, Hindi, English). Their fact rows, and the rows of the
+base banks in `bank-sci.js`, `bank-t.js` and `bank-more.js`, now sit in `deep-rows-data.js`
+and ship packed; `F(..., null)` reads them through `FD`. Disputed or changing facts (helpline
+numbers, records, renamed places) are left out on purpose. Hindi number names and a few words
+(बछेड़ा, शकरखोरा, किलकिला, बावड़ी, भानजा) would benefit from a Hindi teacher's review.
 
 ## Adding content
 

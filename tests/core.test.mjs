@@ -6,7 +6,8 @@ import { rng } from '../src/core/rng.js';
 import { check, parseFrac } from '../src/core/check.js';
 import { annotate, tx, L, B } from '../src/core/i18n.js';
 import { update, newSkillState, addDays, P } from '../src/core/mastery.js';
-import { ensureState, buildMission, classNow, frontier } from '../src/core/planner.js';
+import { ensureState, buildMission, classNow, frontier, STRANDS } from '../src/core/planner.js';
+import { coachDrive } from '../src/core/drive.js';
 import { createSession, streak } from '../src/core/session.js';
 import { freshState, exportText, importText, load, save, STORE_KEY } from '../src/core/store.js';
 import { validatePack, packToSkills } from '../src/core/packs.js';
@@ -106,15 +107,18 @@ test('daily mission mixes maths, a language, another subject and due reviews', (
   assert.ok(plan.filter(x => x.kind === 'review').length >= 2);
 });
 
-function simulate(accuracy, days, cls = 4, seed = 1) {
+// coach: pass the coach drive to the planner, as the app does (src/ui/app.js drive()).
+function simulate(accuracy, days, cls = 4, seed = 1, coach = false) {
   const r = rng(seed);
   const state = freshState(); state.profile = profile(cls);
   let date = new Date('2026-11-16T10:00:00');
   const app = { skills: SKILLS, byId: BY_ID, misc: MISC, state, now: () => date, day: () => date.toISOString().slice(0, 10) };
   for (let k = 0; k < days; k++) {
     ensureState(SKILLS, state.skills, state.profile, date);
-    const plan = buildMission(SKILLS, state.skills, state.profile, date, app.day());
-    const s = createSession(app, plan, { mission: true, seed: k * 977 + seed });
+    const avail = STRANDS.filter(x => SKILLS.some(sk => sk.strand === x && sk.grade <= cls));
+    const dv = coach ? coachDrive(SKILLS, state, app.day(), avail) : null;
+    const plan = buildMission(SKILLS, state.skills, state.profile, date, app.day(), dv);
+    const s = createSession(app, plan, { mission: true, seed: k * 977 + seed, ...(dv ? { brave: dv.weak } : {}) });
     for (let cur = s.next(), guard = 0; cur.type !== 'done' && guard < 100; guard++) {
       if (cur.type === 'lesson') { cur = s.next(); continue; }
       const q = cur.q, ok = r() < accuracy;
@@ -132,7 +136,8 @@ function simulate(accuracy, days, cls = 4, seed = 1) {
 }
 
 test('simulated year: a strong learner masters the class and moves ahead; reviews keep it', () => {
-  const st = simulate(0.92, 120, 4, 3);
+  // With the coach, every domain gets its turn; class 4 has 101 topics since v2.11.
+  const st = simulate(0.92, 120, 4, 3, true);
   const cls4 = SKILLS.filter(sk => sk.grade <= 4);
   const m4 = cls4.filter(sk => st.skills[sk.id].m).length / cls4.length;
   assert.ok(m4 > 0.8, `mastered ${m4}`);
