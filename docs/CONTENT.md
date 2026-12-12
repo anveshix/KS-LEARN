@@ -84,6 +84,23 @@ traditional plots are softened for a class-4 reader (the crocodile is outwitted,
 sent away, the hunter is escaped). Words that would benefit from a Hindi teacher's review: कील,
 टब, कौवी, टिटहरी, बिल्ला, ख़याली पुलाव, हथिनी, and the animal-sound spellings.
 
+## Explore enrichment (v2.13)
+
+- **Story paths:** six more (`stories-more.js`: stage fright at assembly, a sum that will not
+  open, lost at the mela, Nani's broken vase, standing by a teased classmate, the race you
+  trained for), ten in all. The graphs ship packed; run `node tools/story-pack.mjs` after
+  editing any story to refresh `story-index.js` (a test fails if you forget).
+- **Think Trail:** eight life-skills stops in `think-trail.js` (see docs/LIFE-SKILLS.md).
+- **Labs:** Sun and shadows, Clock workshop, Fraction bar (see docs/LABS.md).
+- **Talk Time:** 24 class-4 talks in three levels in `talk-cards.js` (see docs/ENGLISH.md).
+- **Flashcards** now ask a real question from the skill's own generator (see docs/STUDY-TOOLS.md).
+- **My Progress** has an Explore journey card: done counts for every corner, what the child
+  shines at, and one brave next step.
+
+Hindi a teacher could review: ममेरा भाई, फुस्स, भिनभिनाता, चरमराता, झेंपकर, "नंबर दूसरा, पर
+लड़का पहले दर्जे का", सिपाही दीदी, सहायता केंद्र (stories); अचरज, हौसला, सूझ-बूझ, जोड़-पहेली,
+"पहाड़ों में कच्चा" (Think Trail); किरदार, विनम्रता से, कदम-दर-कदम, तुलना, विषय (Talk Time).
+
 ## Adding content
 
 Two routes:

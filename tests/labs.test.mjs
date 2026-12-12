@@ -8,7 +8,7 @@ import {
   mat4, box, plane, cylinder, cone, sphere, normalMatrix, orbitCamera, projectPoint,
   createRenderer, transform, clamp,
 } from '../src/ui/gl.js';
-import { buildScene, SHAPE_KEYS } from '../src/ui/labs-scenes.js';
+import { buildScene, SHAPE_KEYS, shadowLength, sunAt, handAngles, fractionModel } from '../src/ui/labs-scenes.js';
 import { makePin } from '../src/core/pin.js';
 
 const profile = () => ({ name: 'Aarav', cls: 4, ay0: 2026, lang: 'bi', dailyQ: 18, off: [], pin: makePin('1234', 'ef'.repeat(16)), created: '2026-11-16' });
@@ -138,7 +138,11 @@ test('every lab scene builds for every control setting', () => {
     water: [{ heat: 0 }, { heat: 0.5 }, { heat: 1 }],
     earth: [{ hour: 0 }, { hour: 6 }, { hour: 12 }, { hour: 23.5 }],
     plant: ['none', 'leaf', 'stem', 'flower', 'root'].map(part => ({ part })),
+    shadow: [{ hour: 6 }, { hour: 9 }, { hour: 12 }, { hour: 17.5 }, { hour: 18 }, {}],
+    clock: [{ min: 0 }, { min: 195 }, { min: 715 }, { min: -5 }, {}],
+    fraction: [{ parts: 2, shaded: 1 }, { parts: 8, shaded: 3 }, { parts: 3, shaded: 9 }, { parts: 7, shaded: -1 }, {}],
   };
+  assert.deepEqual(Object.keys(variants).sort(), [...LAB_SCENES].sort(), 'every scene is exercised');
   for (const [name, models] of Object.entries(variants)) for (const model of models) {
     const sc = buildScene(name, model);
     assert.equal(sc.name, name);
@@ -222,4 +226,24 @@ test('no lab touches a skill graph it does not own', () => {
   for (const lab of LABS) if (lab.skill) assert.ok(ids.has(lab.skill), lab.id);
   assert.ok(LABS.some(l => l.scene === 'shapes') && LABS.some(l => l.scene === 'water'));
   assert.ok(LABS.some(l => l.scene === 'earth') && LABS.some(l => l.scene === 'plant'));
+});
+
+test('the new labs model the science and maths they ask about', () => {
+  // Shadows: shortest at noon, long at both ends of the day, and always away from the Sun.
+  assert.ok(shadowLength(12) < shadowLength(9) && shadowLength(9) < shadowLength(7));
+  assert.ok(Math.abs(shadowLength(9) - shadowLength(15)) < 1e-9, 'morning and afternoon mirror each other');
+  assert.ok(sunAt(8).flat[0] > 0 && sunAt(16).flat[0] < 0, 'east (+x) in the morning, west in the evening');
+  const morning = buildScene('shadow', { hour: 8 });
+  assert.ok(morning.light[0] > 0, 'the light comes from the east in the morning');
+  // Clock: the minute hand goes round once an hour; the hour hand moves one number.
+  assert.equal(handAngles(30).minute, Math.PI);
+  assert.ok(Math.abs(handAngles(195).minute - Math.PI / 2) < 1e-12, '3:15: minute hand at 3');
+  assert.ok(Math.abs(handAngles(180).hour - handAngles(120).hour - Math.PI / 6) < 1e-12, 'one hour = one number');
+  assert.equal(handAngles(720).hour, 0);
+  // Fraction bar: equal pieces, the coloured count clamped to the bar.
+  assert.deepEqual(fractionModel({ parts: 8, shaded: 3 }), { parts: 8, shaded: 3 });
+  assert.deepEqual(fractionModel({ parts: 5, shaded: 9 }), { parts: 4, shaded: 4 });
+  const bar = buildScene('fraction', { parts: 8, shaded: 3 });
+  assert.equal(bar.parts.length, 2 + 8);
+  assert.equal(bar.parts.filter(p => p.color[1] === 0.48).length, 3, 'three pieces coloured');
 });

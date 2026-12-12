@@ -953,3 +953,10 @@ body { -webkit-tap-highlight-color: transparent; }
 .fb-tick { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 12px; background: var(--bg); cursor: pointer; }
 .fb-tick input { width: 22px; height: 22px; }
 .fb-done { text-align: center; display: grid; gap: 8px; justify-items: center; }
+/* Talk Time (English Coach) */
+.talk-level h3 { margin: .9rem 0 .4rem; font-size: 1rem; }
+.talk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: .5rem; }
+.talk-row { justify-content: flex-start; text-align: left; min-height: 44px; }
+.talk-row.done { border-color: var(--good, #2e7d32); }
+.talk-starters { margin: .2rem 0 .8rem; }
+.talk-starters li { margin: .2rem 0; font-weight: 600; }

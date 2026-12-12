@@ -7,6 +7,13 @@ import {
   STORIES, STORY_STARS, storyById, newRun, nodeOf, choose,
   markStorySeen, markStoryDone, noteReflection, storyProgress, storySummary,
 } from '../core/stories.js';
+import { unpack } from '../core/encyclopedia.js';
+import PACK from './stories-packed.js';
+
+let cache = null;
+// Tests (which run the sources, not the packed build) hand the story graphs over directly.
+export const primeStories = list => { cache = Object.fromEntries(list.map(s => [s.id, s.nodes])); };
+const loadNodes = async () => cache || (cache = await unpack(PACK));
 
 const S = {
   title: L('Story paths', 'कहानी के रास्ते'),
@@ -38,6 +45,8 @@ const S = {
   readAgain: L('Read again', 'फिर पढ़ो'),
   firstStars: L('First time: +2 stars', 'पहली बार: +2 सितारे'),
   calmNote: L('Take your time. There is no timer here.', 'आराम से। यहाँ कोई समय नहीं।'),
+  loading: L('Opening the story…', 'कहानी खुल रही है…'),
+  loadFail: L('This story could not open on this device. Please reload the page.', 'इस डिवाइस पर यह कहानी नहीं खुली। पेज फिर से खोलो।'),
 };
 
 export function createStoriesUI(ctx) {
@@ -68,8 +77,9 @@ export function createStoriesUI(ctx) {
   }
 
   function viewStory(id) {
-    const story = storyById(id);
-    if (!story) { go('stories'); return; }
+    const base = storyById(id);
+    if (!base) { go('stories'); return; }
+    let story = base;
     const st = getState(), day = today();
     markStorySeen(st, id, day); persist();
     let run = newRun(story);
@@ -179,7 +189,15 @@ export function createStoriesUI(ctx) {
       scene.replaceChildren(box);
     }
 
-    paint();
+    scene.replaceChildren(h('p', { class: 'muted', role: 'status' }, u(S.loading)));
+    loadNodes().then(map => {
+      if (!scene.isConnected) return;               // the child already moved on
+      if (!map || !map[id]) throw new Error('missing story');
+      story = { ...base, nodes: map[id] };
+      paint();
+    }).catch(() => {
+      if (scene.isConnected) scene.replaceChildren(h('p', { class: 'muted', role: 'status' }, u(S.loadFail)));
+    });
   }
 
   function homeTile() {

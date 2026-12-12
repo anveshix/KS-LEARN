@@ -60,6 +60,8 @@ async function boot() {
   primeLife((await import('../tools/life-pack.mjs')).lifeData());
   const { primeFables } = await import('../src/ui/fables-ui.js');
   primeFables((await import('../tools/fable-pack.mjs')).FABLES);
+  const { primeStories } = await import('../src/ui/stories-ui.js');
+  primeStories((await import('../tools/story-pack.mjs')).STORIES);
   await import('../src/ui/app.js');
   await new Promise(r => setTimeout(r, 30));
   window.eval(axe.source);
@@ -82,7 +84,7 @@ async function scan(context = window.document.body) {
 }
 
 test('every core route has zero axe violations', async () => {
-  for (const route of ['home', 'map', 'study', 'grow', 'labs', 'parent', 'wellbeing', 'quests', 'stories', 'encyclopedia', 'english', 'word-garden', 'progress', 'studio', 'life', 'life/talk', 'life/talk/listen', 'life/self', 'life/self/calm', 'fables', 'fables/fable.monkey_croc']) {
+  for (const route of ['home', 'map', 'study', 'grow', 'labs', 'parent', 'wellbeing', 'quests', 'stories', 'stories/story.stage', 'labs/labs.clock', 'labs/labs.fraction', 'labs/labs.shadow', 'english/talk/me', 'encyclopedia', 'english', 'word-garden', 'progress', 'studio', 'life', 'life/talk', 'life/talk/listen', 'life/self', 'life/self/calm', 'life/think', 'fables', 'fables/fable.monkey_croc']) {
     await go(route);
     assert.ok(window.document.querySelector('#app').children.length > 0, `${route} rendered`);
     const found = await scan();
@@ -97,6 +99,25 @@ test('study mind map and flashcard have no axe violations', async () => {
     const found = await scan();
     assert.equal(found.length, 0, `${id}: ${found.join(' | ')}`);
   }
+});
+
+test('My Progress shows the Explore journey with a brave next step', async () => {
+  await go('progress');
+  const txt = window.document.body.textContent;
+  for (const w of ['My Explore journey', 'Story Time', 'Story paths', 'Curiosity Labs', 'Talk Time', 'Next brave step']) assert.ok(txt.includes(w), w);
+});
+
+test('flashcards: reveal, then rate "not yet" adds the skill to practise next, saving nothing', async () => {
+  await go('study');
+  const doc = window.document;
+  doc.querySelector('#study-mode-flash').click();
+  const before = JSON.stringify(window.localStorage);
+  doc.querySelector('#study-reveal').click();
+  doc.querySelector('#study-again').click();
+  assert.ok(doc.body.textContent.includes('Practise these next'));
+  assert.equal(JSON.stringify(window.localStorage), before);
+  const found = await scan();
+  assert.equal(found.length, 0, found.join(' | '));
 });
 
 test('word garden reading mode has no axe violations', async () => {
@@ -187,7 +208,23 @@ test('the English coach lists every topic group, the check and the booster, and 
   for (const w of ['Check my English level', 'Start the booster', 'Verbs & tenses', 'Everyday communication', 'Talk Time']) assert.ok(txt.includes(w), w);
   assert.ok(doc.querySelectorAll('.grade-card').length === 6, 'five topic groups and Talk Time, collapsed');
   assert.ok(doc.querySelectorAll('.sk-btn').length >= 25, 'topic buttons');
-  assert.ok(doc.querySelectorAll('details.enc-card').length === 10, 'ten Talk Time prompts');
+  assert.ok(doc.querySelectorAll('.talk-row').length === 24, '24 Talk Time cards in three levels');
+});
+
+test('a Talk Time card walks listen, say it with two ticks, then the brave voice, paying stars once', async () => {
+  await go('english/talk/me');
+  const doc = window.document;
+  assert.ok(doc.body.textContent.includes('Introduce yourself'));
+  [...doc.querySelectorAll('.talk-stage .btn.primary')].pop().click();
+  const said = [...doc.querySelectorAll('.talk-stage .btn.primary')].pop();
+  assert.equal(said.disabled, true, 'needs two honest ticks first');
+  const boxes = doc.querySelectorAll('.talk-stage input[type=checkbox]');
+  boxes[0].click(); boxes[1].click();
+  assert.equal(said.disabled, false);
+  said.click();
+  assert.ok(doc.querySelector('.talk-stage .btn.brave'), 'the brave voice is offered');
+  doc.querySelector('.talk-stage .btn.brave').click();
+  assert.ok(doc.body.textContent.includes('Next talk'));
 });
 
 test('optional feeling card is accessible, answers kindly and never writes state', async () => {

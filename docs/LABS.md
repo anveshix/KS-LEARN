@@ -16,6 +16,13 @@ non-negotiable, the library is not.
 | **Water goes round** | 4 | EVS | Warms a pond, watches mist rise, clouds form and rain fall | 3 |
 | **Day and night** | 5 | EVS | Spins the Earth beside the Sun; finds the lit and dark halves | 3 |
 | **Inside a plant** | 4 | EVS | Lights up leaf, stem, flower and roots; finds what each part does | 3 |
+| **Sun and shadows** (v2.13) | 4 | EVS | Moves the Sun from 6 AM to 6 PM between an east and a west marker; watches a pole's shadow grow, shrink and swing away from the Sun | 3 |
+| **Clock workshop** (v2.13) | 4 | Maths | Sets a wall clock in 5-minute steps (slider, −5, +5, +1 hour); sees the minute hand go round while the hour hand moves one number | 3 |
+| **Fraction bar** (v2.13) | 4 | Maths | Cuts a bar into 2, 3, 4, 6 or 8 equal pieces and colours some, against a whole bar behind it; reads 3/8, compares 1/2 and 1/4, finds 2/4 = 1/2 | 3 |
+
+The shadow length is `pole height / tan(Sun's height)`, so it is shortest at noon and mirrors
+between morning and afternoon; the clock's hands are `minutes/720` and `(minutes mod 60)/60` of a
+turn. `tests/labs.test.mjs` checks both, so the models cannot quietly drift from the science.
 
 A lab is a curiosity object, not a test: the questions never award mastery, never write into
 the BKT model, and never show a red error. A wrong answer shows the hint for that step and

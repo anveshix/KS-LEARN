@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
-import { studySkills, studyConnections } from '../src/core/study.js';
+import { studySkills, studyConnections, flashSample, tallyRecall } from '../src/core/study.js';
+import { SKILLS } from '../src/content/index.js';
+import { rng } from '../src/core/rng.js';
 import { createStudyUI } from '../src/ui/study-ui.js';
 import { h } from '../src/ui/dom.js';
 import { tx, ui } from '../src/core/i18n.js';
@@ -50,4 +52,20 @@ test('study cards reveal and navigate without writing learner progress; locked p
     assert.equal(started, null);
     assert.equal(JSON.stringify(state), before);
   } finally { globalThis.document = previous; dom.window.close(); }
+});
+
+test('flashcards ask a real, self-contained question for most skills and never throw', () => {
+  let real = 0;
+  for (const sk of SKILLS) {
+    const q = flashSample(sk, rng(11));
+    if (!q) continue;
+    real++;
+    assert.ok(q.prompt.en && q.prompt.hi && q.explain.en && q.explain.hi, sk.id);
+  }
+  assert.ok(real >= SKILLS.length * 0.6, `${real}/${SKILLS.length} skills get a real question`);
+  assert.equal(flashSample({ gen() { throw new Error('x'); } }, rng(1)), null);
+  assert.equal(flashSample(null, rng(1)), null);
+  let t = { knew: new Set(), again: new Set() };
+  t = tallyRecall(t, 'a', false); t = tallyRecall(t, 'b', true); t = tallyRecall(t, 'a', true);
+  assert.deepEqual([[...t.knew], [...t.again]], [['b', 'a'], []]);
 });

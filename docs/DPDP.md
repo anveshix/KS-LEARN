@@ -25,6 +25,7 @@ fails if the bundle gains a `fetch`, a socket or an external resource
 | Daily quest: the day, the chosen quest id, whether it was claimed, and the lifetime number of claimed quests | Keep a self-chosen goal and pay its stars once | `memory` | Until erased | Nobody |
 | Story progress: which story was seen or finished, the day, and how many reflections were completed | Let the child revisit a story and a parent see that it was read | `memory` | Until erased | Nobody |
 | Talk Trail stamps: for each of 8 stops, the first date play, build and try-it were finished | Show the child their stamps, order the ways they like best, and show a parent which stops are done | `memory` | Until erased | Nobody |
+| Talk Time (v2.13): for each of the 24 English talk cards, the first date it was said and the first date it was said in the brave voice. The self-check ticks and anything said aloud are never stored (there is no microphone) | Pay stars once and show which talks are done | `talk` | Until erased | Nobody |
 | Story Time (v2.12): for each fable, the first date it was read, the first date the listening check was done, the best first-try listening score (0 to 4), the first date the speaking step was finished, and a count of brave tries | Pick a new story of the day, pay stars once, and show a parent listening and speaking progress | `memory` | Until erased | Nobody |
 
 The learning model itself (BKT estimates, personal slip/learn rates and recent practice

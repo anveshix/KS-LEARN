@@ -14,7 +14,7 @@ import {
 import PACK from './life-packed.js';
 
 let S = LIFE_UI_CORE;
-const ICO = { talk: '🗣️', self: '💛' };
+const ICO = { talk: '🗣️', self: '💛', think: '🧩' };
 
 // The packed text: { trails: { <trail>: stops }, strands, sources, ui }. Opened once, on the first life screen.
 let cache = null;
