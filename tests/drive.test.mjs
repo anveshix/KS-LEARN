@@ -149,14 +149,21 @@ test('break reminder: never mid-activity, "Later" waits 10 active minutes, twice
 });
 
 
-test('deeper rows: every extended bank keeps its old rows first, and the packed copy opens to the same data', async () => {
+test('packed fact rows: every bank keeps its rows in order, and the packed copy opens to the same data', async () => {
   for (const [id, more] of Object.entries(DATA.more)) {
     const sk = BY_ID[id];
-    assert.ok(sk, id);
-    assert.ok(sk.size >= 12, `${id} has ${sk.size} rows`);
+    assert.ok(sk && sk.size >= 12, id);
     assert.deepEqual(sk.rows.slice(-more.length), more, `${id}: new rows come after the old ones`);
   }
-  for (const id of Object.keys(DATA.fresh)) assert.ok(BY_ID[id] && BY_ID[id].size >= 12, id);
+  for (const [id, rows] of Object.entries(DATA.fresh)) {
+    const sk = BY_ID[id];
+    assert.ok(sk, id);
+    assert.equal(sk.size, rows.length, id);
+    assert.ok(rows.length >= 5, `${id} has ${rows.length} rows`);
+  }
+  // Old banks moved into the packed store keep their first row, so saved answer keys still point at the same question.
+  assert.equal(BY_ID['s.plants'].rows[0][0], 'Which part of a plant takes in water from the soil?');
+  assert.equal(BY_ID['s.matter'].explore, 'https://phet.colorado.edu/en/simulations/states-of-matter-basics');
   const packed = gzipSync(Buffer.from(JSON.stringify(DATA))).toString('base64');
   assert.deepEqual(await unpack(packed), DATA);
 });

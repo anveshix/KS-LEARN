@@ -14,9 +14,12 @@ import { extendDeep } from './deep-store.js';
 import * as SCI2 from './deep-sci.js';
 import * as LANG2 from './deep-lang.js';
 import * as GEN2 from './deep-gen.js';
+import * as C4A from './c4-think.js';
+import * as C4B from './c4-gk.js';
+import * as C4C from './c4-world.js';
 
 // Deeper packs (Dec 2026): new skills, lessons and misconceptions. Extra fact rows open from deep-store.js.
-const PACKS = [SCI2, LANG2, GEN2];
+const PACKS = [SCI2, LANG2, GEN2, C4A, C4B, C4C];
 Object.assign(MISC, ...PACKS.map(p => p.MISC_NEW || {}));
 
 export const STRAND_INFO = {
@@ -37,8 +40,8 @@ const EXPLORE = {
   's.matter': 'states-of-matter-basics', 's.space': 'gravity-and-orbits', 's.force': 'forces-and-motion-basics', 's.light': 'bending-light',
 };
 export const SKILLS = [...MATH, ...ENGLISH, ...HINDI, ...HINDI_MORE, ...SCIENCE, ...SCIENCE_MORE, ...LOGIC, ...CODE, ...AI_LIT, ...GK, ...GK_MORE, ...SST, ...INTERACTIVE, ...CLASS3, ...ENGLISH_PLUS, ...PACKS.flatMap(p => p.SKILLS_NEW || [])]
-  .map(s => (EXPLORE[s.id] ? { ...s, explore: PHET + EXPLORE[s.id] } : s))
-  .map(extendDeep); // last, so the lazy size and rows getters stay live
+  .map(extendDeep)
+  .map(s => { if (EXPLORE[s.id]) s.explore = PHET + EXPLORE[s.id]; return s; }); // set in place: a copy would freeze the lazy size and rows getters
 // Lesson rule and common mistake, where a skill has them (see lessons-c4.js).
 const ALL_LESSONS = Object.assign({}, LESSONS, ...PACKS.map(p => p.LESSONS_NEW || {}));
 for (const sk of SKILLS) if (ALL_LESSONS[sk.id]) Object.assign(sk, ALL_LESSONS[sk.id]);
