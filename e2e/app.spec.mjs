@@ -431,3 +431,37 @@ test('Heart Trail opens from the packed build and keeps feelings off the device'
   expect(JSON.stringify(life)).not.toContain('breaths');
   await assertNoOverflow(page);
 });
+
+test('Code Studio plays like a game and fits phone, tablet and laptop screens', async ({ page }) => {
+  await boot(page);
+  for (const [width, height] of [[360, 740], [390, 844], [820, 1180], [1366, 768], [1920, 1080]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/ks-learn.html#studio');
+    await expect(page.locator('.cs-guide')).toBeVisible();
+    await assertNoOverflow(page);
+    const box = await page.locator('canvas.stage').boundingBox();
+    expect(box.y + box.height, `stage fits the first screen at ${width}px`).toBeLessThanOrEqual(height);
+    expect(box.width).toBeGreaterThanOrEqual(Math.min(220, width - 40));
+    await expect(page.locator('.pbtn:visible').first()).toBeVisible();
+  }
+  // Tap a block in, then run it: the sprite draws and the run button comes back.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/ks-learn.html#studio');
+  await page.locator('.pbtn:visible').first().click();
+  await expect(page.locator('.editor .blk')).toHaveCount(1);
+  await page.locator('.runbtn').click();
+  await expect(page.locator('.runbtn')).toBeVisible();
+  // A mission: hint first, then the worked answer, then a three-star finish that is saved.
+  await page.locator('.qnode').filter({ hasText: 'The square' }).click();
+  await page.locator('.cs-guide').getByRole('button', { name: /Hint/ }).click();
+  await page.locator('.cs-guide').getByRole('button', { name: /Show an answer/ }).click();
+  await page.locator('.runbtn').click();
+  await expect(page.locator('.cs-win')).toBeVisible();
+  await expect(page.locator('.cs-win .wstars')).toHaveAttribute('aria-label', '3 / 3 ★');
+  await assertNoOverflow(page);
+  const st = await stateOf(page);
+  expect(st.code.done.square).toBeTruthy();
+  expect(st.code.best.square).toBe(3);
+  await page.locator('.cs-win').getByRole('button', { name: /Next mission/ }).click();
+  await expect(page.locator('.cs-win')).toBeHidden();
+});

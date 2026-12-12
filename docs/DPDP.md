@@ -215,6 +215,7 @@ learning continues. Every renewal appends to `audit`.
 ## Code Studio gallery
 
 - **Purpose:** let the child keep up to 8 of their own block programs (name, date, blocks; never pictures or screenshots) and replay them. Stored on-device in `state.code.gallery`, rebuilt by `sanitize`, included in exports and erased with "delete all data". Nothing is shared or sent. Names are free text typed by the child, so the parent area's export is the only way they leave the device.
+- **Game settings:** the best 1–3 star rating per mission (`state.code.best`, mission ids and numbers only) and the sound on/off choice (`state.code.quiet`) are kept on-device so the quest path can show progress; both are rebuilt by `sanitize` and erased with "delete all data".
 
 ## Encyclopedia "Think" questions
 

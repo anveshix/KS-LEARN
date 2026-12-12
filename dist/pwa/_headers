@@ -1,5 +1,5 @@
 /*
-  Content-Security-Policy: default-src 'none'; script-src 'sha256-c3T1OFA3pU2rbDKhMuXb3qNDNX+W1pSFl5XBdujhDS8='; style-src 'sha256-ukfVPmpSY+tLhvmU/27IU/tMupao/FPZwhGk7girFrc='; base-uri 'none'; form-action 'none'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'sha256-PJJRUQYMQb/S0EmKSIKCLeAk0hUsqmof7sD8tEvek6A='; style-src 'sha256-/dTH7hLySeRe36Dcfn1qli1sM/pJdcEJ5QuBN4PHEH8='; base-uri 'none'; form-action 'none'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: no-referrer

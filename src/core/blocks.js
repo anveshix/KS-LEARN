@@ -30,7 +30,7 @@ export const BLOCK_IDS = Object.keys(BLOCKS);
 export const CATS = { go: L('Move', 'चलो'), ctl: L('Loop', 'दोहराव'), pen: L('Pen', 'कलम'), fx: L('Effects', 'प्रभाव'), var: L('Step', 'कदम') };
 export const BG = { night: '#10142b', sky: '#cfe8ff', sunset: '#ffb199', mint: '#d5f5e3', white: '#ffffff' };
 
-export const LIMITS = { cmds: 3000, perList: 60, total: 150, depth: 3 };
+export const LIMITS = { cmds: 3000, perList: 60, total: 150, depth: 3, trace: 4000 };
 export const blocksFor = cls => BLOCK_IDS.filter(k => BLOCKS[k].cls <= cls);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
@@ -59,7 +59,9 @@ export function countBlocks(p) { let n = 0; for (const b of p) n += 1 + (b.b ? c
 
 const rad = d => d * Math.PI / 180;
 export function compile(prog) {
-  const o = { cmds: [], lines: 0, stamps: 0, sparks: 0, colors: new Set(), shapes: new Set(), uses: new Set(), lens: [], depth: 0, kal: 1, maxKal: 1, turn: 0, over: false, closed: false, start: null, end: { x: 0, y: 0 } };
+  // trace: one pose per block the sprite runs ({ x, y, a, d: pen down, n: drawing commands so far, b: the block }).
+  // The studio animates from it and lights up the running block; checks never read it.
+  const o = { cmds: [], trace: [], lines: 0, stamps: 0, sparks: 0, colors: new Set(), shapes: new Set(), uses: new Set(), lens: [], depth: 0, kal: 1, maxKal: 1, turn: 0, over: false, closed: false, start: null, end: { x: 0, y: 0 } };
   let x = 0, y = 0, a = 0, down = true, col = 'blue', size = 4, step = 10, kal = 1, hue = 0;
   const push = c => { if (o.cmds.length >= LIMITS.cmds) { o.over = true; return false; } o.cmds.push(c); return true; };
   const hex = () => col === 'rainbow' ? `hsl(${(hue = (hue + 14) % 360)} 85% 55%)` : COLORS[col];
@@ -68,6 +70,7 @@ export function compile(prog) {
     for (const b of list) {
       if (o.over) return;
       o.uses.add(b.t);
+      const pose = () => { if (o.trace.length < LIMITS.trace) o.trace.push({ x, y, a, d: down, n: o.cmds.length, b }); };
       switch (b.t) {
         case 'move': case 'movestep': {
           const d = b.t === 'move' ? b.v : step, nx = x + d * Math.sin(rad(a)), ny = y - d * Math.cos(rad(a));
@@ -91,10 +94,12 @@ export function compile(prog) {
         case 'stamp': if (push({ k: 'stamp', x, y, shape: b.v, c: hex(), s: 10 + size * 3, a, kal })) { o.stamps++; o.shapes.add(b.v); o.colors.add(col); } break;
         case 'spark': if (push({ k: 'spark', x, y, c: hex(), kal })) o.sparks++; break;
         case 'repeat':
+          pose();
           for (let i = 0; i < b.v && !o.over; i++) walk(b.b || [], depth + 1);
           break;
         default: break;
       }
+      if (b.t !== 'repeat') pose();
     }
   };
   walk(Array.isArray(prog) ? prog : [], 0);
@@ -139,6 +144,20 @@ export function complete(state, id, day) {
   if (c.done[id]) return 0;
   c.done[id] = day; state.stars = (state.stars || 0) + m.stars; return m.stars;
 }
+// Star rating for one clear: 3 for code as short as the worked answer, 2 for a few blocks more, 1 otherwise.
+// Only shown and remembered as a best; the reward stars above are still paid once.
+export function rate(prog, id) {
+  const m = missionById(id); if (!m) return 0;
+  const n = countBlocks(cleanProgram(prog)), par = countBlocks(m.sol);
+  return n <= par ? 3 : n <= par + 3 ? 2 : 1;
+}
+export function recordBest(state, id, r) {
+  if (!missionById(id) || !(r >= 1 && r <= 3)) return false;
+  const c = state.code || (state.code = { done: {}, gallery: [] }), b = c.best || (c.best = {});
+  if ((b[id] || 0) >= r) return false;
+  b[id] = r; return true;
+}
+export const parFor = id => { const m = missionById(id); return m ? countBlocks(m.sol) : 0; };
 // Class-4+ coding skills in the skill map and the studio mission that practises the same idea.
 export const SKILL_MISSION = { 'c.seq': 'line', 'c.loop_robot': 'square', 'c.vars': 'spiral', 'c.loop': 'flower' };
 export const MISSION_SKILL = Object.fromEntries(Object.entries(SKILL_MISSION).map(([k, v]) => [v, k]));
