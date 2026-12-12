@@ -58,6 +58,8 @@ async function boot() {
   primeEncyclopedia((await import('../src/content/encyclopedia.js')).ROWS);
   const { primeLife } = await import('../src/ui/life-ui.js');
   primeLife((await import('../tools/life-pack.mjs')).lifeData());
+  const { primeFables } = await import('../src/ui/fables-ui.js');
+  primeFables((await import('../tools/fable-pack.mjs')).FABLES);
   await import('../src/ui/app.js');
   await new Promise(r => setTimeout(r, 30));
   window.eval(axe.source);
@@ -80,7 +82,7 @@ async function scan(context = window.document.body) {
 }
 
 test('every core route has zero axe violations', async () => {
-  for (const route of ['home', 'map', 'study', 'grow', 'labs', 'parent', 'wellbeing', 'quests', 'stories', 'encyclopedia', 'english', 'word-garden', 'progress', 'studio', 'life', 'life/talk', 'life/talk/listen', 'life/self', 'life/self/calm']) {
+  for (const route of ['home', 'map', 'study', 'grow', 'labs', 'parent', 'wellbeing', 'quests', 'stories', 'encyclopedia', 'english', 'word-garden', 'progress', 'studio', 'life', 'life/talk', 'life/talk/listen', 'life/self', 'life/self/calm', 'fables', 'fables/fable.monkey_croc']) {
     await go(route);
     assert.ok(window.document.querySelector('#app').children.length > 0, `${route} rendered`);
     const found = await scan();
@@ -272,4 +274,47 @@ test('Heart Trail: every way at a stop is accessible, and no feeling picked is e
   const saved = JSON.parse(window.localStorage.getItem(Object.keys(window.localStorage).find(k => /ks/.test(k))));
   assert.deepEqual(Object.keys(saved.life.self.name).sort(), ['build', 'play', 'try']);
   assert.ok(!/angry|गुस्सा|jealous|sister|because/i.test(JSON.stringify(saved.life.self)), 'no feeling, choice or sentence is stored');
+});
+
+test('Story Time runs end to end like a child would use it, with no axe violations', async () => {
+  const { FABLES } = await import('../tools/fable-pack.mjs');
+  const f = FABLES.find(x => x.id === 'fable.monkey_croc');
+  const { load } = await import('../src/core/store.js');
+  const doc = window.document;
+  const btn = re => [...doc.querySelectorAll('.fb-stage button')].find(b => re.test(b.textContent));
+  const stars0 = load(window.localStorage).state.stars || 0;
+  await go('fables/' + f.id);
+  btn(/Read it myself/).click();
+  for (let i = 0; i < f.pages.length; i++) {
+    assert.ok(doc.querySelector('.fb-text'), `page ${i} shows the words`);
+    btn(i < f.pages.length - 1 ? /Next/ : /What the story teaches/).click();
+  }
+  assert.ok(doc.querySelector('.fb-moral'), 'moral shown');
+  { const v = await scan(); assert.equal(v.length, 0, v.join(' | ')); }
+  btn(/listening check/).click();
+  for (const [qi, q] of f.listen.entries()) {
+    const opts = [...doc.querySelectorAll('.fb-option')];
+    if (qi === 0) {
+      // A miss: no score, a kind "not yet", help to hear or read that part, then a brave retry.
+      opts[(q.answer + 1) % 3].click();
+      assert.ok(doc.querySelector('.fb-notyet'), 'not yet shown');
+      { const v = await scan(); assert.equal(v.length, 0, 'miss screen: ' + v.join(' | ')); }
+      btn(/Read that part/).click();
+      assert.ok(doc.querySelector('.fb-part'), 'that part is shown');
+    }
+    opts[q.answer].click();
+    assert.ok(doc.querySelector('.fb-yes'), `question ${qi} praised`);
+    doc.querySelector('.fb-feedback button').click();
+  }
+  assert.match(doc.querySelector('.fb-score-n').textContent, /^3\/4$/, 'only first tries score');
+  btn(/speaking voice/).click();
+  for (let i = 0; i < f.speak.length; i++) btn(/I said it/).click();
+  assert.ok(doc.querySelector('.fb-done'), 'champion screen');
+  { const v = await scan(); assert.equal(v.length, 0, 'finish screen: ' + v.join(' | ')); }
+  const st = load(window.localStorage).state;
+  const rec = st.fables[f.id];
+  assert.ok(rec.read && rec.heard && rec.spoke, 'all three steps saved');
+  assert.equal(rec.best, 3);
+  assert.equal(rec.brave, 1, 'the retry counts as a brave try');
+  assert.equal((st.stars || 0) - stars0, 1 + 3 + 2, 'read 1, three first-try answers 3, speaking 2');
 });

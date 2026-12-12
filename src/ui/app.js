@@ -41,6 +41,7 @@ import { checkPlan, boosterPlan, applyCheck } from '../core/english.js';
 import { createWellbeingUI } from './wellbeing-ui.js';
 import { createQuestsUI } from './quests-ui.js';
 import { createStoriesUI } from './stories-ui.js';
+import { createFablesUI } from './fables-ui.js';
 import { createLifeUI } from './life-ui.js';
 import { labSummary } from '../core/labs.js';
 import { verifyConsent, purposeOn, setChildDetails } from '../core/consent.js';
@@ -118,6 +119,7 @@ const questsUI = createQuestsUI(uiCtx());
 const storiesUI = createStoriesUI(uiCtx());
 const lifeUI = createLifeUI({ ...uiCtx(), speak: x => voice.speak(x), canSpeak: () => voice.available() });
 const encUI = createEncyclopediaUI(uiCtx());
+const fablesUI = createFablesUI({ ...uiCtx(), speak: x => voice.speak(x), canSpeak: () => voice.available(), stopSpeak: () => voice.stop() });
 const studyUI = createStudyUI({ ...uiCtx(), getSkills: () => skills, unlocked, strandName: s => strandName(s) });
 const studioUI = createStudioUI({ ...uiCtx(), getSkills: () => skills });
 const progUI = createProgressUI({ ...uiCtx(), getSkills: () => skills });
@@ -358,7 +360,7 @@ function rewardLines(r) {
   return out;
 }
 function celebrate(r) {
-  const sheetEl = h('div', { class: 'sheet' },
+  const sheetEl = h('div', { class: 'sheet', 'aria-label': u(T.awesome) },
     h('section', { class: 'card sheet-body celebrate' }, h('div', { class: 'eyebrow' }, u(T.awesome)), rewardLines(r),
       h('button', { class: 'btn primary big', id: 'cel-ok' }, u(T.gotIt))));
   const ok = sheetEl.querySelector('#cel-ok');
@@ -425,7 +427,7 @@ function viewHome() {
       h('p', { class: 'muted small' }, t(offscreenToday())),
       h('a', { class: 'btn', href: '#quests' }, u(L('Choose a quest', 'लक्ष्य चुनो')))));
   const explore = h('section', { class: 'home-sec', 'aria-label': u(L('Explore', 'खोजो')) }, h('h2', { class: 'sec-h' }, u(L('Explore', 'खोजो'))),
-    h('div', { class: 'xgrid' }, xtile('study', '🧠', u(L('Study cards & mind map', 'अध्ययन कार्ड और माइंड मैप')), u(L('Concepts and recall', 'अवधारणाएँ और याद करना'))), progUI.homeTile(), studioUI.homeTile(), engUI.homeTile(), encUI.homeTile(), xtile('labs', '🔭', u(T.labs), `${labSum.done}/${labSum.total}`), storiesUI.homeTile(), lifeUI.homeTile(), wellbeingUI.homeTile()));
+    h('div', { class: 'xgrid' }, fablesUI.homeTile(), xtile('study', '🧠', u(L('Study cards & mind map', 'अध्ययन कार्ड और माइंड मैप')), u(L('Concepts and recall', 'अवधारणाएँ और याद करना'))), progUI.homeTile(), studioUI.homeTile(), engUI.homeTile(), encUI.homeTile(), xtile('labs', '🔭', u(T.labs), `${labSum.done}/${labSum.total}`), storiesUI.homeTile(), lifeUI.homeTile(), wellbeingUI.homeTile()));
   const masteredN = skills.filter(sk => state.skills[sk.id] && state.skills[sk.id].m).length;
   const got = Object.keys(state.rw.badges).length;
   const more = h('details', { class: 'card more' },
@@ -877,7 +879,7 @@ function viewParent() {
   const askCard = h('section', { class: 'card' }, h('div', { class: 'eyebrow' }, u(T.asks)),
     asks.length ? h('ul', { class: 'asks' }, asks.map(a => h('li', {}, h('span', {}, `${a.d} · ${byId[a.s] ? t(byId[a.s].title) : a.s}: ${a.q}`),
       h('button', { class: 'btn small', onclick: () => { a.done = true; persist(); viewParent(); } }, u(T.resolved))))) : h('p', { class: 'muted' }, u(T.noAsks)));
-  mount(header(), h('main', { class: 'wrap' }, h('h1', { class: 'page-h' }, u(T.parent)), accountFlow.card(), flow.card(), wellbeingUI.parentCard(), progUI.parentCard(viewParent), lifeUI.parentCard(), week, model, helpCard, askCard, mist, road, settingsCard(), pinCard(), packsCard(), backupCard(),
+  mount(header(), h('main', { class: 'wrap' }, h('h1', { class: 'page-h' }, u(T.parent)), accountFlow.card(), flow.card(), wellbeingUI.parentCard(), progUI.parentCard(viewParent), lifeUI.parentCard(), fablesUI.parentCard(), week, model, helpCard, askCard, mist, road, settingsCard(), pinCard(), packsCard(), backupCard(),
     h('button', { class: 'btn ghost', onclick: () => { parentOpen = false; go('home'); } }, u(T.lockParent))), nav('parent'));
 }
 function settingsCard() {
@@ -1068,6 +1070,8 @@ function render() {
   if (r === 'grow') return viewGrow();
   if (r === 'wellbeing') return wellbeingUI.viewWellbeing();
   if (r === 'quests') return questsUI.viewQuests();
+  if (r === 'fables') return fablesUI.viewFables();
+  if (r.startsWith('fables/')) return fablesUI.viewFable(r.slice(7));
   if (r === 'stories') return storiesUI.viewStories();
   if (r.startsWith('stories/')) return storiesUI.viewStory(r.slice(8));
   if (r === 'life' || r.startsWith('life/')) return lifeUI.view(r);

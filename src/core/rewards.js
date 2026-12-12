@@ -38,6 +38,9 @@ export const BADGES = [
   { id: 'hard25', icon: '🏔️', name: L('Challenge Climber', 'चुनौती पर्वतारोही'), desc: L('Get 25 challenge questions right', '25 चुनौती प्रश्न सही करो'), ok: c => c.hard >= 25 },
   { id: 'story1', icon: '📖', name: L('Story Traveller', 'कहानी का सफ़र'), desc: L('Finish your first moral story', 'पहली नैतिक कहानी पूरी करो'), ok: c => c.stories >= 1 },
   { id: 'story3', icon: '🪔', name: L('Three Lamps', 'तीन दीप'), desc: L('Finish three moral stories', 'तीन नैतिक कहानियाँ पूरी करो'), ok: c => c.stories >= 3 },
+  { id: 'fable1', icon: '📜', name: L('Story Ears', 'कहानी वाले कान'), desc: L('Finish your first Story Time fable: listen, answer and speak', 'कथा-माला की पहली कहानी पूरी करो: सुनो, उत्तर दो और बोलो'), ok: c => c.fables >= 1 },
+  { id: 'fable10', icon: '🐘', name: L('Panchatantra Pro', 'पंचतंत्र के उस्ताद'), desc: L('Finish ten Story Time fables', 'कथा-माला की दस कहानियाँ पूरी करो'), ok: c => c.fables >= 10 },
+  { id: 'braveears', icon: '👂', name: L('Brave Ears', 'बहादुर कान'), desc: L('Make 10 brave tries in Story Time', 'कथा-माला में 10 बहादुर कोशिशें करो'), ok: c => c.braveTries >= 10 },
   { id: 'quest1', icon: '🧭', name: L('Own Compass', 'अपनी दिशा'), desc: L('Choose and finish a daily quest', 'दैनिक लक्ष्य चुनकर पूरा करो'), ok: c => c.quests >= 1 },
   { id: 'quest5', icon: '🗺️', name: L('Five Roads', 'पाँच राहें'), desc: L('Finish five daily quests', 'पाँच दैनिक लक्ष्य पूरे करो'), ok: c => c.quests >= 5 },
 ];
@@ -85,6 +88,8 @@ export function settle(state, { stats = null, completed = false, day, streakNow,
     calm: state.wellbeing ? state.wellbeing.breaks || 0 : 0,
     stories: state.stories ? Object.values(state.stories).filter(r => r && r.done).length : 0,
     quests: state.quests ? state.quests.total || 0 : 0,
+    fables: state.fables ? Object.values(state.fables).filter(r => r && r.read && r.heard && r.spoke).length : 0,
+    braveTries: state.fables ? Object.values(state.fables).reduce((a, r) => a + ((r && r.brave) || 0), 0) : 0,
     passes: rw.passes || 0, brave: rw.brave || 0, hard: rw.hard || 0,
   };
   for (const b of BADGES) if (!rw.badges[b.id] && b.ok(ctx)) { rw.badges[b.id] = day; out.badges.push(b.id); }

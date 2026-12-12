@@ -1,6 +1,6 @@
 {
   "name": "ks-learn",
-  "version": "2.11.0",
+  "version": "2.12.0",
   "private": true,
   "type": "module",
   "description": "KS-LEARN: an offline-first personal mastery-practice app (Hindi/English), classes 3 to 7",
