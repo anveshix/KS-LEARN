@@ -262,34 +262,39 @@ test('study hub shows concept cards, connected mind map and recall flashcards wi
   await expect(page.locator('.card.q, .card.lesson')).toBeVisible();
 });
 
-test('word garden supports vocabulary lookup and reading checks without changing learner evidence', async ({ page }) => {
+test('word garden supports lookup, a graded reading with stars, and keeps learner evidence unchanged', async ({ page }) => {
   await boot(page);
   const before = await stateOf(page);
   await page.locator('a[href="#english"]').click();
   await page.getByRole('button', { name: 'Open Word Garden' }).click();
   await expect(page.getByRole('heading', { name: 'Word Garden & Reading' })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Listen:/ })).toHaveCount(0); // optional read-aloud was not consented
+  await expect(page.locator('#wg-wod')).toBeVisible();
   await page.locator('#wg-search').fill('नन्हा');
   await expect(page.locator('.wg-word').filter({ hasText: 'tiny' })).toBeVisible();
   await page.locator('#wg-search').fill('curious');
   await expect(page.locator('.wg-word[open]')).toContainText('wanting to know');
-  await page.getByRole('button', { name: 'Reading practice' }).click();
+  await page.locator('#wg-mode-reading').click();
+  await expect(page.locator('.wg-read')).toHaveCount(21);
+  await page.locator('.wg-read[data-id="garden"]').click();
   await expect(page.locator('.wg-sentences li')).toHaveCount(4);
-  await page.getByRole('button', { name: 'Check answer' }).click();
-  await expect(page.getByRole('status')).toContainText('Choose an answer first');
-  await page.getByLabel('A red kite').check();
-  await page.getByRole('button', { name: 'Check answer' }).click();
-  await expect(page.getByRole('status')).toContainText('Not quite');
-  await page.getByLabel('A green shoot').check();
-  await page.getByRole('button', { name: 'Check answer' }).click();
-  await expect(page.getByRole('status')).toContainText('Good thinking');
+  await page.locator('#wg-start').click();
+  await page.locator('.wg-opt', { hasText: 'A red kite' }).click();
+  await expect(page.locator('.feedback.note')).toContainText('Not yet');
+  await page.locator('.wg-opt', { hasText: 'A green shoot' }).click();
+  await page.getByRole('button', { name: /^Next/ }).click();
+  await page.locator('.wg-opt', { hasText: 'Mina plants it and gives it water' }).click();
+  await page.getByRole('button', { name: /^Next/ }).click();
+  await page.locator('.wg-opt', { hasText: 'very small' }).click();
+  await page.getByRole('button', { name: /^Next/ }).click();
+  await expect(page.getByText('2/3 right on the first try')).toBeVisible();
   for (const width of [320, 390, 768, 1280]) { await page.setViewportSize({ width, height: 800 }); await assertNoOverflow(page); }
-  await page.getByRole('button', { name: 'curious', exact: true }).click();
-  await expect(page.locator('#wg-search')).toHaveValue('curious');
-  expect((await stateOf(page)).skills).toEqual(before.skills);
-  expect((await stateOf(page)).log).toEqual(before.log);
+  const after = await stateOf(page);
+  expect(after.stars).toBe(before.stars + 2);
+  expect(after.wg.read.garden.best).toBe(2);
+  expect(after.skills).toEqual(before.skills);
+  expect(after.log).toEqual(before.log);
 });
-
 
 test('home shows real mission progress, forgiving streak, stars and mini quests', async ({ page }) => {
   const day = iso(new Date());

@@ -149,3 +149,21 @@ Block-based turtle graphics (`src/core/blocks.js`, `src/ui/studio-ui.js`), playe
 ## Encyclopedia diagrams
 
 `src/ui/enc-visuals.js` holds 12 schematic diagrams (Earth's layers, the Moon, rainbow, heart, binary, Tower of Hanoi, pigeonhole, odd-number squares, 3-4-5 triangle, Logo square, Nepal's flag, Gauss pairing). They are drawn with the DOM API, not innerHTML, and keyed by the entry's English title; a test checks each key matches a real entry. Other entries still have only the emoji. Adding more is one function per entry.
+
+## Remaining enrichment (v2.14)
+
+- **Word Garden:** 148 words in 10 themes and 3 levels, 21 graded readings with three kinds of
+  check, a theme word challenge and a word of the day (see [WORD-GARDEN.md](WORD-GARDEN.md)).
+  New content lives in `src/content/word-garden-more.js`; `buildGarden()` checks ids and fields.
+- **Explorer quiz:** 60 questions, 4 for each of the 15 encyclopedia topics
+  (`src/content/enc-quiz.js`). Each item names the exact card it comes from; `validateQuiz()`
+  checks the title exists, the text is bilingual and the answer index is valid. A miss offers
+  "Open the card"; a second miss shows a clue. Stars only for beating your best: 1 per
+  first-try answer, plus 3 the first time all four are right.
+- **Daily quests:** 12 quests. The breathing quest is replaced by "One good pause" (a riddle,
+  a stretch or resting your eyes). New quests cover Talk Time, a brave voice, Story Time, a
+  graded reading, five new words, an Explorer quiz and a 20-question marathon. Brave quests are
+  marked and pay more stars, and the chosen quest has a "Go there now" button.
+- **My Progress:** the Explore journey card now also counts Word Garden readings and words, and
+  Explorer quizzes.
+- **Not changed:** Code Studio (approved as it is in v2.11 PR 21).

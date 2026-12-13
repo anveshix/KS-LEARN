@@ -960,3 +960,13 @@ body { -webkit-tap-highlight-color: transparent; }
 .talk-row.done { border-color: var(--good, #2e7d32); }
 .talk-starters { margin: .2rem 0 .8rem; }
 .talk-starters li { margin: .2rem 0; font-weight: 600; }
+/* Word Garden v2 and the Encyclopedia explorer quiz (v2.14) */
+.wg-opts { display: grid; gap: 8px; margin-block: .6rem; }
+.wg-opt { justify-content: flex-start; text-align: left; min-height: 44px; white-space: normal; }
+.wg-opt.good { border-color: var(--good, #2e7d32); font-weight: 700; }
+.wg-known { margin-inline-start: .5rem; font-size: .8rem; }
+.wg-wod h2 { margin-block: .2rem; }
+.wg-wod input { width: 100%; margin-block: .4rem; }
+.wg-read.done { border-color: var(--good, #2e7d32); }
+.enc-quiz .chips { margin-block: .4rem; }
+.enc-quiz-stage h3 { margin-block: .4rem; }

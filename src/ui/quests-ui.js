@@ -25,8 +25,15 @@ const Q = {
   howMaster: L('A skill counts when you answer it cold, without help.', 'कौशल तब गिना जाता है जब तुम बिना मदद उत्तर दो।'),
   howLab: L('A finished Curiosity Lab counts, with all three questions.', 'तीनों प्रश्नों के साथ पूरी की गई जिज्ञासा लैब गिनी जाती है।'),
   howStory: L('A story counts when you reach an ending and its reflection.', 'कहानी तब गिनी जाती है जब तुम अंत और उसका चिंतन तक पहुँचो।'),
-  howCalm: L('One pause with the breath counts. The calm screen has the timer.', 'साँस के साथ एक विराम गिना जाता है। समय शांति स्क्रीन पर है।'),
-  openCalm: L('Open the calm screen', 'शांति स्क्रीन खोलो'),
+  howCalm: L('Any pause you finish counts: a riddle, a stretch or resting your eyes.', 'कोई भी पूरा किया गया विराम गिना जाता है: पहेली, स्ट्रेचिंग या आँखों को आराम।'),
+  howTalk: L('A Talk Time card counts when you say it in your own words.', 'टॉक टाइम कार्ड तब गिना जाता है जब तुम उसे अपने शब्दों में बोलो।'),
+  howBrave: L('The brave step of any Talk Time card counts. One try is enough.', 'किसी भी टॉक टाइम कार्ड का निडर कदम गिना जाता है। एक कोशिश काफ़ी है।'),
+  howFable: L('A fable counts when you finish its last step: telling it in your words.', 'कथा तब गिनी जाती है जब तुम उसका आखिरी कदम पूरा करो: उसे अपने शब्दों में सुनाना।'),
+  howRead: L('A Word Garden story counts when you finish its three checks.', 'शब्द उद्यान की कहानी तब गिनी जाती है जब तुम उसके तीनों प्रश्न पूरे करो।'),
+  howWords: L('A word counts the first time you get it right on the first try in the Word challenge.', 'शब्द तब गिना जाता है जब शब्द चुनौती में तुम पहली बार में ही सही चुनो।'),
+  howQuiz: L('An explorer quiz counts when you finish its four questions.', 'खोजी प्रश्नोत्तरी तब गिनी जाती है जब तुम उसके चारों प्रश्न पूरे करो।'),
+  brave: L('Brave quest: more stars', 'निडर लक्ष्य: ज़्यादा सितारे'),
+  goThere: L('Go there now', 'अभी वहाँ चलो'),
   growCard: L('Daily quest', 'दैनिक लक्ष्य'),
   growLine: L('Pick one of three goals. Autonomy, not a streak.', 'तीन में से एक लक्ष्य चुनो। अपनी मर्ज़ी, कोई सिलसिला नहीं।'),
   open: L('Choose today\'s quest', 'आज का लक्ष्य चुनो'),
@@ -39,6 +46,10 @@ const Q = {
   notYet: L('Not finished yet. It stays open until the day ends; nothing is taken away.', 'अभी पूरा नहीं। दिन खत्म होने तक खुला है; कुछ छीना नहीं जाता।'),
   valueLine: L('A quest is a direction, not a test.', 'लक्ष्य एक दिशा है, परीक्षा नहीं।'),
 };
+
+// Where each kind of quest is done.
+const WHERE = { questions: 'home', mastered: 'map', labs: 'labs', stories: 'stories', calm: 'wellbeing', talk: 'english',
+  talkBrave: 'english', fables: 'fables', reading: 'word-garden', words: 'word-garden', encq: 'encyclopedia' };
 
 export function createQuestsUI(ctx) {
   const { getState, h, mount, go, header, nav, persist, toast, today, u, t, settleNow, celebrate } = ctx;
@@ -57,6 +68,7 @@ export function createQuestsUI(ctx) {
         h('span', { class: 'quest-ico', 'aria-hidden': 'true' }, def.icon),
         h('span', { class: 'quest-stars' }, `⭐ ${def.stars}`)),
       h('h2', { class: 'quest-offer-h' }, t(def.title)),
+      def.brave ? h('p', { class: 'small quest-brave' }, `🦁 ${u(Q.brave)}`) : null,
       h('p', { class: 'muted small' }, t(def.desc)),
       h('button', { class: 'btn' + (compact ? ' small' : ' primary'), onclick: onPick }, u(Q.choose)));
   }
@@ -69,6 +81,7 @@ export function createQuestsUI(ctx) {
         : h('p', { class: 'muted small' }, u(Q.notYet));
     const how = {
       questions: Q.howQuestions, mastered: Q.howMaster, labs: Q.howLab, stories: Q.howStory, calm: Q.howCalm,
+      talk: Q.howTalk, talkBrave: Q.howBrave, fables: Q.howFable, reading: Q.howRead, words: Q.howWords, encq: Q.howQuiz,
     }[prog.def.metric];
     return h('section', { class: 'card quest-chosen' + (prog.done ? ' done' : '') + (prog.complete ? ' full' : '') },
       h('div', { class: 'quest-chosen-grid' },
@@ -120,10 +133,10 @@ export function createQuestsUI(ctx) {
           h('p', { class: 'muted small' }, u(Q.changeNote)),
           h('div', { class: 'quest-offers compact' }, offers.filter(def => def.id !== prog.def.id).map(def => offerCard(def, () => pick(def.id), true)))));
       }
-      if (prog.def.metric === 'calm' && !prog.done) {
+      const where = WHERE[prog.def.metric];
+      if (where && !prog.done && !prog.complete) {
         body.push(h('section', { class: 'card quest-nudge' },
-          h('p', {}, u(Q.howCalm)),
-          h('button', { class: 'btn primary', onclick: () => go('wellbeing') }, `🌬️ ${u(Q.openCalm)}`)));
+          h('button', { class: 'btn primary', onclick: () => go(where) }, `${prog.def.icon} ${u(Q.goThere)}`)));
       }
     }
     mount(header(), h('main', { class: 'wrap narrow' }, head, body), nav('grow'));

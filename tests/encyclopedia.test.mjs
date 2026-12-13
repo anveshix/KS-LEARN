@@ -56,3 +56,24 @@ test('every diagram belongs to a real encyclopedia entry', () => {
   assert.ok(VISUAL_TITLES.length >= 12);
   for (const t of VISUAL_TITLES) assert.ok(titles.has(t), `no entry titled "${t}"`);
 });
+
+test('explorer quiz: four questions a topic, each found on a real card; stars only for beating the best', async () => {
+  const { ENC_QUIZ } = await import('../src/content/enc-quiz.js');
+  const { ROWS } = await import('../src/content/encyclopedia.js');
+  const { toEntries } = await import('../src/core/encyclopedia.js');
+  const { validateQuiz, quizCats, markQuiz, sanitizeQuiz, quizSummary, QUIZ_N, QUIZ_TOPICS } = await import('../src/core/enc-quiz.js');
+  const { freshState, sanitize } = await import('../src/core/store.js');
+  assert.deepEqual(validateQuiz(ENC_QUIZ, toEntries(ROWS)), []);
+  assert.equal(quizCats(ENC_QUIZ).length, QUIZ_TOPICS);
+  for (const k of [0, 1, 2]) assert.ok(ENC_QUIZ.filter(q => q.answer === k).length >= 15, 'right answers are spread');
+  const st = freshState(), day = '2026-12-13';
+  assert.equal(markQuiz(st, 'sp', 2, day), 2);
+  assert.equal(markQuiz(st, 'sp', 1, day), 0);
+  assert.equal(markQuiz(st, 'sp', QUIZ_N, day), 2 + 3);
+  assert.equal(markQuiz(st, 'sp', QUIZ_N, day), 0);
+  assert.equal(markQuiz(st, 'BAD', 4, day), 0);
+  const back = sanitize(JSON.parse(JSON.stringify({ ...st, enc: { ...st.enc, quiz: { ...st.enc.quiz, zz: { best: 99, day }, q1: { best: 1, day: 'x' } } } })));
+  assert.deepEqual(back.enc.quiz, { sp: { best: 4, day }, zz: { best: 0, day } });
+  assert.deepEqual(sanitizeQuiz(null), {});
+  assert.deepEqual(quizSummary(back), { total: QUIZ_TOPICS, done: 2, perfect: 1 });
+});
