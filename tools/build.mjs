@@ -12,6 +12,7 @@ import { packEncyclopedia } from './enc-pack.mjs';
 import { packLife } from './life-pack.mjs';
 import { packFables } from './fable-pack.mjs';
 import { packStories } from './story-pack.mjs';
+import { packGarden, packEncQuiz } from './extra-pack.mjs';
 import { gzipSync } from 'node:zlib';
 import DEEP from '../src/content/deep-rows-data.js';
 const packDeep = () => gzipSync(Buffer.from(JSON.stringify(DEEP)), { level: 9 }).toString('base64');
@@ -27,6 +28,10 @@ const encPlugin = { name: 'enc-packed', setup(b) {
   b.onLoad({ filter: /.*/, namespace: 'fables' }, () => ({ contents: `export default ${JSON.stringify(packFables())};`, loader: 'js' }));
   b.onResolve({ filter: /stories-packed\.js$/ }, () => ({ path: 'stories-packed', namespace: 'stories' }));
   b.onLoad({ filter: /.*/, namespace: 'stories' }, () => ({ contents: `export default ${JSON.stringify(packStories())};`, loader: 'js' }));
+  b.onResolve({ filter: /wg-packed\.js$/ }, () => ({ path: 'wg-packed', namespace: 'wg' }));
+  b.onLoad({ filter: /.*/, namespace: 'wg' }, () => ({ contents: `export default ${JSON.stringify(packGarden())};`, loader: 'js' }));
+  b.onResolve({ filter: /encq-packed\.js$/ }, () => ({ path: 'encq-packed', namespace: 'encq' }));
+  b.onLoad({ filter: /.*/, namespace: 'encq' }, () => ({ contents: `export default ${JSON.stringify(packEncQuiz())};`, loader: 'js' }));
   // Deep fact rows: ship packed, open at start (src/content/deep-store.js).
   b.onResolve({ filter: /deep-rows-(data|packed)\.js$/ }, a => ({ path: a.path.includes('data') ? 'data' : 'packed', namespace: 'deep' }));
   b.onLoad({ filter: /.*/, namespace: 'deep' }, a => ({ contents: `export default ${a.path === 'data' ? 'null' : JSON.stringify(packDeep())};`, loader: 'js' }));

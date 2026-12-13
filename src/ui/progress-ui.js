@@ -11,6 +11,8 @@ import { storySummary } from '../core/stories.js';
 import { labSummary } from '../core/labs.js';
 import { lifeSummary } from '../core/life.js';
 import { talkSummary } from '../core/talk.js';
+import { wgSummary, GARDEN_SIZE } from '../core/word-garden.js';
+import { quizSummary } from '../core/enc-quiz.js';
 
 const S = {
   title: L('My Progress', 'मेरी प्रगति'),
@@ -33,6 +35,7 @@ const S = {
   journey: L('My Explore journey', 'मेरी खोज-यात्रा'),
   journeyNote: L('Every corner of Explore, in one place. Hard things give more stars.', 'Explore का हर कोना एक जगह। कठिन काम पर ज़्यादा सितारे।'),
   corners: {
+    reading: L('Word Garden readings', 'शब्द उद्यान के पाठ'), quiz: L('Explorer quizzes', 'खोजी प्रश्नोत्तरी'),
     fables: L('Story Time', 'कथा-माला'), stories: L('Story paths', 'कहानी के रास्ते'), labs: L('Curiosity Labs', 'जिज्ञासा लैब'),
     life: L('Life skills stops', 'जीवन कौशल पड़ाव'), talk: L('Talk Time', 'Talk Time'),
   },
@@ -40,6 +43,7 @@ const S = {
   nextBrave: L('Next brave step', 'अगला बहादुर कदम'),
   go: L('Go', 'चलो'),
   braveTalks: L('brave voice', 'बहादुर आवाज़'),
+  wordsYours: L('words yours', 'शब्द तुम्हारे'), perfectQuiz: L('all four right', 'चारों सही'),
   start: L('Start with one small step. Every corner is waiting for you.', 'एक छोटे कदम से शुरू करो। हर कोना तुम्हारा इंतज़ार कर रहा है।'),
   needCoins: L('Not enough coins yet', 'अभी सिक्के कम हैं'),
   p: {
@@ -119,13 +123,15 @@ export function createProgressUI(ctx) {
 
   // Explore at a glance: one row per corner, praise for the strongest, one brave next step.
   function journeyCard(st) {
-    const f = fableSummary(st), sp = storySummary(st), lb = labSummary(st), lf = lifeSummary(st), tk = talkSummary(st);
+    const f = fableSummary(st), sp = storySummary(st), lb = labSummary(st), lf = lifeSummary(st), tk = talkSummary(st), wg = wgSummary(st), qz = quizSummary(st);
     const rows = [
       { id: 'fables', ico: '📖', route: 'fables', done: f.done, total: f.total },
       { id: 'stories', ico: '🧭', route: 'stories', done: sp.done, total: sp.total },
       { id: 'labs', ico: '🔬', route: 'labs', done: lb.done, total: lb.total },
       { id: 'life', ico: '🌱', route: 'life', done: lf.done, total: lf.stops },
       { id: 'talk', ico: '🎤', route: 'english', done: tk.said, total: tk.total, extra: `🦁 ${tk.brave} ${u(S.braveTalks)}` },
+      { id: 'reading', ico: '🌻', route: 'word-garden', done: wg.read, total: GARDEN_SIZE.readings, extra: `🔤 ${wg.known} ${u(S.wordsYours)}` },
+      { id: 'quiz', ico: '🔎', route: 'encyclopedia', done: qz.done, total: qz.total, extra: `★ ${qz.perfect} ${u(S.perfectQuiz)}` },
     ].filter(r => r.total > 0).map(r => ({ ...r, pct: r.done / r.total }));
     const started = rows.filter(r => r.done > 0);
     const best = started.slice().sort((a, b) => b.pct - a.pct)[0];

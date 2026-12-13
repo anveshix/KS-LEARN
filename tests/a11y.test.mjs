@@ -62,6 +62,10 @@ async function boot() {
   primeFables((await import('../tools/fable-pack.mjs')).FABLES);
   const { primeStories } = await import('../src/ui/stories-ui.js');
   primeStories((await import('../tools/story-pack.mjs')).STORIES);
+  const { primeWordGarden } = await import('../src/ui/word-garden-ui.js');
+  primeWordGarden((await import('../tools/extra-pack.mjs')).gardenData());
+  const { primeEncQuiz } = await import('../src/ui/encyclopedia-ui.js');
+  primeEncQuiz((await import('../src/content/enc-quiz.js')).ENC_QUIZ);
   await import('../src/ui/app.js');
   await new Promise(r => setTimeout(r, 30));
   window.eval(axe.source);
@@ -104,7 +108,7 @@ test('study mind map and flashcard have no axe violations', async () => {
 test('My Progress shows the Explore journey with a brave next step', async () => {
   await go('progress');
   const txt = window.document.body.textContent;
-  for (const w of ['My Explore journey', 'Story Time', 'Story paths', 'Curiosity Labs', 'Talk Time', 'Next brave step']) assert.ok(txt.includes(w), w);
+  for (const w of ['My Explore journey', 'Story Time', 'Story paths', 'Curiosity Labs', 'Talk Time', 'Word Garden readings', 'Explorer quizzes', 'Next brave step']) assert.ok(txt.includes(w), w);
 });
 
 test('flashcards: reveal, then rate "not yet" adds the skill to practise next, saving nothing', async () => {
@@ -120,11 +124,84 @@ test('flashcards: reveal, then rate "not yet" adds the skill to practise next, s
   assert.equal(found.length, 0, found.join(' | '));
 });
 
-test('word garden reading mode has no axe violations', async () => {
-  await go('word-garden');
-  window.document.querySelector('#wg-mode-reading').click();
-  const found = await scan();
-  assert.equal(found.length, 0, found.join(' | '));
+test('word garden: every mode, a full reading with stars, the challenge and the word of the day', async () => {
+  const doc = window.document, tick = () => new Promise(r => setTimeout(r, 0));
+  await go('word-garden'); await tick();
+  assert.ok(doc.querySelector('.wg-wod'), 'word of the day');
+  assert.equal((await scan()).length, 0, 'words mode');
+  // A theme chip narrows the list.
+  [...doc.querySelectorAll('.chip')].find(b => b.textContent.includes('Food')).click(); await tick();
+  assert.ok(doc.querySelectorAll('.wg-word').length >= 13);
+  // Word of the day: too short, then a real sentence.
+  const w = doc.querySelector('.wg-wod h2').firstChild.textContent;
+  doc.querySelector('#wg-wod').value = w;
+  [...doc.querySelectorAll('.wg-wod button')].find(b => b.textContent.includes('Check my sentence')).click();
+  assert.ok(doc.querySelector('.wg-wod .feedback').textContent.includes('longer'));
+  const stars0 = JSON.parse(window.localStorage.getItem('kslearn.v3')).stars || 0;
+  doc.querySelector('#wg-wod').value = `Today I learned the word ${w} at school.`;
+  [...doc.querySelectorAll('.wg-wod button')].find(b => b.textContent.includes('Check my sentence')).click();
+  const afterWod = JSON.parse(window.localStorage.getItem('kslearn.v3'));
+  assert.equal(afterWod.stars, stars0 + 2);
+  assert.equal(JSON.stringify(afterWod).includes('Today I learned'), false, 'the sentence is not saved');
+  // Reading: open a level 3 story, answer all three right first time.
+  doc.querySelector('#wg-mode-reading').click(); await tick();
+  assert.equal((await scan()).length, 0, 'reading list');
+  assert.equal(doc.querySelectorAll('.wg-read').length, 21);
+  const { READINGS_MORE } = await import('../src/content/word-garden-more.js');
+  const r3 = READINGS_MORE.find(r => r.level === 3);
+  doc.querySelector(`.wg-read[data-id="${r3.id}"]`).click(); await tick();
+  doc.querySelector('#wg-start').click();
+  for (const q of r3.qs) {
+    const opts = [...doc.querySelectorAll('.wg-opt')];
+    opts[q.answer].click();
+    assert.equal((await scan()).length, 0, 'check');
+    [...doc.querySelectorAll('.feedback button')].find(b => b.textContent.includes('Next')).click();
+  }
+  const st = JSON.parse(window.localStorage.getItem('kslearn.v3'));
+  assert.equal(st.wg.read[r3.id].best, 3);
+  assert.equal(st.stars, afterWod.stars + 8, 'level 3: 2 a check plus the full bonus');
+  // Word challenge: five questions, a wrong pick first.
+  doc.querySelector('.wg-read') || [...doc.querySelectorAll('button')].find(b => b.textContent.includes('All stories')).click(); await tick();
+  doc.querySelector('#wg-mode-quiz').click(); await tick();
+  doc.querySelector('#wg-quiz-start').click();
+  for (let i = 0; i < 5; i++) {
+    const meaning = doc.querySelector('.wg-quiz h3').firstChild.textContent;
+    const { WORDS_MORE } = await import('../src/content/word-garden-more.js');
+    const { WORDS } = await import('../src/content/word-garden.js');
+    const right = (WORDS_MORE.find(x => x[0] === meaning) || [])[4] || WORDS.find(x => x.id === meaning).meaning;
+    const opts = [...doc.querySelectorAll('.wg-quiz .wg-opt')];
+    if (i === 0) { opts.find(b => !b.textContent.startsWith(right)).click(); assert.ok(doc.querySelector('.wg-quiz .feedback.note')); }
+    opts.find(b => b.textContent.startsWith(right)).click();
+    [...doc.querySelectorAll('.wg-quiz .feedback button')].find(b => b.textContent.includes('Next')).click();
+  }
+  assert.ok(doc.querySelector('.wg-quiz').textContent.includes('4 of 5'));
+  assert.equal(Object.keys(JSON.parse(window.localStorage.getItem('kslearn.v3')).wg.known).length, 4);
+  assert.equal((await scan()).length, 0, 'challenge end');
+});
+
+test('encyclopedia explorer quiz: a miss offers the card, four answers give stars once', async () => {
+  const doc = window.document, tick = () => new Promise(r => setTimeout(r, 0));
+  await go('encyclopedia'); await tick();
+  const { ENC_QUIZ } = await import('../src/content/enc-quiz.js');
+  const items = ENC_QUIZ.filter(q => q.cat === 'an');
+  doc.querySelector('.enc-qcat[data-cat="an"]').click();
+  const before = JSON.parse(window.localStorage.getItem('kslearn.v3')).stars || 0;
+  for (const [i, it] of items.entries()) {
+    const opts = [...doc.querySelectorAll('.enc-quiz .wg-opt')];
+    if (i === 0) {
+      opts[(it.answer + 1) % 3].click();
+      const open = [...doc.querySelectorAll('.enc-quiz .feedback button')].find(b => b.textContent.includes('Open the card'));
+      assert.ok(open, 'the card is offered');
+      const miss = await scan(); assert.equal(miss.length, 0, 'miss: ' + miss.join(' | '));
+    }
+    opts[it.answer].click();
+    [...doc.querySelectorAll('.enc-quiz .feedback button')].find(b => b.textContent.includes('Next')).click();
+  }
+  const st = JSON.parse(window.localStorage.getItem('kslearn.v3'));
+  assert.equal(st.enc.quiz.an.best, 3);
+  assert.equal(st.stars, before + 3);
+  assert.ok(doc.querySelector('.enc-quiz').textContent.includes('3 of 4'));
+  assert.equal((await scan()).length, 0, 'end');
 });
 
 test('the parent gate asks for a PIN with a labelled field', async () => {

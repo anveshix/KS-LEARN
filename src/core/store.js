@@ -15,6 +15,8 @@ import { STORY_ID, storyById } from './stories.js';
 import { sanitizeFables } from './fables.js';
 import { freshLife, sanitizeLife } from './life.js';
 import { sanitizeTalk } from './talk.js';
+import { sanitizeWordGarden } from './word-garden.js';
+import { sanitizeQuiz } from './enc-quiz.js';
 export const STORE_KEY = 'kslearn.v3';
 export const LEGACY_KEY = 'kslearn.v2';       // read once, then migrated; never written again
 export const VERSION = 3;
@@ -23,7 +25,7 @@ export const MAX_IMPORT_BYTES = 3 * 1024 * 1024;
 export const BACKUP_KEYS = ['kslearn.bak1', 'kslearn.bak2'];
 const LIMITS = { log: 6000, days: 4000, asks: 60, packs: 20, skills: 3000 };
 
-export const freshState = () => ({ v: VERSION, profile: null, consent: null, account: null, skills: {}, log: [], days: {}, stars: 0, rw: freshRw(0), eco: freshEco(), code: { done: {}, gallery: [], best: {}, quiet: false }, enc: { pend: {}, seen: {} }, asks: [], packs: [], labs: {}, wellbeing: freshWellbeing(dayKey()), quests: freshQuests(dayKey()), stories: {}, fables: {}, talk: {}, life: freshLife(), lock: { f: 0, until: 0 } });
+export const freshState = () => ({ v: VERSION, profile: null, consent: null, account: null, skills: {}, log: [], days: {}, stars: 0, rw: freshRw(0), eco: freshEco(), code: { done: {}, gallery: [], best: {}, quiet: false }, enc: { pend: {}, seen: {} }, asks: [], packs: [], labs: {}, wellbeing: freshWellbeing(dayKey()), quests: freshQuests(dayKey()), stories: {}, fables: {}, talk: {}, wg: { read: {}, known: {}, wod: '' }, life: freshLife(), lock: { f: 0, until: 0 } });
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/, SKILL_ID = /^[a-z]\.[a-z0-9_]{1,40}$/, WORD = /^[a-z0-9_]{1,40}$/;
 const STRANDS = ['m', 'e', 'h', 's', 'l', 'c', 'g', 't'], LANGS = ['bi', 'hi', 'en'];
@@ -126,6 +128,8 @@ export function sanitize(raw) {
   if (obj(raw.enc)) for (const k of ['pend', 'seen']) if (obj(raw.enc[k])) for (const id of Object.keys(raw.enc[k]).slice(0, 200)) {
     if (/^[a-z]{2}\d{1,3}$/.test(id) && date(raw.enc[k][id])) st.enc[k][id] = raw.enc[k][id];
   }
+  // Explorer quiz: best first-try score per encyclopedia category and the day it was finished.
+  if (obj(raw.enc) && obj(raw.enc.quiz)) st.enc.quiz = sanitizeQuiz(raw.enc.quiz);
   if (obj(raw.code) && obj(raw.code.done)) for (const id of MISSION_IDS) { const d = date(raw.code.done[id]); if (d) st.code.done[id] = d; }
   if (obj(raw.code) && obj(raw.code.best)) for (const id of MISSION_IDS) { const r = int(raw.code.best[id], 0, 3, 0); if (r) st.code.best[id] = r; }
   if (obj(raw.code)) st.code.quiet = raw.code.quiet === true;
@@ -184,6 +188,8 @@ export function sanitize(raw) {
   st.life = sanitizeLife(raw.life);
   // Talk Time: first dates a card was said, and said bravely. Nothing spoken is stored.
   st.talk = sanitizeTalk(raw.talk);
+  // Word Garden: best reading scores, first dates words were known, the last word-of-the-day day.
+  st.wg = sanitizeWordGarden(raw.wg);
   if (obj(raw.lock)) st.lock = { f: int(raw.lock.f, 0, 1000, 0), until: int(raw.lock.until, 0, 8.64e15, 0) };
   return st;
 }
