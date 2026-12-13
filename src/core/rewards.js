@@ -98,4 +98,11 @@ export function settle(state, { stats = null, completed = false, day, streakNow,
   rw.lvl = Math.max(rw.lvl, li);
   return out;
 }
+// Two settle results as one, for rewards earned in one place and shown in another.
+export function mergeRewards(a, b) {
+  if (!a) return b; if (!b) return a;
+  const lv = a.levelUp && b.levelUp ? { from: Math.min(a.levelUp.from, b.levelUp.from), to: Math.max(a.levelUp.to, b.levelUp.to) } : (a.levelUp || b.levelUp || null);
+  return { gold: (a.gold || 0) + (b.gold || 0), bonus: (a.bonus || 0) + (b.bonus || 0), passport: (a.passport || 0) + (b.passport || 0),
+    badges: [...a.badges, ...b.badges.filter(x => !a.badges.includes(x))], levelUp: lv };
+}
 export const isEmpty = r => !r.gold && !r.bonus && !r.passport && !r.badges.length && !r.levelUp;

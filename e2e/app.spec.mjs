@@ -364,7 +364,9 @@ for (const select of [true, false]) {
       await expect(need).toHaveAttribute('aria-pressed', 'false');
       await expect(okay).toHaveAttribute('aria-pressed', 'true');
       await expect(feedback.getByRole('status')).toContainText('Thanks for sharing');
-      expect(await stateOf(page)).toEqual(before);
+      // The 15-second screen-time clock may save between the two reads; that is not feedback.
+      const noClock = st => ({ ...st, wellbeing: undefined });
+      expect(noClock(await stateOf(page))).toEqual(noClock(before));
     } else {
       await expect(feedback.locator('[aria-pressed="true"]')).toHaveCount(0);
     }

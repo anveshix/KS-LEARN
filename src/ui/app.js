@@ -9,7 +9,8 @@ import { load, save, freshState, exportText, parseImport, keepUndo, readUndo, ST
 import { createLease } from '../core/lease.js';
 import { trapFocus } from './dialog.js';
 import { makePin, verifyPin, needsUpgrade, validPin, recordAttempt, lockedFor } from '../core/pin.js';
-import { LEVELS, BADGES, levelInfo, startReward, comebackReward, settle, isEmpty } from '../core/rewards.js';
+import { LEVELS, BADGES, levelInfo, startReward, comebackReward, settle, isEmpty, mergeRewards } from '../core/rewards.js';
+import { autoClaimQuest } from '../core/quests.js';
 import { weekSummary, topMistakes, needsHelp, roadmap, skillStatus, learningModel } from '../core/insights.js';
 import { packToSkills, validatePack } from '../core/packs.js';
 import { fmt } from '../content/kit.js';
@@ -93,8 +94,31 @@ function rebuildSkills() {
 rebuildSkills();
 const app = { get skills() { return skills; }, get byId() { return byId; }, get state() { return state; }, now, day: today, misc: MISC };
 let saveWarned = 0;
-function persist() {
+// A session is running (practice or test). Safe before `run` is declared further down.
+function busy() { try { return !!run; } catch { return false; } }
+// Rewards earned by a save but not shown yet. A screen that calls settleNow() takes them
+// and shows them its own way; otherwise they are celebrated as soon as no session runs.
+let unshown = null, showQueued = false;
+function showSoon() {
+  if (showQueued) return; showQueued = true;
+  setTimeout(() => { showQueued = false; if (unshown && !busy()) { const r = unshown; unshown = null; celebrate(r); } }, 0);
+}
+// Every save is a commit: whatever the child just finished counts at once, like a memory
+// update. The chosen quest is paid the moment its goal is met, badges and levels are
+// settled, and all of it is written to storage in the same call, so a reload keeps it.
+function persist(opts) {
   if (!writer()) return false;
+  if (state.profile && !(opts && opts.light)) {
+    const day = today();
+    const q = autoClaimQuest(state, day);
+    if (q.ok) { toast(`🧭 ${u(T.questDone)} ${t(q.quest.title)} +${q.stars} ⭐`, 3600); if (!busy()) confetti(40); }
+    if (!busy()) {
+      const dv = drive();
+      const r = settle(state, { day, streakNow: streak(state.days, day, addDays), passport: dv ? dv.passport : null });
+      ecoSync(state);
+      if (!isEmpty(r)) { unshown = mergeRewards(unshown, r); showSoon(); }
+    }
+  }
   const ok = save(storage, state);
   if (!ok && Date.now() - saveWarned > 30000) { saveWarned = Date.now(); toast(u(T.saveFailed), 6000); }
   return ok;
@@ -382,13 +406,20 @@ function badgeShelf() {
     h('div', { class: 'shelf' }, BADGES.map(b => h('div', { class: 'badge' + (got[b.id] ? ' on' : ''), title: `${t(b.name)}: ${t(b.desc)}`, role: 'img', 'aria-label': `${t(b.name)}${got[b.id] ? '' : ' (locked)'}` },
       h('span', { class: 'b-ico' }, got[b.id] ? b.icon : '🔒'), h('small', {}, t(b.name))))));
 }
-const settleNow = (extra = {}) => { const dv = state.profile ? drive() : null; const r = settle(state, { day: today(), streakNow: streak(state.days, today(), addDays), passport: dv ? dv.passport : null, ...extra }); ecoSync(state); return r; };
+const settleNow = (extra = {}) => {
+  const dv = state.profile ? drive() : null;
+  const r = settle(state, { day: today(), streakNow: streak(state.days, today(), addDays), passport: dv ? dv.passport : null, ...extra });
+  ecoSync(state);
+  if (!isEmpty(r)) persist(); // what settle just paid is saved now, not on some later save
+  const out = mergeRewards(unshown, r); unshown = null;
+  return out;
+};
 
 // ---------- home ----------
 function viewHome() {
   const p = state.profile, d = now(), day = today(), cls = classNow(p, d);
   ensureState(skills, state.skills, p, d);
-  const pending = settleNow(); if (!isEmpty(pending)) persist();
+  const pending = settleNow();
   const td = state.days[day] || { q: 0, c: 0, mq: 0, done: false };
   const remaining = Math.max(1, p.dailyQ - (td.mq || 0));
   const due = dueReviews(skills, state.skills, day).length;
@@ -1095,7 +1126,7 @@ setInterval(() => {
   const childScreen = r !== 'parent' && r !== 'login' && r !== 'consent';
   // A calm spot: no question or activity running (Home, the end of a session, Grow, progress).
   wellbeingUI.beat(childScreen, !run && CALM_ROUTES.has(r));
-  if (++beats % 15 === 0) persist();
+  if (++beats % 15 === 0) persist({ light: true }); // the clock only; completions commit on their own save
 }, 1000);
 // Lease heartbeat: keep this tab the writer, or notice (without touching the screen) that
 // another tab has taken over. A running session is never reset by a storage event.
@@ -1119,7 +1150,12 @@ window.addEventListener('storage', e => {
   state = load(storage).state; rebuildSkills(); render();
 });
 // Closing without a session frees the lease immediately; a crashed tab frees it by TTL.
-window.addEventListener('pagehide', () => { if (!run) lease.release(); });
+// Leaving the page or the app (phone home button, tab switch) writes everything first.
+// Only the tab that already holds the lease writes: a closing tab must never take the lease,
+// or the page that replaces it (a reload) would open read-only.
+const flush = () => { if (state.profile && storage.ok && lease.holds()) save(storage, state); };
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
+window.addEventListener('pagehide', () => { flush(); if (!run) lease.release(); });
 window.addEventListener('pageshow', e => { if (e.persisted) { if (!lease.holds()) lease.acquire(); render(); } });
 window.addEventListener('focus', () => { if (state.profile && !run && !lease.holds() && !lease.peer()) { lease.acquire(); render(); } });
 // Last line of defence: never leave a child on a blank or frozen screen.

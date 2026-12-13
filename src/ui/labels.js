@@ -157,6 +157,7 @@ export const T = {
   tabReadOnly: L('KS-LEARN is open in another tab. This tab can read but not save.', 'KS-LEARN किसी दूसरे टैब में खुला है। यह टैब पढ़ सकता है, सहेज नहीं सकता।'),
   tabTake: L('Use this tab instead', 'इसके बजाय यह टैब इस्तेमाल करें'),
   tabTaken: L('Another tab took over. This one is now read-only, so nothing here is being saved.', 'दूसरे टैब ने काम संभाल लिया। अब यह टैब केवल पढ़ने के लिए है, यहाँ कुछ सहेजा नहीं जा रहा।'),
+  questDone: L('Quest complete!', 'खोज पूरी!'),
   tabActive: L('This tab is active again.', 'यह टैब फिर सक्रिय है।'),
   backupDamaged: L('This backup is damaged or was edited. Nothing was restored.', 'यह बैकअप खराब है या उसमें बदलाव हुआ है। कुछ भी वापस नहीं लाया गया।'),
   backupPreview: L('This backup contains', 'इस बैकअप में है'),

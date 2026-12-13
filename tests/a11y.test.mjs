@@ -432,3 +432,40 @@ test('Story Time runs end to end like a child would use it, with no axe violatio
   assert.equal(rec.brave, 1, 'the retry counts as a brave try');
   assert.equal((st.stars || 0) - stars0, 1 + 3 + 2, 'read 1, three first-try answers 3, speaking 2');
 });
+
+test('a finished activity is committed at once: the quest pays itself, and a reload keeps it', async () => {
+  const doc = window.document, tick = () => new Promise(r => setTimeout(r, 0));
+  const load = () => ({ state: JSON.parse(window.localStorage.getItem('kslearn.v3')) });
+  const n = new Date(), day = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
+  // Another tab of the same writer would do this: today's quest is "read one story", nothing read yet.
+  const disk = JSON.parse(window.localStorage.getItem('kslearn.v3'));
+  disk.quests = { day, id: 'q.read', done: false, total: disk.quests?.total || 0 };
+  disk.wg = { read: {}, known: {}, wod: '' };
+  window.localStorage.setItem('kslearn.v3', JSON.stringify(disk));
+  window.dispatchEvent(new window.StorageEvent('storage', { key: 'kslearn.v3' }));
+  await tick();
+  const before = load().state;
+  assert.equal(before.quests.done, false);
+  await go('word-garden'); await tick();
+  doc.querySelector('#wg-mode-reading').click(); await tick();
+  doc.querySelector('.wg-read[data-id="library"]').click(); await tick();
+  doc.querySelector('#wg-start').click();
+  for (const a of [1, 0, 2]) {
+    doc.querySelectorAll('.wg-opt')[a].click();
+    [...doc.querySelectorAll('.feedback button')].find(b => b.textContent.includes('Next')).click();
+  }
+  // No trip to the quest screen and no Claim press: the save that recorded the reading paid the quest.
+  const after = load().state;
+  assert.equal(after.wg.read.library.best, 3);
+  assert.equal(after.quests.done, true, 'quest marked done on the same save');
+  assert.equal(after.quests.total, before.quests.total + 1);
+  assert.equal(after.stars, before.stars + 3 + 2 + 3, 'reading 3, perfect bonus 2, quest 3');
+  assert.ok([...doc.querySelectorAll('.toast')].some(t => t.textContent.includes('Quest complete')), 'the child is told at once');
+  // The quest screen agrees, with nothing left to claim.
+  await go('quests'); await tick();
+  assert.ok(doc.querySelector('.quest-chosen.done'), 'shown as done');
+  assert.equal(doc.querySelectorAll('.quest-chosen button.primary').length, 0, 'no Claim button left');
+  // And a second save pays nothing more.
+  await go('home'); await tick();
+  assert.equal(load().state.stars, after.stars);
+});
