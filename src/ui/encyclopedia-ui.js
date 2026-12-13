@@ -163,7 +163,7 @@ export function createEncyclopediaUI(ctx) {
         const got = markQuiz(getState(), c, first, today());
         if (got) { const st = getState(); st.stars = (st.stars || 0) + got; }
         persist();
-        if (got) { settleNow && settleNow(); confetti && confetti(first === QUIZ_N ? 40 : 20); toast && toast(`+${got} ⭐`); }
+        if (got) { confetti && confetti(first === QUIZ_N ? 40 : 20); toast && toast(`+${got} ⭐`); }
         stage.replaceChildren(h('h3', {}, u(S.qEnd(first))), h('p', {}, u(first === QUIZ_N ? S.qAll : S.qSome)),
           got ? h('p', { class: 'story-stars' }, `⭐ +${got} ${u(S.stars)}`) : h('p', { class: 'muted small' }, u(S.qNone)));
         box.replaceChild(pickers(), box.querySelector('.chips'));

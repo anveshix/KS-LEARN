@@ -150,4 +150,10 @@ export function claimQuest(state, day) {
   return { ok: true, stars: prog.def.stars, quest: prog.def, total: q.total };
 }
 
+// The moment the chosen quest's goal is reached, pay it: no trip back to a Claim button.
+export function autoClaimQuest(state, day) {
+  const prog = questProgress(state, day);
+  return prog.picked && prog.complete && !prog.done ? claimQuest(state, day) : { ok: false };
+}
+
 export const questTotal = state => (state.quests && state.quests.total) || 0;

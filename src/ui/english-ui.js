@@ -116,7 +116,7 @@ export function createEnglishUI(ctx) {
       const got = markTalk(getState(), c.id, kind, today());
       if (got) { const st = getState(); st.stars = (st.stars || 0) + got; }
       persist();
-      if (got) { settleNow && settleNow(); confetti && confetti(kind === 'brave' ? 40 : 20); toast && toast(`+${got} ⭐`); }
+      if (got) { confetti && confetti(kind === 'brave' ? 40 : 20); toast && toast(`+${got} ⭐`); }
       return got;
     };
 

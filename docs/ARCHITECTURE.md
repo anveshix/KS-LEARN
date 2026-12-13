@@ -113,3 +113,16 @@ Full design and the exact stored fields: [WELLBEING.md](WELLBEING.md).
 - Anything that touches a child's data gets a purpose in `POLICY` and a line in DPDP.md
   before it ships.
 - Every phase ends with `npm run check` green: content audit, unit tests, build, dist verify.
+
+## Every save is a commit (v2.14.1)
+
+`persist()` in `src/ui/app.js` is the one place a change reaches storage, so it also finishes
+whatever the change completed, in the same call: the chosen daily quest is paid the moment its
+goal is met (`autoClaimQuest`, with a "Quest complete!" toast, no Claim press needed), badges,
+levels and the weekly passport are settled, and the result is written to `localStorage` before
+the function returns. Nothing waits for a visit to Home or the quest screen, so a reload or a
+closed tab keeps it. Rewards that a screen does not show itself are celebrated as soon as no
+practice session is running; `settleNow()` hands any unshown rewards to the screen that asks.
+During a practice session only the quest is paid, so the end-of-session summary keeps its own
+mission bonus. Leaving the page (`visibilitychange` to hidden, `pagehide`) saves once more. The
+once-a-15-seconds wellbeing clock save is light and skips this work.

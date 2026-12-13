@@ -70,7 +70,7 @@ export function createWordGardenUI(ctx) {
   const award = (got, big = false) => {
     if (!got) { persist(); return 0; }
     const st = getState(); st.stars = (st.stars || 0) + got; persist();
-    settleNow && settleNow(); confetti && confetti(big ? 40 : 20); toast && toast(`+${got} ⭐`);
+    confetti && confetti(big ? 40 : 20); toast && toast(`+${got} ⭐`);
     return got;
   };
   const page = (...kids) => mount(header(), h('main', { class: 'wrap word-garden' },

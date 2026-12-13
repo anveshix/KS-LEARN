@@ -3,10 +3,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   QUESTS, QUEST_IDS, questById, offerFor, freshQuests, ensureQuests, metricValue,
-  questProgress, pickQuest, claimQuest, questTotal,
+  questProgress, pickQuest, claimQuest, questTotal, autoClaimQuest,
 } from '../src/core/quests.js';
 import { freshState, sanitize } from '../src/core/store.js';
-import { settle } from '../src/core/rewards.js';
+import { settle, mergeRewards, isEmpty } from '../src/core/rewards.js';
 import { freshWellbeing, noteBreak } from '../src/core/wellbeing.js';
 
 const D1 = '2026-11-17', D2 = '2026-11-18';
@@ -170,4 +170,28 @@ test('new quest metrics count only today', () => {
   assert.equal(metricValue(st, 'words', day), 2);
   assert.equal(metricValue(st, 'encq', day), 1);
   assert.equal(metricValue({}, 'encq', day), 0);
+});
+
+test('auto-claim pays the chosen quest the moment it is complete, once', () => {
+  const st = blank(), day = D1;
+  assert.equal(autoClaimQuest(st, day).ok, false, 'nothing picked');
+  st.quests.id = 'q.questions';
+  const def = questById('q.questions');
+  assert.equal(autoClaimQuest(st, day).ok, false, 'not complete yet');
+  st.days[day] = { ...(st.days[day] || {}), q: def.goal };
+  const before = st.stars;
+  const r = autoClaimQuest(st, day);
+  assert.equal(r.ok, true);
+  assert.equal(st.stars, before + def.stars);
+  assert.equal(st.quests.done, true);
+  assert.equal(autoClaimQuest(st, day).ok, false, 'paid once');
+  assert.equal(st.stars, before + def.stars);
+});
+
+test('rewards earned in two saves merge into one celebration', () => {
+  const a = { gold: 1, bonus: 0, passport: 0, badges: ['x'], levelUp: { from: 1, to: 2 } };
+  const b = { gold: 0, bonus: 5, passport: 3, badges: ['x', 'y'], levelUp: { from: 2, to: 3 } };
+  assert.deepEqual(mergeRewards(a, b), { gold: 1, bonus: 5, passport: 3, badges: ['x', 'y'], levelUp: { from: 1, to: 3 } });
+  assert.equal(mergeRewards(null, b), b);
+  assert.equal(isEmpty(mergeRewards({ gold: 0, bonus: 0, passport: 0, badges: [], levelUp: null }, null)), true);
 });
