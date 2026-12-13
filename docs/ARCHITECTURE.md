@@ -124,5 +124,5 @@ the function returns. Nothing waits for a visit to Home or the quest screen, so 
 closed tab keeps it. Rewards that a screen does not show itself are celebrated as soon as no
 practice session is running; `settleNow()` hands any unshown rewards to the screen that asks.
 During a practice session only the quest is paid, so the end-of-session summary keeps its own
-mission bonus. Leaving the page (`visibilitychange` to hidden, `pagehide`) saves once more. The
+mission bonus. Leaving the page (`visibilitychange` to hidden, `pagehide`) saves once more, but only from the tab that already holds the writer lease, so a reload never opens read-only. The
 once-a-15-seconds wellbeing clock save is light and skips this work.

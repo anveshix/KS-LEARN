@@ -1151,8 +1151,11 @@ window.addEventListener('storage', e => {
 });
 // Closing without a session frees the lease immediately; a crashed tab frees it by TTL.
 // Leaving the page or the app (phone home button, tab switch) writes everything first.
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && state.profile) persist(); });
-window.addEventListener('pagehide', () => { if (state.profile) persist(); if (!run) lease.release(); });
+// Only the tab that already holds the lease writes: a closing tab must never take the lease,
+// or the page that replaces it (a reload) would open read-only.
+const flush = () => { if (state.profile && storage.ok && lease.holds()) save(storage, state); };
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
+window.addEventListener('pagehide', () => { flush(); if (!run) lease.release(); });
 window.addEventListener('pageshow', e => { if (e.persisted) { if (!lease.holds()) lease.acquire(); render(); } });
 window.addEventListener('focus', () => { if (state.profile && !run && !lease.holds() && !lease.peer()) { lease.acquire(); render(); } });
 // Last line of defence: never leave a child on a blank or frozen screen.
