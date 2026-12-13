@@ -88,7 +88,7 @@ async function scan(context = window.document.body) {
 }
 
 test('every core route has zero axe violations', async () => {
-  for (const route of ['home', 'map', 'study', 'grow', 'labs', 'parent', 'wellbeing', 'quests', 'stories', 'stories/story.stage', 'labs/labs.clock', 'labs/labs.fraction', 'labs/labs.shadow', 'english/talk/me', 'encyclopedia', 'english', 'word-garden', 'progress', 'studio', 'life', 'life/talk', 'life/talk/listen', 'life/self', 'life/self/calm', 'life/think', 'fables', 'fables/fable.monkey_croc']) {
+  for (const route of ['home', 'map', 'study', 'grow', 'labs', 'parent', 'wellbeing', 'quests', 'stories', 'stories/story.stage', 'labs/labs.clock', 'labs/labs.fraction', 'labs/labs.shadow', 'english/talk/me', 'encyclopedia', 'english', 'word-garden', 'progress', 'studio', 'life', 'life/talk', 'life/talk/listen', 'life/self', 'life/self/calm', 'life/think', 'fables', 'fables/fable.monkey_croc', 'notes']) {
     await go(route);
     assert.ok(window.document.querySelector('#app').children.length > 0, `${route} rendered`);
     const found = await scan();
@@ -468,4 +468,32 @@ test('a finished activity is committed at once: the quest pays itself, and a rel
   // And a second save pays nothing more.
   await go('home'); await tick();
   assert.equal(load().state.stars, after.stars);
+});
+
+test('My notes: sample becomes a mind map, flip cards and quiz; each step is saved at once and accessible', async () => {
+  await go('notes');
+  const doc = window.document;
+  doc.querySelector('#notes-sample-hi').click();
+  assert.ok(doc.querySelector('#notes-text').value.includes('वाष्पीकरण'));
+  doc.querySelector('#notes-make').click();
+  await settle();
+  assert.match(window.location.hash, /^#notes\/[a-z0-9]+$/);
+  assert.ok(doc.querySelector('.notes-center').textContent.includes('जल चक्र'));
+  let found = await scan(); assert.equal(found.length, 0, `map: ${found.join(' | ')}`);
+  doc.querySelector('#notes-node-0').click();
+  assert.ok(doc.querySelector('#notes-detail').textContent.length > 3);
+  const before = JSON.stringify(window.localStorage);
+  doc.querySelector('#notes-tab-cards').click();
+  doc.querySelector('#notes-flip').click();
+  found = await scan(); assert.equal(found.length, 0, `cards: ${found.join(' | ')}`);
+  doc.querySelector('#notes-notyet').click();
+  assert.notEqual(JSON.stringify(window.localStorage), before, 'the rating is saved at once');
+  doc.querySelector('#notes-tab-quiz').click();
+  found = await scan(); assert.equal(found.length, 0, `quiz: ${found.join(' | ')}`);
+  doc.querySelector('#notes-opt-0').click();
+  assert.ok(doc.querySelector('#notes-next'));
+  found = await scan(); assert.equal(found.length, 0, `quiz answered: ${found.join(' | ')}`);
+  await go('notes');
+  assert.ok(doc.querySelector('.notes-list li'), 'the set is listed');
+  found = await scan(); assert.equal(found.length, 0, `list: ${found.join(' | ')}`);
 });

@@ -29,6 +29,7 @@ import { createAccountFlow } from './account-ui.js';
 import { createLabsUI } from './labs-ui.js';
 import { createEncyclopediaUI } from './encyclopedia-ui.js';
 import { createStudyUI } from './study-ui.js';
+import { createNotesUI } from './notes-ui.js';
 import { createEnglishUI } from './english-ui.js';
 import { createWordGardenUI } from './word-garden-ui.js';
 import { sessionFeedback } from './session-feedback.js';
@@ -144,6 +145,7 @@ const storiesUI = createStoriesUI(uiCtx());
 const lifeUI = createLifeUI({ ...uiCtx(), speak: x => voice.speak(x), canSpeak: () => voice.available() });
 const encUI = createEncyclopediaUI(uiCtx());
 const fablesUI = createFablesUI({ ...uiCtx(), speak: x => voice.speak(x), canSpeak: () => voice.available(), stopSpeak: () => voice.stop() });
+const notesUI = createNotesUI(uiCtx());
 const studyUI = createStudyUI({ ...uiCtx(), getSkills: () => skills, unlocked, strandName: s => strandName(s) });
 const studioUI = createStudioUI({ ...uiCtx(), getSkills: () => skills });
 const progUI = createProgressUI({ ...uiCtx(), getSkills: () => skills });
@@ -458,7 +460,7 @@ function viewHome() {
       h('p', { class: 'muted small' }, t(offscreenToday())),
       h('a', { class: 'btn', href: '#quests' }, u(L('Choose a quest', 'लक्ष्य चुनो')))));
   const explore = h('section', { class: 'home-sec', 'aria-label': u(L('Explore', 'खोजो')) }, h('h2', { class: 'sec-h' }, u(L('Explore', 'खोजो'))),
-    h('div', { class: 'xgrid' }, fablesUI.homeTile(), xtile('study', '🧠', u(L('Study cards & mind map', 'अध्ययन कार्ड और माइंड मैप')), u(L('Concepts and recall', 'अवधारणाएँ और याद करना'))), progUI.homeTile(), studioUI.homeTile(), engUI.homeTile(), encUI.homeTile(), xtile('labs', '🔭', u(T.labs), `${labSum.done}/${labSum.total}`), storiesUI.homeTile(), lifeUI.homeTile(), wellbeingUI.homeTile()));
+    h('div', { class: 'xgrid' }, fablesUI.homeTile(), xtile('study', '🧠', u(L('Study cards & mind map', 'अध्ययन कार्ड और माइंड मैप')), u(L('Concepts and recall', 'अवधारणाएँ और याद करना'))), notesUI.homeTile(), progUI.homeTile(), studioUI.homeTile(), engUI.homeTile(), encUI.homeTile(), xtile('labs', '🔭', u(T.labs), `${labSum.done}/${labSum.total}`), storiesUI.homeTile(), lifeUI.homeTile(), wellbeingUI.homeTile()));
   const masteredN = skills.filter(sk => state.skills[sk.id] && state.skills[sk.id].m).length;
   const got = Object.keys(state.rw.badges).length;
   const more = h('details', { class: 'card more' },
@@ -1099,6 +1101,7 @@ function render() {
   if (r.startsWith('cert/')) return progUI.viewCert(r.slice(5));
   if (r === 'encyclopedia') return encUI.viewEncyclopedia();
   if (r === 'study') return studyUI.viewStudy();
+  if (r === 'notes' || r.startsWith('notes/')) return notesUI.view(r.slice(5));
   if (r === 'grow') return viewGrow();
   if (r === 'wellbeing') return wellbeingUI.viewWellbeing();
   if (r === 'quests') return questsUI.viewQuests();

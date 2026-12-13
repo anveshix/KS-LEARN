@@ -65,3 +65,33 @@ upstream licenses and dependency/security consequences before incorporating thei
 6. **Evaluation:** compare learning and retention against ordinary practice with opt-in,
    ethical studies; validate algorithm parameters and recommendation fairness. Passing
    software tests alone does not show improved educational outcomes.
+
+## My notes: mind map and flip cards from your own text (v2.15)
+
+The 📝 tile on Home opens **My notes**. The child (or a parent) pastes a lesson, types notes,
+or opens a `.txt` or `.pdf` file. Everything runs on the device: no upload, no network, no AI
+model. A PDF is read by a small built-in reader (`src/core/pdf-text.js` with
+`src/core/inflate.js`): Flate, ASCII85 and hex streams, object streams, ToUnicode maps,
+WinAnsi and `/Differences` encodings, and `/ActualText` spans (how many Hindi PDFs keep their
+real text). The text lands in the editable box first, so anything odd can be fixed before
+making the set. Scanned PDFs (pictures only), locked PDFs and files over 20 MB get a kind,
+honest message instead.
+
+`src/core/notes.js` then makes, with plain rules that work for English, Hindi and a mix:
+
+- **Mind map:** the title in the centre, one branch per heading (or per key idea when there
+  are no headings), up to four leaves per branch. Tapping any node shows the line from the
+  notes it came from.
+- **Flip cards:** up to 30, in the order of the notes: definitions ("X is …", "… is called X",
+  "इसे X कहते हैं", "X कहलाता है"), question/answer lines, glossary lines, a few
+  fill-the-gap sentences and one "what did you learn about …?" card per heading. After flipping,
+  "I knew it" or "Not yet" is saved at once; "Not yet" cards come first next time.
+- **Quick quiz:** up to 8 fill-the-gap questions with four choices. The first try counts.
+  Stars pay only for beating the best score, plus one for the first perfect round.
+
+Kept: the set (name, map, cards), each card's last rating and the best quiz score
+(see [DPDP.md](DPDP.md)). Never kept: the pasted text or the file. At most 8 sets; the child
+can delete any. The rules find headings, definitions and key words; they do not understand
+the text like a teacher, so a set from dense or designed notes may have a few weak cards.
+PDFs whose fonts scramble Hindi letter order can show wrong matras; the editable box is
+there for that.
