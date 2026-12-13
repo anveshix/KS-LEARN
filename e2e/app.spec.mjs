@@ -314,7 +314,8 @@ test('home shows real mission progress, forgiving streak, stars and mini quests'
   await expect(page.locator('.streak-tile')).toContainText('23 Stars');
   await expect(page.locator('.streak-tile')).toContainText('One missed day is allowed');
   await expect(page.locator('.subj-grid .subj')).toHaveCount(8);
-  await expect(page.locator('.xgrid .xtile')).toHaveCount(10);
+  await expect(page.locator('.xgrid .xtile')).toHaveCount(11);
+  await expect(page.locator('.xgrid a[href="#notes"]')).toContainText('My notes');
   await expect(page.locator('.xgrid .xtile').first()).toContainText('Story Time');
   for (const colorScheme of ['light', 'dark']) {
     await page.emulateMedia({ colorScheme });
