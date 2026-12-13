@@ -18,7 +18,7 @@ for (const f of ['dist/ks-learn.html', 'dist/pwa/index.html']) {
   need(!/fetch\(|XMLHttpRequest|WebSocket\(|sendBeacon|EventSource\(/.test(js), `${f}: network call found`);
   const hosts = new Set((html.match(/https?:\/\/[a-z0-9.-]+/gi) || []).map(u => u.replace(/^https?:\/\//, '')));
   for (const h of hosts) need(['phet.colorado.edu', 'www.w3.org'].includes(h), `${f}: unexpected host ${h}`);
-  need(statSync(f).size < 1350 * 1024, `${f}: larger than 1350 KB`);
+  need(statSync(f).size < 1400 * 1024, `${f}: larger than 1400 KB`);
   need(/[\u0900-\u097F]/.test(js) && !/\\u09[0-7][0-9a-f]/i.test(js), `${f}: Hindi should ship as UTF-8 text, not \\u escapes`);
   need(html.indexOf('<meta charset="utf-8">') > 0 && html.indexOf('<meta charset="utf-8">') < html.indexOf('<script'), `${f}: needs <meta charset="utf-8"> before the script`);
 }

@@ -414,6 +414,48 @@ test('Talk Trail opens from the packed build and saves only stamp dates', async 
   await assertNoOverflow(page);
 });
 
+test('a story path opens from the packed build and keeps the choices off the device', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(() => { location.hash = '#stories/story.stage'; });
+  await expect(page.getByRole('heading', { name: /Shaky knees at assembly/ })).toBeVisible();
+  const choices = page.locator('.story-choices button');
+  await expect(choices.first()).toBeVisible();
+  await choices.first().click();
+  const stories = (await stateOf(page)).stories;
+  expect(Object.keys(stories)).toEqual(['story.stage']);
+  expect(JSON.stringify(stories)).not.toMatch(/path|choice|node/);
+  await assertNoOverflow(page);
+});
+
+test('Talk Time walks listen, say it, brave voice and pays stars once', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(() => { location.hash = '#english/talk/me'; });
+  await expect(page.getByRole('heading', { name: /Introduce yourself/ })).toBeVisible();
+  await page.getByRole('button', { name: /Your turn/ }).click();
+  const said = page.getByRole('button', { name: /I said it/ });
+  await expect(said).toBeDisabled();
+  await page.locator('.fb-tick input').nth(0).check();
+  await page.locator('.fb-tick input').nth(1).check();
+  await said.click();
+  await page.getByRole('button', { name: /I did the brave voice/ }).click();
+  await expect(page.getByRole('button', { name: /Next talk/ })).toBeVisible();
+  expect((await stateOf(page)).talk).toEqual({ me: expect.objectContaining({ said: expect.any(String), brave: expect.any(String) }) });
+  await assertNoOverflow(page);
+});
+
+test('the new labs open and their controls work', async ({ page }) => {
+  await boot(page);
+  for (const [id, title] of [['labs.shadow', /Sun and shadows/], ['labs.clock', /Clock workshop/], ['labs.fraction', /Fraction bar/]]) {
+    await page.evaluate(h => { location.hash = h; }, '#labs/' + id);
+    await expect(page.getByRole('heading', { name: title })).toBeVisible();
+    await expect(page.locator('.lab-controls')).toBeVisible();
+    await page.locator('.lab-controls input[type=range]').first().fill('2');
+  }
+  await page.getByRole('button', { name: '8 pieces' }).click();
+  await expect(page.locator('.lab-out')).toContainText('/8');
+  await assertNoOverflow(page);
+});
+
 test('Heart Trail opens from the packed build and keeps feelings off the device', async ({ page }) => {
   await boot(page);
   await page.locator('a[href="#life"]').click();

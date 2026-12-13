@@ -1060,6 +1060,7 @@ function render() {
   if (r === 'labs') return labsUI.viewLabs();
   if (r.startsWith('labs/')) return labsUI.viewLab(r.slice(5));
   if (r === 'english') return engUI.viewEnglish();
+  if (r.startsWith('english/talk/')) return engUI.viewTalk(r.slice(13));
   if (r === 'word-garden') return wordGardenUI.view();
   if (r === 'studio') return studioUI.viewStudio();
   if (r.startsWith('studio/')) return studioUI.viewStudio(r.slice(7));

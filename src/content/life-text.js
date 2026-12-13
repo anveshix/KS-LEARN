@@ -13,6 +13,8 @@ export const LIFE_UI = {
       'बात करने और मिलजुलकर रहने के आठ पड़ाव। हर पड़ाव पर तुम चुनो कैसे सीखना है: खेलो, बनाओ या आज़माओ। एक करो, या तीनों।'),
     self: L('Eight stops for understanding your feelings, calming down, bouncing back and caring for others. At each stop, choose how you learn: play, build or try.',
       'अपनी भावनाएँ समझने, शांत होने, फिर उठने और दूसरों की परवाह करने के आठ पड़ाव। हर पड़ाव पर तुम चुनो कैसे सीखना है: खेलो, बनाओ या आज़माओ।'),
+    think: L('Eight stops for asking why, checking facts, choosing well, breaking big jobs into steps, keeping going when it gets hard, making ideas and learning how you learn. At each stop, choose how you learn: play, build or try.',
+      '"क्यों" पूछने, तथ्य जाँचने, सही चुनने, बड़े काम को छोटे कदमों में बाँटने, मुश्किल में डटे रहने, नए विचार बनाने और सीखना सीखने के आठ पड़ाव। हर पड़ाव पर तुम चुनो कैसे सीखना है: खेलो, बनाओ या आज़माओ।'),
   },
   heartNote: L('Every feeling is okay. If a feeling stays big or heavy for many days, tell a grown-up you trust.',
     'हर भावना ठीक है। अगर कोई भावना कई दिनों तक बड़ी या भारी बनी रहे, तो किसी भरोसेमंद बड़े को बताओ।'),

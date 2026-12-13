@@ -1,6 +1,7 @@
 // Read-only concept, graph and recall views, derived from the existing curriculum.
 import { L } from '../core/i18n.js';
-import { studySkills, studyConnections } from '../core/study.js';
+import { studySkills, studyConnections, flashSample, tallyRecall } from '../core/study.js';
+import { rng } from '../core/rng.js';
 
 const S = {
   title: L('Study cards & mind map', 'अध्ययन कार्ड और माइंड मैप'),
@@ -21,11 +22,18 @@ const S = {
   empty: L('No skills available for this subject and class.', 'इस विषय और कक्षा में कोई कौशल उपलब्ध नहीं है।'),
   review: L('Review due', 'दोहराना है'), focus: L('Needs practice', 'अभ्यास चाहिए'), new: L('Explore', 'खोजो'), mastered: L('Practised', 'अभ्यास किया'),
   level: L('Class', 'कक्षा'),
+  tryQ: L('Try this question in your head, then check.', 'यह प्रश्न मन में हल करो, फिर जाँचो।'),
+  anotherQ: L('Another question', 'दूसरा प्रश्न'),
+  how: L('How it works', 'कैसे होता है'),
+  knew: L('I knew it', 'मुझे आता था'), notYet: L('Not yet', 'अभी नहीं'),
+  tally: L('This round', 'इस बार'), knewN: L('knew', 'आते थे'), againN: L('to practise', 'अभ्यास करना है'),
+  againList: L('Practise these next', 'अगली बार इनका अभ्यास करो'),
+  honest: L('Being honest about "not yet" is how you get stronger. Nothing here is saved.', '"अभी नहीं" ईमानदारी से कहना ही मज़बूत बनने का तरीका है। यहाँ कुछ सहेजा नहीं जाता।'),
 };
 
 export function createStudyUI(ctx) {
   const { h, mount, go, header, nav, t, u, getState, getSkills, currentClass, today, startSkill, unlocked, strandName } = ctx;
-  let strand = '', selected = '', mode = 'concept', revealed = false;
+  let strand = '', selected = '', mode = 'concept', revealed = false, qSeed = 1, tally = { knew: new Set(), again: new Set() };
   const homeTile = () => h('section', { class: 'card tile b-half study-tile' },
     h('div', { class: 'eyebrow' }, `🧠 ${u(S.title)}`),
     h('p', { class: 'muted small' }, u(S.tile)),
@@ -71,12 +79,28 @@ export function createStudyUI(ctx) {
       }
       if (mode === 'flash') {
         const index = list.findIndex(s => s.id === sk.id);
+        const sample = flashSample(sk, rng(qSeed * 7919 + index));
+        const rate = knew => { tally = tallyRecall(tally, sk.id, knew); if (index < list.length - 1) pick(list[index + 1], '#study-reveal'); else { revealed = false; viewStudy('#study-reveal'); } };
+        const againRows = list.filter(s => tally.again.has(s.id));
         content = h('section', { class: 'card study-card' }, h('div', { class: 'eyebrow' }, `${u(S.flash)} · ${index + 1}/${list.length}`),
-          h('h2', {}, t(sk.title)), h('p', {}, u(S.front)),
-          h('div', { class: 'study-answer', 'aria-live': 'polite' }, revealed && h('p', {}, t(sk.tip))),
+          h('h2', {}, t(sk.title)),
+          sample ? [h('p', { class: 'muted small' }, u(S.tryQ)), h('p', { class: 'study-q' }, h('b', {}, t(sample.prompt)))] : h('p', {}, u(S.front)),
+          h('div', { class: 'study-answer', 'aria-live': 'polite' }, revealed && [
+            sample ? h('p', {}, t(sample.explain)) : null,
+            h('p', {}, h('b', {}, `${u(S.idea)}: `), t(sk.tip))]),
           h('div', { class: 'actions' }, h('button', { id: 'study-reveal', class: 'btn primary', 'aria-expanded': String(revealed), onclick: () => { revealed = !revealed; viewStudy('#study-reveal'); } }, u(revealed ? S.hide : S.reveal)),
+            sample ? h('button', { class: 'btn', onclick: () => { qSeed++; revealed = false; viewStudy('#study-reveal'); } }, `🔄 ${u(S.anotherQ)}`) : null),
+          revealed ? h('div', { class: 'actions study-rate' },
+            h('button', { id: 'study-knew', class: 'btn', onclick: () => rate(true) }, `✅ ${u(S.knew)}`),
+            h('button', { id: 'study-again', class: 'btn', onclick: () => rate(false) }, `🔁 ${u(S.notYet)}`)) : null,
+          h('div', { class: 'actions' },
             h('button', { class: 'btn', disabled: index <= 0, onclick: () => pick(list[index - 1], '#study-reveal') }, u(S.previous)),
-            h('button', { class: 'btn', disabled: index >= list.length - 1, onclick: () => pick(list[index + 1], '#study-reveal') }, u(S.nextCard))), practice);
+            h('button', { class: 'btn', disabled: index >= list.length - 1, onclick: () => pick(list[index + 1], '#study-reveal') }, u(S.nextCard))),
+          (tally.knew.size || tally.again.size) ? h('p', { class: 'muted small' }, `${u(S.tally)}: ✅ ${tally.knew.size} ${u(S.knewN)} · 🔁 ${tally.again.size} ${u(S.againN)}`) : null,
+          againRows.length ? h('div', { class: 'study-again' }, h('p', {}, h('b', {}, u(S.againList))),
+            h('ul', {}, againRows.map(s => h('li', {}, h('button', { class: 'btn small', onclick: () => startSkill(s.id) }, t(s.title)))))) : null,
+          h('p', { class: 'muted small' }, u(S.honest)),
+          practice);
       }
     }
     mount(header(), h('main', { class: 'wrap study' },

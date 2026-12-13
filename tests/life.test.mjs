@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { gunzipSync } from 'node:zlib';
 import { STOPS } from '../src/content/talk-trail.js';
 import { SELF_STOPS } from '../src/content/self-trail.js';
+import { THINK_STOPS } from '../src/content/think-trail.js';
 import { LIFE_STRANDS, LIFE_SOURCES, LIFE_ORDER } from '../src/content/life-map.js';
 import {
   STOP_IDS, TRAILS, TRAIL_IDS, MODES, STAMPS_TOTAL, validateTrail, lifeSummary, stamp, stopStamps, stopDone, trailSummary, preferredMode, modeOrder,
@@ -106,7 +107,7 @@ test('storage keeps only known stops, ways and dates; choices never survive', ()
   const raw = freshState();
   raw.life = { talk: { listen: { play: DAY, build: 'x', chose: 'b', sentence: 'secret' }, hack: { play: DAY }, ask: 'nope' }, extra: 1 };
   const clean = sanitize(raw).life;
-  assert.deepEqual(clean, { talk: { listen: { play: DAY } }, self: {} });
+  assert.deepEqual(clean, { talk: { listen: { play: DAY } }, self: {}, think: {} });
   assert.deepEqual(sanitizeLife(null), freshLife());
   assert.deepEqual(sanitize({ ...freshState(), life: undefined }).life, freshLife(), 'older backups load with an empty trail');
 });
@@ -181,16 +182,33 @@ test('trails keep separate stamps; "your way" and totals span both', () => {
   assert.equal(preferredMode(s), 'build', 'one build on each trail makes two: a pattern');
   assert.equal(nextMode(s, 'name', 'self'), 'build');
   const all = lifeSummary(s);
-  assert.deepEqual([all.stamps, all.of, all.stops], [2, 48, 16]);
+  assert.deepEqual([all.stamps, all.of, all.stops], [2, 72, 24]);
 });
 
 test('storage: Heart Trail keeps dates only, and an old Talk-only save gains an empty Heart Trail', () => {
   const raw = freshState();
   raw.life = { talk: {}, self: { name: { play: DAY, feeling: 'angry' }, calm: { build: DAY, sentence: 'x' }, hack: { try: DAY } } };
-  assert.deepEqual(sanitize(raw).life, { talk: {}, self: { name: { play: DAY }, calm: { build: DAY } } });
+  assert.deepEqual(sanitize(raw).life, { talk: {}, self: { name: { play: DAY }, calm: { build: DAY } }, think: {} });
   const old = freshState(); old.life = { talk: { listen: { try: DAY } } };
-  assert.deepEqual(sanitize(old).life, { talk: { listen: { try: DAY } }, self: {} });
+  assert.deepEqual(sanitize(old).life, { talk: { listen: { try: DAY } }, self: {}, think: {} });
   const legacy = { life: { talk: {} } };
   assert.equal(stamp(legacy, 'kind', 'try', DAY, 'self'), true, 'a state saved before Heart Trail can stamp it');
   assert.deepEqual(legacy.life.self, { kind: { try: DAY } });
+});
+
+test('Think Trail content is complete, bilingual, in order, and kind when he is stuck', () => {
+  assert.deepEqual(validateTrail(THINK_STOPS, 'think'), []);
+  assert.deepEqual(THINK_STOPS.map(s => s.id), TRAILS.think);
+  const values = [...STOPS, ...SELF_STOPS, ...THINK_STOPS].map(s => s.value.en);
+  assert.equal(new Set(values).size, 24, 'every stop across the three trails carries its own value');
+  const stuck = THINK_STOPS.find(s => s.id === 'stuck');
+  const words = JSON.stringify({ ...stuck, tryit: { ...stuck.tryit, parent: null } }).toLowerCase(); // the grown-up tip may say what never to say
+  for (const bad of ['stupid', 'silly', 'cry baby', 'crybaby', 'lazy', 'weak', 'bad boy']) assert.ok(!words.includes(bad), `"stuck" never says ${bad}`);
+});
+
+test('a save from before the Think Trail gains it, and it stamps on its own', () => {
+  const old = { life: { talk: {}, self: {} } };
+  assert.equal(stamp(old, 'stuck', 'try', DAY, 'think'), true);
+  assert.deepEqual(old.life.think, { stuck: { try: DAY } });
+  assert.equal(trailSummary(old, 'think').stamps, 1);
 });

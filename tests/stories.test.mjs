@@ -2,10 +2,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  STORIES, STORY_ID, STORY_STARS, storyById, validateStories, newRun, nodeOf, choose,
+  STORIES as INDEX, STORY_ID, STORY_STARS, storyById, validateStories, newRun, nodeOf, choose,
   markStorySeen, markStoryDone, noteReflection, storyProgress, storySummary,
 } from '../src/core/stories.js';
 import { BY_ID } from '../src/content/index.js';
+// The app ships an index plus packed graphs; the tests walk the full sources.
+import { STORIES, storyIndex } from '../tools/story-pack.mjs';
 import { freshState, sanitize } from '../src/core/store.js';
 import { settle } from '../src/core/rewards.js';
 
@@ -28,10 +30,15 @@ function allPaths(story) {
   return out;
 }
 
-test('the four stories are complete, bilingual graphs', () => {
+test('the shipped story index matches the full sources', () => {
+  assert.deepEqual(JSON.parse(JSON.stringify(INDEX)), JSON.parse(JSON.stringify(storyIndex())), 'run node tools/story-pack.mjs');
+  assert.ok(INDEX.every(s => !s.nodes), 'graphs ship packed, not in the index');
+});
+
+test('the ten stories are complete, bilingual graphs', () => {
   assert.deepEqual(validateStories(STORIES, BY_ID), []);
-  assert.equal(STORIES.length, 4);
-  assert.equal(new Set(STORIES.map(s => s.id)).size, 4);
+  assert.equal(STORIES.length, 10);
+  assert.equal(new Set(STORIES.map(s => s.id)).size, 10);
   for (const s of STORIES) {
     assert.match(s.id, STORY_ID);
     assert.ok(s.title.en && s.title.hi && s.blurb.en && s.blurb.hi && s.place.en && s.place.hi);
@@ -81,7 +88,7 @@ test('every path from the start reaches an ending, and no path loops', () => {
 });
 
 test('the in-memory runner walks choices and refuses impossible ones', () => {
-  const s = storyById('story.purse');
+  const s = STORIES.find(x => x.id === 'story.purse');
   let run = newRun(s);
   assert.equal(run.node, s.start);
   assert.equal(run.done, false);
@@ -120,7 +127,7 @@ test('progress counts only seen, finished and reflected — never the path', () 
   assert.equal(noteReflection(st, 'evil'), 0);
   assert.equal(st.stories['evil'], undefined);
   const sum = storySummary(st);
-  assert.deepEqual(sum, { total: 4, seen: 1, done: 1, reflections: 2 });
+  assert.deepEqual(sum, { total: 10, seen: 1, done: 1, reflections: 2 });
 });
 
 test('a saved story record cannot smuggle the child\'s choices back in', () => {

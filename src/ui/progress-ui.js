@@ -6,6 +6,11 @@ import { STRAND_INFO } from '../content/index.js';
 import { analyze, coachLine } from '../core/coach.js';
 import { eco, sync, AVATARS, buy, equip, claim, addFamily, removeFamily, resolveClaim, earnedCerts, recordCerts, serial, levelName, SUBJECT_NAME, FAMILY_MAX } from '../core/economy.js';
 import { LEVELS } from '../core/rewards.js';
+import { fableSummary } from '../core/fables.js';
+import { storySummary } from '../core/stories.js';
+import { labSummary } from '../core/labs.js';
+import { lifeSummary } from '../core/life.js';
+import { talkSummary } from '../core/talk.js';
 
 const S = {
   title: L('My Progress', 'मेरी प्रगति'),
@@ -25,6 +30,17 @@ const S = {
   certNone: L('Reach level 2, or master most of a subject, to earn your first certificate.', 'पहला प्रमाणपत्र पाने के लिए स्तर 2 तक पहुँचो या किसी विषय में महारत पाओ।'),
   print: L('Print or save as PDF', 'प्रिंट करो / PDF बनाओ'),
   coachSays: L('Coach says', 'कोच कहता है'),
+  journey: L('My Explore journey', 'मेरी खोज-यात्रा'),
+  journeyNote: L('Every corner of Explore, in one place. Hard things give more stars.', 'Explore का हर कोना एक जगह। कठिन काम पर ज़्यादा सितारे।'),
+  corners: {
+    fables: L('Story Time', 'कथा-माला'), stories: L('Story paths', 'कहानी के रास्ते'), labs: L('Curiosity Labs', 'जिज्ञासा लैब'),
+    life: L('Life skills stops', 'जीवन कौशल पड़ाव'), talk: L('Talk Time', 'Talk Time'),
+  },
+  shine: L('You shine at', 'तुम इसमें चमक रहे हो'),
+  nextBrave: L('Next brave step', 'अगला बहादुर कदम'),
+  go: L('Go', 'चलो'),
+  braveTalks: L('brave voice', 'बहादुर आवाज़'),
+  start: L('Start with one small step. Every corner is waiting for you.', 'एक छोटे कदम से शुरू करो। हर कोना तुम्हारा इंतज़ार कर रहा है।'),
   needCoins: L('Not enough coins yet', 'अभी सिक्के कम हैं'),
   p: {
     weak: L('Let us fix', 'आओ सुधारें'), fading: L('Revise before it fades', 'भूलने से पहले दोहराओ'), strong: L('You are strong at', 'तुम इसमें मज़बूत हो'), steady: L('Keep going: you are doing well', 'लगे रहो: अच्छा चल रहा है'),
@@ -101,10 +117,33 @@ export function createProgressUI(ctx) {
       list.length ? h('ul', { class: 'plain' }, list.map(c => h('li', { class: 'mrow' }, h('span', {}, h('b', {}, certTitle(c))), h('a', { class: 'btn small', href: '#cert/' + c.id }, u(S.open))))) : h('p', { class: 'muted' }, u(S.certNone)));
   }
 
+  // Explore at a glance: one row per corner, praise for the strongest, one brave next step.
+  function journeyCard(st) {
+    const f = fableSummary(st), sp = storySummary(st), lb = labSummary(st), lf = lifeSummary(st), tk = talkSummary(st);
+    const rows = [
+      { id: 'fables', ico: '📖', route: 'fables', done: f.done, total: f.total },
+      { id: 'stories', ico: '🧭', route: 'stories', done: sp.done, total: sp.total },
+      { id: 'labs', ico: '🔬', route: 'labs', done: lb.done, total: lb.total },
+      { id: 'life', ico: '🌱', route: 'life', done: lf.done, total: lf.stops },
+      { id: 'talk', ico: '🎤', route: 'english', done: tk.said, total: tk.total, extra: `🦁 ${tk.brave} ${u(S.braveTalks)}` },
+    ].filter(r => r.total > 0).map(r => ({ ...r, pct: r.done / r.total }));
+    const started = rows.filter(r => r.done > 0);
+    const best = started.slice().sort((a, b) => b.pct - a.pct)[0];
+    const next = rows.filter(r => r.done < r.total).sort((a, b) => a.pct - b.pct)[0];
+    return h('section', { class: 'card journey' }, h('h2', {}, `🗺️ ${u(S.journey)}`), h('p', { class: 'muted small' }, u(S.journeyNote)),
+      h('ul', { class: 'plain' }, rows.map(r => h('li', { class: 'mrow' },
+        h('span', {}, h('b', {}, `${r.ico} ${u(S.corners[r.id])}`), h('small', { class: 'muted' }, ` ${r.done}/${r.total}${r.extra ? ' · ' + r.extra : ''}`),
+          h('div', { class: 'bar thin', role: 'progressbar', 'aria-label': u(S.corners[r.id]), 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(Math.round(r.pct * 100)) }, h('i', { style: `width:${Math.round(r.pct * 100)}%` }))),
+        h('button', { class: 'btn small', onclick: () => go(r.route), 'aria-label': `${u(S.open)}: ${u(S.corners[r.id])}` }, u(S.open))))),
+      best ? h('p', {}, `🌟 ${u(S.shine)}: `, h('b', {}, u(S.corners[best.id]))) : h('p', {}, u(S.start)),
+      next ? h('p', {}, `🦁 ${u(S.nextBrave)}: `, h('b', {}, u(S.corners[next.id])), ' ',
+        h('button', { class: 'btn small primary', onclick: () => go(next.route) }, `${u(S.go)} →`)) : null);
+  }
+
   function viewProgress() {
     const st = ensure();
     mount(header(), h('main', { class: 'wrap' }, h('button', { class: 'btn ghost small', onclick: () => go('home') }, `← ${u(S.back)}`),
-      h('h1', { class: 'page-h' }, `📈 ${u(S.title)}`), memoryCard(st), shopCard(st), certsCard(st)), nav('home'));
+      h('h1', { class: 'page-h' }, `📈 ${u(S.title)}`), memoryCard(st), journeyCard(st), shopCard(st), certsCard(st)), nav('home'));
   }
 
   function viewCert(id) {
