@@ -7,6 +7,7 @@ import { newSkillState, iso, addDays } from '../src/core/mastery.js';
 import { academicYear } from '../src/core/planner.js';
 import { BY_ID } from '../src/content/index.js';
 import { rng } from '../src/core/rng.js';
+import { deflateSync } from 'node:zlib';
 
 const PASS = 'Tulsi leaf meadow 2026';
 const errorsByPage = new WeakMap();
@@ -514,4 +515,60 @@ test('Code Studio plays like a game and fits phone, tablet and laptop screens', 
   expect(st.code.best.square).toBe(3);
   await page.locator('.cs-win').getByRole('button', { name: /Next mission/ }).click();
   await expect(page.locator('.cs-win')).toBeHidden();
+});
+
+// A one-page PDF with a compressed content stream, built here so the browser's own file
+// input, arrayBuffer and the on-device reader are all exercised.
+function tinyPdf(lines) {
+  const content = Buffer.from(`BT /F1 14 Tf 72 760 Td ${lines.map((l, i) => `${i ? '0 -28 Td ' : ''}(${l}) Tj`).join(' ')} ET`, 'latin1');
+  const z = deflateSync(content);
+  const objs = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>', null,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'];
+  const parts = [Buffer.from('%PDF-1.7\n')];
+  objs.forEach((o, i) => {
+    parts.push(Buffer.from(`${i + 1} 0 obj\n`));
+    if (o) parts.push(Buffer.from(o)); else parts.push(Buffer.from(`<< /Filter /FlateDecode /Length ${z.length} >>\nstream\n`), z, Buffer.from('\nendstream'));
+    parts.push(Buffer.from('\nendobj\n'));
+  });
+  parts.push(Buffer.from('trailer << /Root 1 0 R >>\n%%EOF'));
+  return Buffer.concat(parts);
+}
+
+test('My notes turns a PDF into a mind map, flip cards and a quiz, saving each step at once', async ({ page }) => {
+  await boot(page);
+  await page.locator('a[href="#notes"]').click();
+  await expect(page.getByRole('heading', { name: /My notes/ })).toBeVisible();
+  await page.locator('#notes-file').setInputFiles({ name: 'Water cycle.pdf', mimeType: 'application/pdf', buffer: tinyPdf([
+    'Evaporation', 'Evaporation is the process in which water changes into water vapour.', 'The Sun heats water in rivers, lakes and oceans.',
+    'Condensation', 'Condensation is the process in which vapour turns into tiny droplets.', 'Clouds are made of tiny droplets of water.',
+    'Precipitation', 'Precipitation is water that falls from clouds as rain, snow or hail.', 'Rain fills rivers, lakes and wells again.',
+  ]) });
+  await expect(page.locator('#notes-text')).toHaveValue(/Evaporation is the process/);
+  await expect(page.locator('#notes-title')).toHaveValue('Water cycle');
+  await page.locator('#notes-make').click();
+  await expect(page.locator('.notes-center')).toContainText('Water cycle');
+  await expect(page.locator('.notes-node.branch')).toHaveCount(3);
+  let saved = await stateOf(page);
+  expect(saved.notes.decks).toHaveLength(1);
+  expect(JSON.stringify(saved.notes)).not.toContain('Rain fills rivers, lakes and wells again. Evaporation');
+  await page.locator('#notes-node-0').click();
+  await expect(page.locator('#notes-detail')).toContainText('Evaporation');
+  for (const [width, height] of [[360, 740], [820, 1180], [1366, 768]]) { await page.setViewportSize({ width, height }); await assertNoOverflow(page); }
+  await page.locator('#notes-tab-cards').click();
+  await page.locator('#notes-flip').click();
+  await expect(page.locator('#notes-notyet')).toBeVisible();
+  await page.locator('#notes-notyet').click();
+  saved = await stateOf(page);
+  expect(Object.values(saved.notes.decks[0].r).map(r => r.s)).toEqual([2]);
+  for (const [width, height] of [[360, 740], [820, 1180], [1366, 768]]) { await page.setViewportSize({ width, height }); await assertNoOverflow(page); }
+  await page.locator('#notes-tab-quiz').click();
+  const n = Number((await page.locator('.notes-quiz .eyebrow').textContent()).match(/of (\d+)/)[1]);
+  for (let i = 0; i < n; i++) {
+    await page.locator('#notes-opt-0').click();
+    await page.locator('#notes-next').click();
+  }
+  await expect(page.locator('.notes-cheer')).toContainText('on the first try');
+  saved = await stateOf(page);
+  expect(saved.notes.decks[0].qd).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 });

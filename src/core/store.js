@@ -16,6 +16,7 @@ import { sanitizeFables } from './fables.js';
 import { freshLife, sanitizeLife } from './life.js';
 import { sanitizeTalk } from './talk.js';
 import { sanitizeWordGarden } from './word-garden.js';
+import { sanitizeNotes, freshNotes } from './notes.js';
 import { sanitizeQuiz } from './enc-quiz.js';
 export const STORE_KEY = 'kslearn.v3';
 export const LEGACY_KEY = 'kslearn.v2';       // read once, then migrated; never written again
@@ -25,7 +26,7 @@ export const MAX_IMPORT_BYTES = 3 * 1024 * 1024;
 export const BACKUP_KEYS = ['kslearn.bak1', 'kslearn.bak2'];
 const LIMITS = { log: 6000, days: 4000, asks: 60, packs: 20, skills: 3000 };
 
-export const freshState = () => ({ v: VERSION, profile: null, consent: null, account: null, skills: {}, log: [], days: {}, stars: 0, rw: freshRw(0), eco: freshEco(), code: { done: {}, gallery: [], best: {}, quiet: false }, enc: { pend: {}, seen: {} }, asks: [], packs: [], labs: {}, wellbeing: freshWellbeing(dayKey()), quests: freshQuests(dayKey()), stories: {}, fables: {}, talk: {}, wg: { read: {}, known: {}, wod: '' }, life: freshLife(), lock: { f: 0, until: 0 } });
+export const freshState = () => ({ v: VERSION, profile: null, consent: null, account: null, skills: {}, log: [], days: {}, stars: 0, rw: freshRw(0), eco: freshEco(), code: { done: {}, gallery: [], best: {}, quiet: false }, enc: { pend: {}, seen: {} }, asks: [], packs: [], labs: {}, wellbeing: freshWellbeing(dayKey()), quests: freshQuests(dayKey()), stories: {}, fables: {}, talk: {}, wg: { read: {}, known: {}, wod: '' }, notes: freshNotes(), life: freshLife(), lock: { f: 0, until: 0 } });
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/, SKILL_ID = /^[a-z]\.[a-z0-9_]{1,40}$/, WORD = /^[a-z0-9_]{1,40}$/;
 const STRANDS = ['m', 'e', 'h', 's', 'l', 'c', 'g', 't'], LANGS = ['bi', 'hi', 'en'];
@@ -190,6 +191,7 @@ export function sanitize(raw) {
   st.talk = sanitizeTalk(raw.talk);
   // Word Garden: best reading scores, first dates words were known, the last word-of-the-day day.
   st.wg = sanitizeWordGarden(raw.wg);
+  st.notes = sanitizeNotes(raw.notes);
   if (obj(raw.lock)) st.lock = { f: int(raw.lock.f, 0, 1000, 0), until: int(raw.lock.until, 0, 8.64e15, 0) };
   return st;
 }

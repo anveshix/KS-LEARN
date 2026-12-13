@@ -970,3 +970,44 @@ body { -webkit-tap-highlight-color: transparent; }
 .wg-read.done { border-color: var(--good, #2e7d32); }
 .enc-quiz .chips { margin-block: .4rem; }
 .enc-quiz-stage h3 { margin-block: .4rem; }
+/* My notes: maker, mind map, flip cards and quiz. */
+.notes-maker { display: grid; gap: .55rem; }
+.notes-maker input[type="text"], .notes-maker textarea { width: 100%; font: 1rem/1.5 var(--body); color: var(--ink); background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.notes-maker textarea { min-height: 11rem; resize: vertical; }
+.notes-file { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.notes-file:focus-visible + .notes-file-btn, .notes-file-btn:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+.notes-file-btn { display: inline-flex; align-items: center; }
+.notes-list { list-style: none; padding: 0; display: grid; gap: .6rem; }
+.notes-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; background: var(--surface); }
+.notes-row-text { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.notes-tabs { --sc: var(--accent); margin: .2rem 0; }
+.notes-map { display: grid; gap: 14px; }
+.notes-center { justify-self: center; text-align: center; font: 700 1.2rem/1.3 var(--display); padding: 14px 20px; border-radius: 999px; background: var(--grad); color: var(--accent-ink); max-width: 100%; overflow-wrap: anywhere; }
+.notes-branches { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.notes-branch { --bc: var(--m); margin: 0; border-top: 4px solid var(--bc); border-radius: 14px; padding: 10px; background: var(--surface); min-width: 0; }
+.nb-1 { --bc: var(--s); } .nb-2 { --bc: var(--h); } .nb-3 { --bc: var(--e); } .nb-4 { --bc: var(--l); } .nb-5 { --bc: var(--c); }
+.notes-leaves { list-style: none; margin: 8px 0 0 10px; padding: 0 0 0 12px; border-left: 2px dashed var(--bc); display: grid; gap: 6px; }
+.notes-leaves li { margin: 0; }
+.notes-node { font: 600 1rem/1.3 var(--body); width: 100%; text-align: left; min-height: 44px; padding: 8px 12px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; overflow-wrap: anywhere; }
+.notes-node.branch { font-weight: 700; border-color: var(--bc); }
+.notes-node.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.notes-detail { margin-top: 12px; padding: 10px 14px; border-left: 4px solid var(--accent); background: var(--bg); border-radius: 10px; overflow-wrap: anywhere; }
+.notes-detail:empty { display: none; }
+.notes-flip { position: relative; display: block; width: 100%; min-height: 220px; padding: 0; border: 0; background: none; cursor: pointer; perspective: 1200px; color: var(--ink); font: 1.15rem/1.5 var(--body); }
+.notes-face { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 22px; border-radius: 18px; border: 2px solid var(--line); background: var(--surface); box-shadow: var(--shadow); backface-visibility: hidden; -webkit-backface-visibility: hidden; transition: transform .45s; overflow: auto; overflow-wrap: anywhere; text-align: center; }
+.notes-face.back { transform: rotateY(180deg); border-color: var(--sprout); background: var(--good-bg); }
+.notes-flip.flipped .front { transform: rotateY(-180deg); }
+.notes-flip.flipped .back { transform: rotateY(0deg); }
+.notes-face-tag { font-size: 1.5rem; }
+.notes-flip:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; border-radius: 18px; }
+.notes-rate .btn { flex: 1 1 140px; }
+.notes-q { font-size: 1.15rem; overflow-wrap: anywhere; }
+.notes-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin: 10px 0; }
+.notes-opt { text-align: left; overflow-wrap: anywhere; }
+.notes-opt.right { border-color: var(--good); background: var(--good-bg); }
+.notes-opt.wrong { border-color: var(--bad); background: var(--bad-bg); }
+.notes-good { color: var(--good); font-weight: 700; }
+.notes-try { font-weight: 600; }
+.notes-cheer { font: 700 1.2rem/1.4 var(--display); }
+@media (min-width: 900px) { .notes-flip { min-height: 260px; font-size: 1.3rem; } }
+@media (prefers-reduced-motion: reduce) { .notes-face { transition: none; } }
