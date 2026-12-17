@@ -586,3 +586,19 @@ test('Stop asks first, keep going stays in the session, and the touch target is 
   await stop.click(); await page.locator('.sheet .btn:not(.primary)').click();
   await expect(page.locator('.mission')).toBeVisible();
 });
+
+test('on a phone the last card of each page clears the tab bar, and Skill map opens only this class', async ({ page }) => {
+  await boot(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const r of ['map', 'labs', 'grow', 'progress', 'encyclopedia']) {
+    await page.evaluate(x => { location.hash = x; }, r);
+    await expect(page.locator('main.wrap')).toBeVisible();
+    await expect.poll(async () => page.evaluate(() => {
+      window.scrollTo(0, document.body.scrollHeight);
+      const kids = [...document.querySelector('main').children].filter(e => e.getBoundingClientRect().height > 4 && !['fixed', 'absolute'].includes(getComputedStyle(e).position));
+      return document.querySelector('.tabs').getBoundingClientRect().top - Math.max(...kids.map(e => e.getBoundingClientRect().bottom));
+    }), { message: r }).toBeGreaterThanOrEqual(0);
+  }
+  await page.locator('a[href="#map"]').click();
+  expect(await page.locator('details.grade-card[open]').count()).toBe(1);
+});
