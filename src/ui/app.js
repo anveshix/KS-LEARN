@@ -570,10 +570,22 @@ function step(cur) {
   if (cur.type === 'lesson') return lesson(cur);
   question(cur);
 }
+function askQuit() {
+  let release = () => {};
+  const close = () => { release(); dlg.remove(); };
+  const dlg = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': u(T.quitAsk) },
+    h('div', { class: 'sheet-body card' }, h('h2', {}, u(T.quitAsk)), h('p', {}, u(T.quitNote)),
+      h('div', { class: 'actions' },
+        h('button', { class: 'btn', onclick: () => { close(); voice.stop(); run.s.finish(); persist(); run = null; go('home'); } }, u(T.quit)),
+        h('button', { class: 'btn primary', id: 'keep-going', onclick: close }, u(T.keepGoing)))));
+  document.querySelectorAll('.sheet').forEach(x => x.remove());
+  document.body.append(dlg);
+  release = trapFocus(dlg, { onClose: close, initial: dlg.querySelector('#keep-going') });
+}
 function progressHead(cur) {
   const frac = cur.total ? cur.index / cur.total : 0;
   return h('div', { class: 'qhead' },
-    h('button', { class: 'btn ghost small', onclick: () => { voice.stop(); run.s.finish(); persist(); run = null; go('home'); } }, u(T.quit)),
+    h('button', { class: 'btn small quit', onclick: askQuit }, u(T.quit)),
     bar(frac, 'thin', `${u(T.progress)}: ${cur.index + 1}/${cur.total}`), h('span', { class: 'muted small' }, cur.total ? `${cur.index + 1}/${cur.total}` : ''));
 }
 function lesson(cur) {
