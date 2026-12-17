@@ -174,7 +174,7 @@ test('numeric and fraction answers accept valid input and reject blank input', a
   expect((await stateOf(page)).log).toHaveLength(0);
   await submitText(page, String(Number(m[1].replaceAll(',', '')) + Number(m[2].replaceAll(',', ''))));
   await expect(page.locator('.feedback.good')).toBeVisible();
-  await page.locator('.qhead .btn').click();
+  await page.locator('.qhead .btn').click(); await page.locator('.sheet .btn:not(.primary)').click();
   await openSkill(page, 'm', 'Add and subtract like fractions');
   const frac = await page.locator('.card.q .prompt').innerText();
   const f = frac.match(/(Add|Subtract):\s*(\d+)\/(\d+)\s*[+−]\s*(\d+)\/(\d+)/);
@@ -191,19 +191,19 @@ test('multiple choice, text, ordering and matching questions can be answered', a
   const mcq = findByPrompt('s.plants', await page.locator('.prompt').innerText());
   await page.locator('.opt').getByText(mcq.options[mcq.answer].t.en, { exact: true }).click();
   await expect(page.locator('.feedback.good')).toBeVisible();
-  await page.locator('.qhead .btn').click();
+  await page.locator('.qhead .btn').click(); await page.locator('.sheet .btn:not(.primary)').click();
   await openSkill(page, 'e', 'Plural nouns');
   const textQuestion = findByPrompt('e.plural', await page.locator('.prompt').innerText());
   await submitText(page, textQuestion.answer);
   await expect(page.locator('.feedback.good')).toBeVisible();
-  await page.locator('.qhead .btn').click();
+  await page.locator('.qhead .btn').click(); await page.locator('.sheet .btn:not(.primary)').click();
   await openSkill(page, 'e', 'Build the sentence');
   await page.locator('.answer-row .btn').click();
   await expect(page.locator('.feedback.note')).toBeVisible();
   while (await page.locator('.ord-bank .tile-btn:not([disabled])').count()) await page.locator('.ord-bank .tile-btn:not([disabled])').first().click();
   await page.locator('.answer-row .btn').click();
   await expect(page.locator('.feedback.good, .feedback.try')).toBeVisible();
-  await page.locator('.qhead .btn').click();
+  await page.locator('.qhead .btn').click(); await page.locator('.sheet .btn:not(.primary)').click();
   await openSkill(page, 't', 'Match: state and capital');
   const left = page.locator('.m-col').first(), right = page.locator('.m-col').last();
   while (await left.locator('.tile-btn:not(.paired)').count()) {
@@ -572,4 +572,17 @@ test('My notes turns a PDF into a mind map, flip cards and a quiz, saving each s
   await expect(page.locator('.notes-cheer')).toContainText('on the first try');
   saved = await stateOf(page);
   expect(saved.notes.decks[0].qd).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+});
+
+test('Stop asks first, keep going stays in the session, and the touch target is 44px', async ({ page }) => {
+  await boot(page);
+  await openSkill(page, 'm', 'Add 3-digit numbers');
+  const stop = page.locator('.qhead .btn');
+  expect((await stop.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  await stop.click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.locator('#keep-going').click();
+  await expect(page.locator('.card.q .prompt')).toBeVisible();
+  await stop.click(); await page.locator('.sheet .btn:not(.primary)').click();
+  await expect(page.locator('.mission')).toBeVisible();
 });

@@ -76,6 +76,7 @@ export const T = {
   newMastered: L('New skills mastered', 'नए सीखे कौशल'),
   backHome: L('Back to home', 'मुख्य पृष्ठ पर'),
   quit: L('Stop', 'रोकें'),
+  quitAsk: L('Stop for now?', 'अभी रोकें?'), quitNote: L('Your answers so far are saved.', 'अब तक के उत्तर सुरक्षित हैं।'), keepGoing: L('Keep going', 'जारी रखो'),
   testReview: L('Check your answers', 'अपने उत्तर देखिए'),
   locked: L('Locked', 'बंद'), learning: L('Learning', 'सीख रहा'), dueNow: L('Review due', 'दोहराव बाकी'),
   notStarted: L('Not started', 'शुरू नहीं'),
