@@ -46,6 +46,7 @@ import { createStoriesUI } from './stories-ui.js';
 import { createFablesUI } from './fables-ui.js';
 import { createLifeUI } from './life-ui.js';
 import { labSummary } from '../core/labs.js';
+import { startHomeScene } from './home-scene.js';
 import { verifyConsent, purposeOn, setChildDetails } from '../core/consent.js';
 
 // ---------- environment ----------
@@ -469,9 +470,12 @@ function viewHome() {
       h('div', { class: 'row' }, h('div', {}, h('div', { class: 'eyebrow' }, u(T.test)), h('p', { class: 'muted small' }, u(masteredN >= 5 ? T.testNote : T.testNeeds))),
         h('button', { class: 'btn', disabled: masteredN < 5, onclick: () => startTest() }, u(T.start))),
       badgeShelf()));
-  mount(header(), h('main', { class: 'wrap home' }, !storage.ok && h('p', { class: 'warn' }, u(T.storageWarn)), boot.recovered && h('p', { class: 'warn' }, u(T.recovered)),
+  mount(header(), h('main', { class: 'wrap home home-v2' }, h('canvas', { class: 'home-bg', 'aria-hidden': 'true' }),
+    !storage.ok && h('p', { class: 'warn' }, u(T.storageWarn)), boot.recovered && h('p', { class: 'warn' }, u(T.recovered)),
     h('div', { class: 'hello-row' }, h('h1', { class: 'hello' }, `${u(T.hello)}, ${p.name}`), h('span', { class: 'program-chip' }, ui(T.program, 'bi'))),
     mission, progressStrip(), coachUI.card(drive()), streakTile, progUI.coachLineCard(), subjects, gapCard, challenges, explore, more), nav('home'));
+  const bg = document.querySelector('.home-v2 .home-bg');
+  if (bg) startHomeScene(bg);   // null without WebGL: the CSS gradient behind the page stays
   if (!isEmpty(pending)) celebrate(pending);
 }
 

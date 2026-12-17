@@ -9,7 +9,8 @@ import { SST, INTERACTIVE } from './bank-t.js';
 import { MISC } from './misc.js';
 import { CLASS3 } from './bank-c3.js';
 import { ENGLISH_PLUS } from './bank-eng.js';
-import { LESSONS } from './lessons-c4.js';
+import { LESSONS as LESSONS_C4 } from './lessons-c4.js';
+import { LESSONS as LESSONS_C5 } from './lessons-c5.js';
 import { extendDeep } from './deep-store.js';
 import * as SCI2 from './deep-sci.js';
 import * as LANG2 from './deep-lang.js';
@@ -43,7 +44,7 @@ export const SKILLS = [...MATH, ...ENGLISH, ...HINDI, ...HINDI_MORE, ...SCIENCE,
   .map(extendDeep)
   .map(s => { if (EXPLORE[s.id]) s.explore = PHET + EXPLORE[s.id]; return s; }); // set in place: a copy would freeze the lazy size and rows getters
 // Lesson rule and common mistake, where a skill has them (see lessons-c4.js).
-const ALL_LESSONS = Object.assign({}, LESSONS, ...PACKS.map(p => p.LESSONS_NEW || {}));
+const ALL_LESSONS = Object.assign({}, LESSONS_C4, LESSONS_C5, ...PACKS.map(p => p.LESSONS_NEW || {}));
 for (const sk of SKILLS) if (ALL_LESSONS[sk.id]) Object.assign(sk, ALL_LESSONS[sk.id]);
 export const BY_ID = Object.fromEntries(SKILLS.map(s => [s.id, s]));
 export { MISC };
