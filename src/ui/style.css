@@ -1131,3 +1131,10 @@ body { -webkit-tap-highlight-color: transparent; }
 /* Touch targets: 44px minimum on the buttons children use most. */
 .qhead .btn.quit { min-height: 44px; min-width: 64px; background: var(--surface); border: 1.5px solid var(--line); }
 .home-v2 .mini-challenges .btn { min-height: 44px; }
+
+/* Grow: the whole card is the tap target (the button stretches over it). */
+.grow-grid .card { position: relative; }
+.grow-grid .card .btn::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.grow-grid .card:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+.grow-grid .card .btn:focus-visible { outline: none; }
+.grow-grid .card:hover { transform: translateY(-2px); }
