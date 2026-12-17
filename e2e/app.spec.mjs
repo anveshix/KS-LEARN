@@ -600,5 +600,5 @@ test('on a phone the last card of each page clears the tab bar, and Skill map op
     }), { message: r }).toBeGreaterThanOrEqual(0);
   }
   await page.locator('a[href="#map"]').click();
-  expect(await page.locator('details.grade-card[open]').count()).toBe(1);
+  await expect(page.locator('details.grade-card[open]')).toHaveCount(1);
 });
