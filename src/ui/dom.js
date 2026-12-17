@@ -13,8 +13,17 @@ export function h(tag, props, ...kids) {
   return el;
 }
 
+// "Maths (गणित)" or "Long text\nहिन्दी" -> English plus a .hi span, so a phone can show one language
+// where the room is tight (Home) while every other screen keeps both.
+export function bi(text) {
+  const m = /^([^]*?)(\s*\n\s*|\s\()([ऀ-ॿ][^]*?)\)?$/.exec(String(text));
+  if (!m || /[ऀ-ॿ]/.test(m[1])) return String(text);
+  const wrapped = m[2].includes('(');
+  return [m[1], h('span', { class: 'hi' }, wrapped ? ` (${m[3]})` : ` ${m[3]}`)];
+}
+
 // A compact home tile: one tap target with an icon, a title and one short status line.
 export const xtile = (route, ico, title, status, cls = '') =>
   h('a', { class: 'xtile ' + cls, href: '#' + route },
     h('span', { class: 'xico', 'aria-hidden': 'true' }, ico),
-    h('span', { class: 'xt' }, h('b', {}, title), h('small', {}, status)));
+    h('span', { class: 'xt' }, h('b', {}, bi(title)), h('small', {}, bi(status))));

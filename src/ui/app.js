@@ -15,7 +15,7 @@ import { weekSummary, topMistakes, needsHelp, roadmap, skillStatus, learningMode
 import { packToSkills, validatePack } from '../core/packs.js';
 import { fmt } from '../content/kit.js';
 import { T, OFFSCREEN } from './labels.js';
-import { h, xtile } from './dom.js';
+import { h, xtile, bi } from './dom.js';
 import { orderWidget, matchWidget } from './widgets.js';
 import { MARK_URI } from './mark.js';
 import { check } from '../core/check.js';
@@ -438,10 +438,10 @@ function viewHome() {
     h('div', { class: 'mission-top' }, h('span', { class: 'eyebrow' }, u(T.todayMission)), h('span', { class: 'mission-icon', 'aria-hidden': 'true' }, '🚀')),
     td.done
       ? h('div', { class: 'mission-main' }, h('h2', {}, u(T.missionDone)), h('p', {}, u(T.missionDoneNote)))
-      : h('div', { class: 'mission-main' }, h('h2', {}, `${remaining} ${u(T.questions)}`), h('p', { class: 'muted' }, `~${Math.max(3, Math.round(remaining * 0.75))} ${u(T.minutes)}${due ? ` · ${due} ${u(T.dueReviews)}` : ''}`)),
-    !td.done && h('button', { class: 'btn primary big pulse', onclick: () => startMission() }, u(td.mq > 0 ? T.continueMission : T.startMission)),
+      : h('div', { class: 'mission-main' }, h('h2', {}, bi(`${remaining} ${u(T.questions)}`)), h('p', { class: 'muted' }, bi(`~${Math.max(3, Math.round(remaining * 0.75))} ${u(T.minutes)}${due ? ` · ${due} ${u(T.dueReviews)}` : ''}`))),
+    !td.done && h('button', { class: 'btn primary big pulse', onclick: () => startMission() }, bi(u(td.mq > 0 ? T.continueMission : T.startMission))),
     h('div', { class: 'mission-progress' }, h('div', { class: 'mission-progress-label' },
-      h('b', {}, u(L('Your progress', 'तुम्हारी प्रगति'))), h('span', {}, `${doneCount}/${goal}`)),
+      h('b', {}, bi(u(L('Your progress', 'तुम्हारी प्रगति')))), h('span', {}, `${doneCount}/${goal}`)),
       bar(doneCount / goal, '', `${u(T.todayMission)}: ${doneCount}/${goal}`)));
   // Subjects: eight small round tiles instead of eight tall cards; the ring is progress in this class.
   const subjects = h('section', { class: 'home-sec', 'aria-label': u(T.practise) }, h('h2', { class: 'sec-h' }, u(T.practise)),
@@ -458,21 +458,21 @@ function viewHome() {
   const streakTile = h('section', { class: 'card streak-tile', 'aria-label': u(L('Daily streaks', 'दैनिक सिलसिला')) },
     h('span', { class: 'streak-icon', 'aria-hidden': 'true' }, '🔥'),
     h('div', { class: 'streak-text' }, h('h2', {}, u(L('Daily streaks', 'दैनिक सिलसिला'))),
-      h('p', {}, h('b', {}, String(streakDays)), ` ${u(streakDays === 1 ? L('mission day', 'मिशन वाला दिन') : L('mission days', 'मिशन वाले दिन'))}`),
-      h('p', {}, `⭐ ${state.stars || 0} ${u(T.stars)}`),
+      h('p', {}, h('b', {}, String(streakDays)), bi(` ${u(streakDays === 1 ? L('mission day', 'मिशन वाला दिन') : L('mission days', 'मिशन वाले दिन'))}`)),
+      h('p', {}, bi(`⭐ ${state.stars || 0} ${u(T.stars)}`)),
       h('p', { class: 'muted small' }, u(L('A break is okay. One missed day is allowed.', 'आराम भी ज़रूरी है। एक दिन छूटने पर भी सिलसिला बना रहता है।')))));
   const challenges = h('section', { class: 'card mini-challenges' },
     h('span', { class: 'challenge-icon', 'aria-hidden': 'true' }, '🏁'),
-    h('div', {}, h('h2', {}, u(L('Mini challenges', 'छोटी चुनौतियाँ'))),
+    h('div', {}, h('h2', {}, bi(u(L('Mini challenges', 'छोटी चुनौतियाँ')))),
       h('p', {}, u(L('Choose a daily quest or try an off-screen challenge.', 'एक दैनिक लक्ष्य चुनो या बिना स्क्रीन की चुनौती आज़माओ।'))),
       h('p', { class: 'muted small' }, t(offscreenToday())),
-      h('a', { class: 'btn', href: '#quests' }, u(L('Choose a quest', 'लक्ष्य चुनो')))));
+      h('a', { class: 'btn', href: '#quests' }, bi(u(L('Choose a quest', 'लक्ष्य चुनो'))))));
   const explore = h('section', { class: 'home-sec', 'aria-label': u(L('Explore', 'खोजो')) }, h('h2', { class: 'sec-h' }, u(L('Explore', 'खोजो'))),
     h('div', { class: 'xgrid' }, fablesUI.homeTile(), xtile('study', '🧠', u(L('Study cards & mind map', 'अध्ययन कार्ड और माइंड मैप')), u(L('Concepts and recall', 'अवधारणाएँ और याद करना'))), notesUI.homeTile(), progUI.homeTile(), studioUI.homeTile(), engUI.homeTile(), encUI.homeTile(), xtile('labs', '🔭', u(T.labs), `${labSum.done}/${labSum.total}`), storiesUI.homeTile(), lifeUI.homeTile(), wellbeingUI.homeTile()));
   const masteredN = skills.filter(sk => state.skills[sk.id] && state.skills[sk.id].m).length;
   const got = Object.keys(state.rw.badges).length;
   const more = h('details', { class: 'card more' },
-    h('summary', {}, h('b', {}, u(L('More', 'और'))), h('small', { class: 'muted' }, `${u(T.test)} · ${u(T.badges)} ${got}/${BADGES.length}`)),
+    h('summary', {}, h('b', {}, bi(u(L('More', 'और')))), h('small', { class: 'muted' }, bi(u(T.test)), ' · ', bi(u(T.badges)), ` ${got}/${BADGES.length}`)),
     h('div', { class: 'more-body' },
       h('div', { class: 'row' }, h('div', {}, h('div', { class: 'eyebrow' }, u(T.test)), h('p', { class: 'muted small' }, u(masteredN >= 5 ? T.testNote : T.testNeeds))),
         h('button', { class: 'btn', disabled: masteredN < 5, onclick: () => startTest() }, u(T.start))),
