@@ -602,3 +602,13 @@ test('on a phone the last card of each page clears the tab bar, and Skill map op
   await page.locator('a[href="#map"]').click();
   await expect(page.locator('details.grade-card[open]')).toHaveCount(1);
 });
+
+test('Home fits one screen on small and tall phones, in English and bilingual', async ({ page }) => {
+  for (const lang of ['en', 'bi'])
+    for (const [width, height] of [[320, 568], [360, 640], [360, 740], [375, 667], [375, 812], [390, 844], [412, 915]]) {
+      await page.setViewportSize({ width, height });
+      await boot(page, state => { state.profile.lang = lang; });
+      const over = await page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight);
+      expect(over, `${lang} ${width}x${height}`).toBeLessThanOrEqual(0);
+    }
+});
