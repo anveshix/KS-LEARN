@@ -429,13 +429,13 @@ function viewHome() {
   const goal = Math.max(1, p.dailyQ || 18), doneCount = Math.min(goal, Math.max(0, td.mq || 0));
   const mission = h('section', { class: 'card mission hero' + (td.done ? ' complete' : '') },
     h('div', { class: 'mission-top' }, h('span', { class: 'eyebrow' }, u(T.todayMission)), h('span', { class: 'mission-icon', 'aria-hidden': 'true' }, '🚀')),
+    td.done
+      ? h('div', { class: 'mission-main' }, h('h2', {}, u(T.missionDone)), h('p', {}, u(T.missionDoneNote)))
+      : h('div', { class: 'mission-main' }, h('h2', {}, `${remaining} ${u(T.questions)}`), h('p', { class: 'muted' }, `~${Math.max(3, Math.round(remaining * 0.75))} ${u(T.minutes)}${due ? ` · ${due} ${u(T.dueReviews)}` : ''}`)),
+    !td.done && h('button', { class: 'btn primary big pulse', onclick: () => startMission() }, u(td.mq > 0 ? T.continueMission : T.startMission)),
     h('div', { class: 'mission-progress' }, h('div', { class: 'mission-progress-label' },
       h('b', {}, u(L('Your progress', 'तुम्हारी प्रगति'))), h('span', {}, `${doneCount}/${goal}`)),
-      bar(doneCount / goal, '', `${u(T.todayMission)}: ${doneCount}/${goal}`)),
-    td.done
-      ? [h('h2', {}, u(T.missionDone)), h('p', {}, u(T.missionDoneNote))]
-      : [h('h2', {}, `${remaining} ${u(T.questions)}`), h('p', { class: 'muted' }, `~${Math.max(3, Math.round(remaining * 0.75))} ${u(T.minutes)}${due ? ` · ${due} ${u(T.dueReviews)}` : ''}`),
-        h('button', { class: 'btn primary big pulse', onclick: () => startMission() }, u(td.mq > 0 ? T.continueMission : T.startMission))]);
+      bar(doneCount / goal, '', `${u(T.todayMission)}: ${doneCount}/${goal}`)));
   // Subjects: eight small round tiles instead of eight tall cards; the ring is progress in this class.
   const subjects = h('section', { class: 'home-sec', 'aria-label': u(T.practise) }, h('h2', { class: 'sec-h' }, u(T.practise)),
     h('div', { class: 'subj-grid' }, enabledStrands().map(s => {
@@ -473,7 +473,7 @@ function viewHome() {
   mount(header(), h('main', { class: 'wrap home home-v2' }, h('canvas', { class: 'home-bg', 'aria-hidden': 'true' }),
     !storage.ok && h('p', { class: 'warn' }, u(T.storageWarn)), boot.recovered && h('p', { class: 'warn' }, u(T.recovered)),
     h('div', { class: 'hello-row' }, h('h1', { class: 'hello' }, `${u(T.hello)}, ${p.name}`), h('span', { class: 'program-chip' }, ui(T.program, 'bi'))),
-    mission, progressStrip(), coachUI.card(drive()), streakTile, progUI.coachLineCard(), subjects, gapCard, challenges, explore, more), nav('home'));
+    mission, progressStrip(), coachUI.card(drive()), progUI.coachLineCard(), subjects, h('div', { class: 'home-duo' }, streakTile, challenges), gapCard, explore, more), nav('home'));
   const bg = document.querySelector('.home-v2 .home-bg');
   if (bg) startHomeScene(bg);   // null without WebGL: the CSS gradient behind the page stays
   if (!isEmpty(pending)) celebrate(pending);
