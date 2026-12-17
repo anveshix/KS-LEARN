@@ -818,14 +818,14 @@ body { -webkit-tap-highlight-color: transparent; }
 .lesson-rule { margin: 10px 0; padding: 10px 12px; border-radius: 14px; background: var(--good-bg); } .lesson-rule p { margin: .3em 0; }
 
 /* ---- Home v2: WebGL aurora behind glass cards (home-scene.js). Falls back to the page gradient. ---- */
-.home-v2 { position: relative; isolation: isolate; }
-.home-v2 .home-bg { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
-.home-v2 .card, .home-v2 .xtile, .home-v2 .more {
+.home-v2, .glass-page { position: relative; isolation: isolate; }
+.home-v2 .home-bg, .glass-page .home-bg { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+.home-v2 .card, .home-v2 .xtile, .home-v2 .more, .glass-page .card {
   background: rgb(255 255 255 / .42); border: 1px solid rgb(255 255 255 / .8); border-radius: 24px;
   -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%);
   box-shadow: 0 12px 40px rgb(40 60 120 / .14), inset 0 1px 0 rgb(255 255 255 / .85);
 }
-[data-theme="dark"] .home-v2 .card, [data-theme="dark"] .home-v2 .xtile, [data-theme="dark"] .home-v2 .more { background: rgb(23 29 40 / .55); border-color: rgb(255 255 255 / .1); }
+[data-theme="dark"] .home-v2 .card, [data-theme="dark"] .home-v2 .xtile, [data-theme="dark"] .home-v2 .more, [data-theme="dark"] .glass-page .card { background: rgb(23 29 40 / .55); border-color: rgb(255 255 255 / .1); }
 .home-v2 .hero .eyebrow, .home-v2 .hero p { color: rgb(255 255 255 / .85); }
 .home-v2 .hero h2 { color: #fff; font-size: 2.2rem; }
 .home-v2 .hero .btn.primary { background: #fff; color: #2b3fb0; box-shadow: 0 8px 22px rgb(10 20 80 / .25); }
@@ -1109,3 +1109,20 @@ body { -webkit-tap-highlight-color: transparent; }
   .home-v2 .xtile { min-height: 56px; }
 }
 @media (min-width: 900px) and (max-height: 700px) { .home-v2 .hello-row, .home-v2 .pstrip { display: none; } }
+
+/* ---- Every other page: same aurora, glass cards and rail as Home ---- */
+.glass-page .page-h { font-size: 1.3rem; margin: 0; }
+.glass-page .card .btn.primary { box-shadow: 0 3px 0 color-mix(in srgb, var(--accent) 60%, #000); }
+.tabs { justify-content: space-evenly; }
+@media (min-width: 720px) {
+  .tabs { justify-content: center; gap: 14px; padding: 10px 6px; width: 92px; }
+  .tab { gap: 3px; padding: 10px 2px 8px; font-size: .7rem; line-height: 1.2; border-radius: 16px; color: var(--ink); }
+  .tab .ico { font-size: 1.45rem; }
+  .tab.on { color: var(--accent-ink); }
+  body { padding-left: 100px; }
+  .glass-page { gap: 10px; }
+  .glass-page:has(.grade-card) { grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); align-items: start; }
+  .glass-page:has(.grade-card) > .page-h, .glass-page:has(.grade-card) > .chips { grid-column: 1 / -1; }
+  .labs-grid, .stories-grid { grid-template-columns: repeat(auto-fill, minmax(440px, 1fr)); gap: 10px; }
+}
+.glass-page > p.muted, .glass-page > .muted { color: var(--ink); }

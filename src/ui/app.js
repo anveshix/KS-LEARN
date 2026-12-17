@@ -154,7 +154,14 @@ const engUI = createEnglishUI({ ...uiCtx(), getSkills: () => skills, T, skillSta
   speak: x => voice.speak(x), canSpeak: () => voice.available() });
 const wordGardenUI = createWordGardenUI({ ...uiCtx(), speak: x => voice.speak(x), canSpeak: () => voice.available() });
 const root = () => document.getElementById('app');
-function mount(...nodes) { const r = root(); r.replaceChildren(...nodes); window.scrollTo(0, 0); }
+function mount(...nodes) {
+  const r = root(); r.replaceChildren(...nodes); window.scrollTo(0, 0);
+  // Same WebGL aurora as Home behind every list-like page; not on screens that run their own canvas.
+  const main = r.querySelector('main.wrap'), route = (location.hash || '#home').slice(1);
+  if (main && !run && !main.classList.contains('home-v2') && !/^(labs\/|studio)/.test(route)) {
+    main.classList.add('glass-page'); const bg = h('canvas', { class: 'home-bg', 'aria-hidden': 'true' }); main.prepend(bg); startHomeScene(bg);
+  }
+}
 function toast(msg, ms = 2600) {
   const el = h('div', { class: 'toast', role: 'status' }, msg);
   document.body.append(el); setTimeout(() => el.remove(), ms);
