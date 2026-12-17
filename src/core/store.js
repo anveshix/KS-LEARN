@@ -12,6 +12,12 @@ import { LAB_ID, labById } from './labs.js';
 import { freshWellbeing, dayKey, LIMIT_CHOICES, KOSHA_IDS, MAX_ACTIVE_MS, DEFAULT_LIMIT_MIN } from './wellbeing.js';
 import { QUEST_IDS, freshQuests } from './quests.js';
 import { STORY_ID, storyById } from './stories.js';
+import { sanitizeFables } from './fables.js';
+import { freshLife, sanitizeLife } from './life.js';
+import { sanitizeTalk } from './talk.js';
+import { sanitizeWordGarden } from './word-garden.js';
+import { sanitizeNotes, freshNotes } from './notes.js';
+import { sanitizeQuiz } from './enc-quiz.js';
 export const STORE_KEY = 'kslearn.v3';
 export const LEGACY_KEY = 'kslearn.v2';       // read once, then migrated; never written again
 export const VERSION = 3;
@@ -20,7 +26,7 @@ export const MAX_IMPORT_BYTES = 3 * 1024 * 1024;
 export const BACKUP_KEYS = ['kslearn.bak1', 'kslearn.bak2'];
 const LIMITS = { log: 6000, days: 4000, asks: 60, packs: 20, skills: 3000 };
 
-export const freshState = () => ({ v: VERSION, profile: null, consent: null, account: null, skills: {}, log: [], days: {}, stars: 0, rw: freshRw(0), eco: freshEco(), code: { done: {}, gallery: [] }, enc: { pend: {}, seen: {} }, asks: [], packs: [], labs: {}, wellbeing: freshWellbeing(dayKey()), quests: freshQuests(dayKey()), stories: {}, lock: { f: 0, until: 0 } });
+export const freshState = () => ({ v: VERSION, profile: null, consent: null, account: null, skills: {}, log: [], days: {}, stars: 0, rw: freshRw(0), eco: freshEco(), code: { done: {}, gallery: [], best: {}, quiet: false }, enc: { pend: {}, seen: {} }, asks: [], packs: [], labs: {}, wellbeing: freshWellbeing(dayKey()), quests: freshQuests(dayKey()), stories: {}, fables: {}, talk: {}, wg: { read: {}, known: {}, wod: '' }, notes: freshNotes(), life: freshLife(), lock: { f: 0, until: 0 } });
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/, SKILL_ID = /^[a-z]\.[a-z0-9_]{1,40}$/, WORD = /^[a-z0-9_]{1,40}$/;
 const STRANDS = ['m', 'e', 'h', 's', 'l', 'c', 'g', 't'], LANGS = ['bi', 'hi', 'en'];
@@ -123,13 +129,18 @@ export function sanitize(raw) {
   if (obj(raw.enc)) for (const k of ['pend', 'seen']) if (obj(raw.enc[k])) for (const id of Object.keys(raw.enc[k]).slice(0, 200)) {
     if (/^[a-z]{2}\d{1,3}$/.test(id) && date(raw.enc[k][id])) st.enc[k][id] = raw.enc[k][id];
   }
+  // Explorer quiz: best first-try score per encyclopedia category and the day it was finished.
+  if (obj(raw.enc) && obj(raw.enc.quiz)) st.enc.quiz = sanitizeQuiz(raw.enc.quiz);
   if (obj(raw.code) && obj(raw.code.done)) for (const id of MISSION_IDS) { const d = date(raw.code.done[id]); if (d) st.code.done[id] = d; }
+  if (obj(raw.code) && obj(raw.code.best)) for (const id of MISSION_IDS) { const r = int(raw.code.best[id], 0, 3, 0); if (r) st.code.best[id] = r; }
+  if (obj(raw.code)) st.code.quiet = raw.code.quiet === true;
   // Rewards: older saves have none; their level counts as already celebrated.
   st.rw = freshRw(st.stars);
   if (obj(raw.rw)) {
     if (obj(raw.rw.badges)) for (const id of BADGE_IDS) { const d = date(raw.rw.badges[id]); if (d) st.rw.badges[id] = d; }
     st.rw.lvl = int(raw.rw.lvl, 0, LEVELS.length - 1, st.rw.lvl);
     st.rw.bonusDay = date(raw.rw.bonusDay); st.rw.startDay = date(raw.rw.startDay); st.rw.gold = int(raw.rw.gold, 0, 1e6, 0); st.rw.rec = int(raw.rw.rec, 0, 1e6, 0);
+    st.rw.hard = int(raw.rw.hard, 0, 1e6, 0); st.rw.brave = int(raw.rw.brave, 0, 1e6, 0); st.rw.passes = int(raw.rw.passes, 0, 1e4, 0); st.rw.passWeek = date(raw.rw.passWeek);
   }
   if (Array.isArray(raw.asks)) for (const a of raw.asks.slice(-LIMITS.asks)) if (obj(a) && date(a.d) && SKILL_ID.test(a.s)) st.asks.push({ d: a.d, s: a.s, q: str(a.q, 400), done: a.done === true });
   // Packs are only shape-checked here; the app re-validates each one against the skill graph before use.
@@ -154,6 +165,7 @@ export function sanitize(raw) {
       limitMin: LIMIT_CHOICES.includes(w.limitMin) ? w.limitMin : DEFAULT_LIMIT_MIN,
       breaks: int(w.breaks, 0, 1e6, 0), breaksToday: int(w.breaksToday, 0, 1e4, 0),
       lastBreak: date(w.lastBreak), lastTick: 0, layers,
+      remind: w.remind !== false, snoozeAt: int(w.snoozeAt, 0, MAX_ACTIVE_MS, 0), asks: int(w.asks, 0, 99, 0),
     };
   }
   // One chosen quest a day; the total survives so badges can see real effort over time.
@@ -171,6 +183,15 @@ export function sanitize(raw) {
     if (done) rec.done = done;
     st.stories[id] = rec;
   }
+  // Story Time: first-finish dates, best listening score and brave-try counts. Answers are never stored.
+  st.fables = sanitizeFables(raw.fables);
+  // Life skills: first-finish dates per stop and way only. Choices and sentences are never stored.
+  st.life = sanitizeLife(raw.life);
+  // Talk Time: first dates a card was said, and said bravely. Nothing spoken is stored.
+  st.talk = sanitizeTalk(raw.talk);
+  // Word Garden: best reading scores, first dates words were known, the last word-of-the-day day.
+  st.wg = sanitizeWordGarden(raw.wg);
+  st.notes = sanitizeNotes(raw.notes);
   if (obj(raw.lock)) st.lock = { f: int(raw.lock.f, 0, 1000, 0), until: int(raw.lock.until, 0, 8.64e15, 0) };
   return st;
 }

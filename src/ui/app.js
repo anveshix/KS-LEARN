@@ -1,5 +1,6 @@
 // KS-LEARN browser app: one child, one device, works offline.
 import { SKILLS, BY_ID, MISC, STRAND_INFO } from '../content/index.js';
+import { loadDeep } from '../content/deep-store.js';
 import { tx, ui, L } from '../core/i18n.js';
 import { iso, addDays } from '../core/mastery.js';
 import { ensureState, buildMission, classNow, academicYear, strandProgress, dueReviews, frontier, aheadFrontier, contentGaps, unlocked, STRANDS, SUPPORTED_CLASSES } from '../core/planner.js';
@@ -8,7 +9,8 @@ import { load, save, freshState, exportText, parseImport, keepUndo, readUndo, ST
 import { createLease } from '../core/lease.js';
 import { trapFocus } from './dialog.js';
 import { makePin, verifyPin, needsUpgrade, validPin, recordAttempt, lockedFor } from '../core/pin.js';
-import { LEVELS, BADGES, levelInfo, startReward, comebackReward, settle, isEmpty } from '../core/rewards.js';
+import { LEVELS, BADGES, levelInfo, startReward, comebackReward, settle, isEmpty, mergeRewards } from '../core/rewards.js';
+import { autoClaimQuest } from '../core/quests.js';
 import { weekSummary, topMistakes, needsHelp, roadmap, skillStatus, learningModel } from '../core/insights.js';
 import { packToSkills, validatePack } from '../core/packs.js';
 import { fmt } from '../content/kit.js';
@@ -26,7 +28,13 @@ import { createConsentFlow } from './consent-ui.js';
 import { createAccountFlow } from './account-ui.js';
 import { createLabsUI } from './labs-ui.js';
 import { createEncyclopediaUI } from './encyclopedia-ui.js';
+import { createStudyUI } from './study-ui.js';
+import { createNotesUI } from './notes-ui.js';
 import { createEnglishUI } from './english-ui.js';
+import { createWordGardenUI } from './word-garden-ui.js';
+import { sessionFeedback } from './session-feedback.js';
+import { coachDrive } from '../core/drive.js';
+import { createCoachUI, COACH_LABELS } from './coach-ui.js';
 import { createStudioUI } from './studio-ui.js';
 import { createProgressUI } from './progress-ui.js';
 import { sync as ecoSync, avatarIcon } from '../core/economy.js';
@@ -35,6 +43,8 @@ import { checkPlan, boosterPlan, applyCheck } from '../core/english.js';
 import { createWellbeingUI } from './wellbeing-ui.js';
 import { createQuestsUI } from './quests-ui.js';
 import { createStoriesUI } from './stories-ui.js';
+import { createFablesUI } from './fables-ui.js';
+import { createLifeUI } from './life-ui.js';
 import { labSummary } from '../core/labs.js';
 import { startHomeScene } from './home-scene.js';
 import { verifyConsent, purposeOn, setChildDetails } from '../core/consent.js';
@@ -86,8 +96,31 @@ function rebuildSkills() {
 rebuildSkills();
 const app = { get skills() { return skills; }, get byId() { return byId; }, get state() { return state; }, now, day: today, misc: MISC };
 let saveWarned = 0;
-function persist() {
+// A session is running (practice or test). Safe before `run` is declared further down.
+function busy() { try { return !!run; } catch { return false; } }
+// Rewards earned by a save but not shown yet. A screen that calls settleNow() takes them
+// and shows them its own way; otherwise they are celebrated as soon as no session runs.
+let unshown = null, showQueued = false;
+function showSoon() {
+  if (showQueued) return; showQueued = true;
+  setTimeout(() => { showQueued = false; if (unshown && !busy()) { const r = unshown; unshown = null; celebrate(r); } }, 0);
+}
+// Every save is a commit: whatever the child just finished counts at once, like a memory
+// update. The chosen quest is paid the moment its goal is met, badges and levels are
+// settled, and all of it is written to storage in the same call, so a reload keeps it.
+function persist(opts) {
   if (!writer()) return false;
+  if (state.profile && !(opts && opts.light)) {
+    const day = today();
+    const q = autoClaimQuest(state, day);
+    if (q.ok) { toast(`🧭 ${u(T.questDone)} ${t(q.quest.title)} +${q.stars} ⭐`, 3600); if (!busy()) confetti(40); }
+    if (!busy()) {
+      const dv = drive();
+      const r = settle(state, { day, streakNow: streak(state.days, day, addDays), passport: dv ? dv.passport : null });
+      ecoSync(state);
+      if (!isEmpty(r)) { unshown = mergeRewards(unshown, r); showSoon(); }
+    }
+  }
   const ok = save(storage, state);
   if (!ok && Date.now() - saveWarned > 30000) { saveWarned = Date.now(); toast(u(T.saveFailed), 6000); }
   return ok;
@@ -95,24 +128,31 @@ function persist() {
 const M = () => (state.profile && state.profile.lang) || 'bi';
 const t = v => tx(v, M());
 const u = v => ui(v, M());
+// Feeling card after any activity (practice, lab, story, life skill). Ephemeral: nothing is saved.
+const feedback = kind => sessionFeedback(h, u, kind);
 const labsUI = createLabsUI({
   getState: () => state, h, mount, go, header, nav, persist, toast, confetti, today, t, u,
-  currentClass: () => classNow(state.profile, now()), startSkill: id => startSkill(id),
+  currentClass: () => classNow(state.profile, now()), startSkill: id => startSkill(id), feedback,
 });
 
 const uiCtx = () => ({
   getState: () => state, h, mount, go, header, nav, persist, toast, confetti, today, t, u,
   currentClass: () => classNow(state.profile, now()), startSkill: id => startSkill(id),
-  settleNow: extra => settleNow(extra), celebrate: r => celebrate(r),
+  settleNow: extra => settleNow(extra), celebrate: r => celebrate(r), feedback,
 });
 const wellbeingUI = createWellbeingUI(uiCtx());
 const questsUI = createQuestsUI(uiCtx());
 const storiesUI = createStoriesUI(uiCtx());
+const lifeUI = createLifeUI({ ...uiCtx(), speak: x => voice.speak(x), canSpeak: () => voice.available() });
 const encUI = createEncyclopediaUI(uiCtx());
+const fablesUI = createFablesUI({ ...uiCtx(), speak: x => voice.speak(x), canSpeak: () => voice.available(), stopSpeak: () => voice.stop() });
+const notesUI = createNotesUI(uiCtx());
+const studyUI = createStudyUI({ ...uiCtx(), getSkills: () => skills, unlocked, strandName: s => strandName(s) });
 const studioUI = createStudioUI({ ...uiCtx(), getSkills: () => skills });
 const progUI = createProgressUI({ ...uiCtx(), getSkills: () => skills });
 const engUI = createEnglishUI({ ...uiCtx(), getSkills: () => skills, T, skillStatus, unlocked, startCheck: () => startEnglishCheck(), startBooster: w => startEnglishBooster(w),
   speak: x => voice.speak(x), canSpeak: () => voice.available() });
+const wordGardenUI = createWordGardenUI({ ...uiCtx(), speak: x => voice.speak(x), canSpeak: () => voice.available() });
 const root = () => document.getElementById('app');
 function mount(...nodes) { const r = root(); r.replaceChildren(...nodes); window.scrollTo(0, 0); }
 function toast(msg, ms = 2600) {
@@ -258,6 +298,16 @@ function header() {
       h('span', { class: 'pill-stat', title: u(T.stars) }, h('span', { class: 'ico', 'aria-hidden': 'true' }, '⭐'), String(state.stars || 0))));
 }
 const ICON = { m: '➗', e: '🔤', h: 'अ', s: '🔬', l: '🧩', c: '💻', g: '🌏', t: '🏛️' };
+// Coach drive: from the learner's own saved answers, which subjects must appear today, which are
+// strong enough for challenge questions, and this week's passport. Subjects with nothing at this class are left out.
+function drive() {
+  try {
+    const cls = classNow(state.profile, now());
+    const avail = enabledStrands().filter(s => skills.some(sk => sk.strand === s && sk.grade <= cls));
+    return coachDrive(skills, state, today(), avail);
+  } catch { return null; } // the coach is a helper: if it fails, missions still run as before
+}
+const coachUI = createCoachUI({ h, u, strandName, icon: s => ICON[s] || '📘' });
 const offscreenToday = () => OFFSCREEN[Math.floor(now().getTime() / 864e5) % OFFSCREEN.length];
 
 // ---------- brand ----------
@@ -331,12 +381,13 @@ function rewardLines(r) {
   const out = [];
   if (r.gold) out.push(h('p', { class: 'rw-line gold' }, h('span', { class: 'rw-ico' }, '🌟'), ` ${u(T.goldStar)} +${r.gold}`));
   if (r.bonus) out.push(h('p', { class: 'rw-line' }, h('span', { class: 'rw-ico' }, '🎁'), ` ${u(T.missionBonus)} +${r.bonus}`));
+  if (r.passport) out.push(h('p', { class: 'rw-line gold' }, h('span', { class: 'rw-ico' }, '🛂'), ` ${u(COACH_LABELS.passport)} +${r.passport}`));
   for (const id of r.badges) { const b = BADGES.find(x => x.id === id); out.push(h('p', { class: 'rw-line' }, h('span', { class: 'rw-ico' }, b.icon), ` ${u(T.newBadge)}: `, h('b', {}, t(b.name)), h('span', { class: 'muted small' }, ` · ${t(b.desc)}`))); }
   if (r.levelUp) { const L2 = LEVELS[r.levelUp.to]; out.push(h('div', { class: 'levelup' }, h('div', { class: 'lu-ico' }, L2.icon), h('h2', {}, u(T.levelUp)), h('p', {}, `${u(T.youAre)} `, h('b', {}, t(L2.name))))); }
   return out;
 }
 function celebrate(r) {
-  const sheetEl = h('div', { class: 'sheet' },
+  const sheetEl = h('div', { class: 'sheet', 'aria-label': u(T.awesome) },
     h('section', { class: 'card sheet-body celebrate' }, h('div', { class: 'eyebrow' }, u(T.awesome)), rewardLines(r),
       h('button', { class: 'btn primary big', id: 'cel-ok' }, u(T.gotIt))));
   const ok = sheetEl.querySelector('#cel-ok');
@@ -358,19 +409,29 @@ function badgeShelf() {
     h('div', { class: 'shelf' }, BADGES.map(b => h('div', { class: 'badge' + (got[b.id] ? ' on' : ''), title: `${t(b.name)}: ${t(b.desc)}`, role: 'img', 'aria-label': `${t(b.name)}${got[b.id] ? '' : ' (locked)'}` },
       h('span', { class: 'b-ico' }, got[b.id] ? b.icon : '🔒'), h('small', {}, t(b.name))))));
 }
-const settleNow = (extra = {}) => { const r = settle(state, { day: today(), streakNow: streak(state.days, today(), addDays), ...extra }); ecoSync(state); return r; };
+const settleNow = (extra = {}) => {
+  const dv = state.profile ? drive() : null;
+  const r = settle(state, { day: today(), streakNow: streak(state.days, today(), addDays), passport: dv ? dv.passport : null, ...extra });
+  ecoSync(state);
+  if (!isEmpty(r)) persist(); // what settle just paid is saved now, not on some later save
+  const out = mergeRewards(unshown, r); unshown = null;
+  return out;
+};
 
 // ---------- home ----------
 function viewHome() {
   const p = state.profile, d = now(), day = today(), cls = classNow(p, d);
   ensureState(skills, state.skills, p, d);
-  const pending = settleNow(); if (!isEmpty(pending)) persist();
+  const pending = settleNow();
   const td = state.days[day] || { q: 0, c: 0, mq: 0, done: false };
   const remaining = Math.max(1, p.dailyQ - (td.mq || 0));
   const due = dueReviews(skills, state.skills, day).length;
+  const goal = Math.max(1, p.dailyQ || 18), doneCount = Math.min(goal, Math.max(0, td.mq || 0));
   const mission = h('section', { class: 'card mission hero' + (td.done ? ' complete' : '') },
-    h('span', { class: 'hero-mascot', 'aria-hidden': 'true' }, avatarIcon(state) || '🚀'),
-    h('div', { class: 'eyebrow' }, u(T.todayMission)),
+    h('div', { class: 'mission-top' }, h('span', { class: 'eyebrow' }, u(T.todayMission)), h('span', { class: 'mission-icon', 'aria-hidden': 'true' }, '🚀')),
+    h('div', { class: 'mission-progress' }, h('div', { class: 'mission-progress-label' },
+      h('b', {}, u(L('Your progress', 'तुम्हारी प्रगति'))), h('span', {}, `${doneCount}/${goal}`)),
+      bar(doneCount / goal, '', `${u(T.todayMission)}: ${doneCount}/${goal}`)),
     td.done
       ? [h('h2', {}, u(T.missionDone)), h('p', {}, u(T.missionDoneNote))]
       : [h('h2', {}, `${remaining} ${u(T.questions)}`), h('p', { class: 'muted' }, `~${Math.max(3, Math.round(remaining * 0.75))} ${u(T.minutes)}${due ? ` · ${due} ${u(T.dueReviews)}` : ''}`),
@@ -386,22 +447,33 @@ function viewHome() {
   const gaps = contentGaps(skills, p, d);
   const gapCard = gaps.length ? h('section', { class: 'card content-gap' },
     h('div', { class: 'eyebrow' }, `🧩 ${u(T.contentGap)}`), h('p', { class: 'muted small' }, u(T.contentGapNote)), h('p', { class: 'small' }, gaps.map(strandName).join(' · '))) : null;
-  const labSum = labSummary(state);
+  const labSum = labSummary(state), streakDays = streak(state.days, day, addDays);
+  const streakTile = h('section', { class: 'card streak-tile', 'aria-label': u(L('Daily streaks', 'दैनिक सिलसिला')) },
+    h('span', { class: 'streak-icon', 'aria-hidden': 'true' }, '🔥'),
+    h('div', { class: 'streak-text' }, h('h2', {}, u(L('Daily streaks', 'दैनिक सिलसिला'))),
+      h('p', {}, h('b', {}, String(streakDays)), ` ${u(streakDays === 1 ? L('mission day', 'मिशन वाला दिन') : L('mission days', 'मिशन वाले दिन'))}`),
+      h('p', {}, `⭐ ${state.stars || 0} ${u(T.stars)}`),
+      h('p', { class: 'muted small' }, u(L('A break is okay. One missed day is allowed.', 'आराम भी ज़रूरी है। एक दिन छूटने पर भी सिलसिला बना रहता है।')))));
+  const challenges = h('section', { class: 'card mini-challenges' },
+    h('span', { class: 'challenge-icon', 'aria-hidden': 'true' }, '🏁'),
+    h('div', {}, h('h2', {}, u(L('Mini challenges', 'छोटी चुनौतियाँ'))),
+      h('p', {}, u(L('Choose a daily quest or try an off-screen challenge.', 'एक दैनिक लक्ष्य चुनो या बिना स्क्रीन की चुनौती आज़माओ।'))),
+      h('p', { class: 'muted small' }, t(offscreenToday())),
+      h('a', { class: 'btn', href: '#quests' }, u(L('Choose a quest', 'लक्ष्य चुनो')))));
   const explore = h('section', { class: 'home-sec', 'aria-label': u(L('Explore', 'खोजो')) }, h('h2', { class: 'sec-h' }, u(L('Explore', 'खोजो'))),
-    h('div', { class: 'xgrid' }, progUI.homeTile(), studioUI.homeTile(), engUI.homeTile(), encUI.homeTile(), xtile('labs', '🔭', u(T.labs), `${labSum.done}/${labSum.total}`), storiesUI.homeTile(), questsUI.homeTile(), wellbeingUI.homeTile()));
+    h('div', { class: 'xgrid' }, fablesUI.homeTile(), xtile('study', '🧠', u(L('Study cards & mind map', 'अध्ययन कार्ड और माइंड मैप')), u(L('Concepts and recall', 'अवधारणाएँ और याद करना'))), notesUI.homeTile(), progUI.homeTile(), studioUI.homeTile(), engUI.homeTile(), encUI.homeTile(), xtile('labs', '🔭', u(T.labs), `${labSum.done}/${labSum.total}`), storiesUI.homeTile(), lifeUI.homeTile(), wellbeingUI.homeTile()));
   const masteredN = skills.filter(sk => state.skills[sk.id] && state.skills[sk.id].m).length;
   const got = Object.keys(state.rw.badges).length;
   const more = h('details', { class: 'card more' },
-    h('summary', {}, h('b', {}, u(L('More', 'और'))), h('small', { class: 'muted' }, `${u(T.test)} · ${u(T.offscreen)} · ${u(T.badges)} ${got}/${BADGES.length}`)),
+    h('summary', {}, h('b', {}, u(L('More', 'और'))), h('small', { class: 'muted' }, `${u(T.test)} · ${u(T.badges)} ${got}/${BADGES.length}`)),
     h('div', { class: 'more-body' },
       h('div', { class: 'row' }, h('div', {}, h('div', { class: 'eyebrow' }, u(T.test)), h('p', { class: 'muted small' }, u(masteredN >= 5 ? T.testNote : T.testNeeds))),
         h('button', { class: 'btn', disabled: masteredN < 5, onclick: () => startTest() }, u(T.start))),
-      h('div', {}, h('div', { class: 'eyebrow' }, u(T.offscreen)), h('p', {}, t(offscreenToday()))),
       badgeShelf()));
   mount(header(), h('main', { class: 'wrap home home-v2' }, h('canvas', { class: 'home-bg', 'aria-hidden': 'true' }),
     !storage.ok && h('p', { class: 'warn' }, u(T.storageWarn)), boot.recovered && h('p', { class: 'warn' }, u(T.recovered)),
     h('div', { class: 'hello-row' }, h('h1', { class: 'hello' }, `${u(T.hello)}, ${p.name}`), h('span', { class: 'program-chip' }, ui(T.program, 'bi'))),
-    mission, progressStrip(), progUI.coachLineCard(), subjects, gapCard, explore, more), nav('home'));
+    mission, progressStrip(), coachUI.card(drive()), streakTile, progUI.coachLineCard(), subjects, gapCard, challenges, explore, more), nav('home'));
   const bg = document.querySelector('.home-v2 .home-bg');
   if (bg) startHomeScene(bg);   // null without WebGL: the CSS gradient behind the page stays
   if (!isEmpty(pending)) celebrate(pending);
@@ -427,7 +499,7 @@ function viewGrow() {
   mount(header(), h('main', { class: 'wrap' },
     h('h1', { class: 'page-h' }, `🌱 ${u(T.grow)}`),
     h('p', { class: 'muted' }, u(T.growIntro)),
-    h('div', { class: 'grow-grid' }, wellbeingUI.growCard(), questsUI.growCard(), storiesUI.growCard()),
+    h('div', { class: 'grow-grid' }, lifeUI.growCard(), wellbeingUI.growCard(), questsUI.growCard(), storiesUI.growCard()),
     h('details', { class: 'card grow-note' },
       h('summary', {}, h('b', {}, `🪷 ${u(T.growWhyTitle)}`)),
       h('p', {}, u(T.growWhy)),
@@ -444,17 +516,19 @@ function writable() {
 function startMission() {
   if (!writable()) return;
   const p = state.profile, day = today(), td = state.days[day] || { mq: 0 };
-  const plan = buildMission(skills, state.skills, { ...p, dailyQ: Math.max(1, p.dailyQ - (td.mq || 0)) }, now(), day);
+  const dv = drive();
+  const plan = buildMission(skills, state.skills, { ...p, dailyQ: Math.max(1, p.dailyQ - (td.mq || 0)) }, now(), day, dv);
   if (!plan.length) { toast(u(T.contentGapNote), 7000); return; }
-  begin(createSession(app, plan, { mission: true, goal: p.dailyQ }), 'mission');
+  begin(createSession(app, plan, { mission: true, goal: p.dailyQ, brave: dv ? dv.weak : [] }), 'mission');
 }
 function startPractice(strand) {
   if (!writable()) return;
   const td = state.days[today()] || { q: 0 };
   if (td.q >= state.profile.dailyQ * 2.5) { toast(u(T.enough)); return; }
-  begin(createSession(app, Array.from({ length: 8 }, () => ({ kind: 'learn', strand }))), 'practice');
+  begin(createSession(app, Array.from({ length: 8 }, () => ({ kind: 'learn', strand })), { brave: bravery() }), 'practice');
 }
-function startSkill(id) { if (!writable()) return; begin(createSession(app, Array.from({ length: 6 }, () => ({ kind: 'skill', skill: id }))), 'practice'); }
+const bravery = () => { const dv = drive(); return dv ? dv.weak : []; };
+function startSkill(id) { if (!writable()) return; begin(createSession(app, Array.from({ length: 6 }, () => ({ kind: 'skill', skill: id })), { brave: bravery() }), 'practice'); }
 function startTest() {
   if (!writable()) return;
   const pool = skills.filter(sk => state.skills[sk.id] && state.skills[sk.id].m);
@@ -596,7 +670,7 @@ function question(cur) {
       if (voice.available() && state.profile.autoRead) voice.speak(fb.textContent);
       return;
     }
-    const lines = [h('p', { class: 'verdict' }, u(T.correct), ' ', h('span', { class: 'star-pop' }, '+1 ⭐')), h('p', {}, tx(q.explain, m, seen))];
+    const lines = [h('p', { class: 'verdict' }, u(T.correct), ' ', coachUI.gainLine(res.gain)), h('p', {}, tx(q.explain, m, seen))];
     for (const e of res.events) {
       if (e === 'mastered') { lines.push(h('p', { class: 'badge-line' }, `★ ${u(T.masteredNow)}: ${t(sk.title)}`)); if (sk.explore) lines.push(h('a', { href: sk.explore, target: '_blank', rel: 'noopener noreferrer', referrerpolicy: 'no-referrer', class: 'explore' }, u(T.explore))); }
       if (e === 'review_ok') lines.push(h('p', { class: 'muted' }, u(T.reviewOk)));
@@ -607,7 +681,7 @@ function question(cur) {
   const helpBtn = h('button', { class: 'btn ghost small', onclick: e => { if (run.s.askParent()) { persist(); e.currentTarget.disabled = true; toast(u(T.helpSent)); } } }, u(T.help));
   actions.append(voice.available() && h('button', { class: 'btn ghost small', onclick: () => voice.speak(q.say ? q.say : `${prompt} ${q.kind === 'mcq' ? q.options.map((o, i) => `${'ABCDE'[i]}. ${t(o.t)}.`).join(' ') : ''}`) }, u(T.listen)), run.mode !== 'test' && helpBtn, nextBtn);
   const card = h('section', { class: `card q s-${sk.strand}` },
-    h('div', { class: 'eyebrow' }, `${strandName(sk.strand)} · ${t(sk.title)}${cur.review ? ` · ${u(T.review)}` : ''}${cur.ahead ? ` · ${u(T.aheadWork)}` : ''}${cur.hard ? ` · ${u(T.challenge)}` : ''}`),
+    h('div', { class: 'eyebrow' }, `${strandName(sk.strand)} · ${t(sk.title)}${cur.review ? ` · ${u(T.review)}` : ''}${cur.ahead ? ` · ${u(T.aheadWork)}` : ''}${cur.hard ? ` · ${u(T.challenge)} 2 ⭐` : ''}`),
     askBlock(q, m, seen), ctl.opts, ctl.row, fb, actions);
   mount(h('main', { class: 'wrap narrow' }, progressHead(cur), card));
   if (q.say && voice.available()) voice.speak(q.say);
@@ -718,6 +792,7 @@ function finish() {
       h('p', {}, t(r.q.prompt)), !r.ok && h('p', {}, h('b', {}, `${u(T.correctAnswer)}: `), answerText(r.q)), !r.ok && h('p', { class: 'muted' }, t(r.q.explain))))));
   }
   if (run.mode === 'mission') rows.push(h('div', { class: 'card offscreen inset' }, h('div', { class: 'eyebrow' }, u(T.offscreen)), h('p', {}, t(offscreenToday()))));
+  if (!isTest && st.asked > 0) rows.push(feedback('practice'));
   rows.push(h('button', { class: 'btn primary big', onclick: () => go('home') }, u(T.backHome)));
   run = null;
   mount(h('main', { class: 'wrap narrow' }, h('section', { class: 'card done' }, rows)));
@@ -759,6 +834,7 @@ function skillSheet(sk) {
       sk.explore && h('a', { href: sk.explore, target: '_blank', rel: 'noopener noreferrer', referrerpolicy: 'no-referrer', class: 'explore' }, u(T.explore)),
       h('div', { class: 'actions' },
         h('button', { class: 'btn ghost', 'aria-label': u(T.close), onclick: () => close() }, '✕'),
+        sk.grade <= classNow(state.profile, now()) && enabledStrands().includes(sk.strand) && h('button', { class: 'btn', onclick: () => { close(); studyUI.openSkill(sk.id); } }, u(L('Study cards & mind map', 'अध्ययन कार्ड और माइंड मैप'))),
         SKILL_MISSION[sk.id] && classNow(state.profile, now()) >= 4 && h('button', { class: 'btn', onclick: () => { close(); go('studio/' + SKILL_MISSION[sk.id]); } }, `🎨 ${u(L('Try it in Code Studio', 'कोड स्टूडियो में आज़माओ'))}`),
         ok && h('button', { class: 'btn primary', onclick: () => { close(); startSkill(sk.id); } }, u(T.practiseThis)))));
   let release = () => {};
@@ -840,7 +916,7 @@ function viewParent() {
   const askCard = h('section', { class: 'card' }, h('div', { class: 'eyebrow' }, u(T.asks)),
     asks.length ? h('ul', { class: 'asks' }, asks.map(a => h('li', {}, h('span', {}, `${a.d} · ${byId[a.s] ? t(byId[a.s].title) : a.s}: ${a.q}`),
       h('button', { class: 'btn small', onclick: () => { a.done = true; persist(); viewParent(); } }, u(T.resolved))))) : h('p', { class: 'muted' }, u(T.noAsks)));
-  mount(header(), h('main', { class: 'wrap' }, h('h1', { class: 'page-h' }, u(T.parent)), accountFlow.card(), flow.card(), wellbeingUI.parentCard(), progUI.parentCard(viewParent), week, model, helpCard, askCard, mist, road, settingsCard(), pinCard(), packsCard(), backupCard(),
+  mount(header(), h('main', { class: 'wrap' }, h('h1', { class: 'page-h' }, u(T.parent)), accountFlow.card(), flow.card(), wellbeingUI.parentCard(), progUI.parentCard(viewParent), lifeUI.parentCard(), fablesUI.parentCard(), week, model, helpCard, askCard, mist, road, settingsCard(), pinCard(), packsCard(), backupCard(),
     h('button', { class: 'btn ghost', onclick: () => { parentOpen = false; go('home'); } }, u(T.lockParent))), nav('parent'));
 }
 function settingsCard() {
@@ -1021,20 +1097,27 @@ function render() {
   if (r === 'labs') return labsUI.viewLabs();
   if (r.startsWith('labs/')) return labsUI.viewLab(r.slice(5));
   if (r === 'english') return engUI.viewEnglish();
+  if (r.startsWith('english/talk/')) return engUI.viewTalk(r.slice(13));
+  if (r === 'word-garden') return wordGardenUI.view();
   if (r === 'studio') return studioUI.viewStudio();
   if (r.startsWith('studio/')) return studioUI.viewStudio(r.slice(7));
   if (r === 'progress') return progUI.viewProgress();
   if (r.startsWith('cert/')) return progUI.viewCert(r.slice(5));
   if (r === 'encyclopedia') return encUI.viewEncyclopedia();
+  if (r === 'study') return studyUI.viewStudy();
+  if (r === 'notes' || r.startsWith('notes/')) return notesUI.view(r.slice(5));
   if (r === 'grow') return viewGrow();
   if (r === 'wellbeing') return wellbeingUI.viewWellbeing();
   if (r === 'quests') return questsUI.viewQuests();
+  if (r === 'fables') return fablesUI.viewFables();
+  if (r.startsWith('fables/')) return fablesUI.viewFable(r.slice(7));
   if (r === 'stories') return storiesUI.viewStories();
   if (r.startsWith('stories/')) return storiesUI.viewStory(r.slice(8));
+  if (r === 'life' || r.startsWith('life/')) return lifeUI.view(r);
   if (r === 'parent') return viewParent();
   return viewHome();
 }
-window.addEventListener('hashchange', () => { if (run) { run.s.finish(); persist(); run = null; } render(); });
+window.addEventListener('hashchange', () => { crashed = false; try { if (run) { run.s.finish(); persist(); run = null; } } catch { run = null; } safeRender(); });
 // The parent area also locks when left idle. (Not on backgrounding: the file picker hides the page on phones.)
 setInterval(() => { if (parentOpen && Date.now() - parentSeen > PARENT_IDLE_MS) { parentOpen = false; endGuardianSession(); if (!run && state.profile) render(); } }, 30000);
 document.addEventListener('pointerdown', () => { if (parentOpen) parentSeen = Date.now(); }, true);
@@ -1043,12 +1126,14 @@ document.addEventListener('keydown', () => { if (parentOpen) parentSeen = Date.n
 // the tab is visible, and never while the parent area is open. Persisting every 15 seconds
 // keeps the counter across a reload without writing to storage every second.
 let beats = 0;
+const CALM_ROUTES = new Set(['home', 'grow', 'progress', 'quests', 'map', 'wellbeing']);
 setInterval(() => {
   if (!state.profile) return;
   const r = (location.hash || '#home').slice(1);
   const childScreen = r !== 'parent' && r !== 'login' && r !== 'consent';
-  wellbeingUI.beat(childScreen);
-  if (++beats % 15 === 0) persist();
+  // A calm spot: no question or activity running (Home, the end of a session, Grow, progress).
+  wellbeingUI.beat(childScreen, !run && CALM_ROUTES.has(r));
+  if (++beats % 15 === 0) persist({ light: true }); // the clock only; completions commit on their own save
 }, 1000);
 // Lease heartbeat: keep this tab the writer, or notice (without touching the screen) that
 // another tab has taken over. A running session is never reset by a storage event.
@@ -1072,7 +1157,12 @@ window.addEventListener('storage', e => {
   state = load(storage).state; rebuildSkills(); render();
 });
 // Closing without a session frees the lease immediately; a crashed tab frees it by TTL.
-window.addEventListener('pagehide', () => { if (!run) lease.release(); });
+// Leaving the page or the app (phone home button, tab switch) writes everything first.
+// Only the tab that already holds the lease writes: a closing tab must never take the lease,
+// or the page that replaces it (a reload) would open read-only.
+const flush = () => { if (state.profile && storage.ok && lease.holds()) save(storage, state); };
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
+window.addEventListener('pagehide', () => { flush(); if (!run) lease.release(); });
 window.addEventListener('pageshow', e => { if (e.persisted) { if (!lease.holds()) lease.acquire(); render(); } });
 window.addEventListener('focus', () => { if (state.profile && !run && !lease.holds() && !lease.peer()) { lease.acquire(); render(); } });
 // Last line of defence: never leave a child on a blank or frozen screen.
@@ -1080,13 +1170,18 @@ let crashed = false;
 function crash(err) {
   if (crashed) return; crashed = true;
   try { console.error(err); voice.stop(); } catch { /* ignore */ }
+  try { persist(); } catch { /* storage may be the problem; nothing is overwritten */ }
   run = null;
   const lbl = v => ui(v, 'bi');
+  // Error guard: a soft landing. Progress is already saved; "Back home" recovers without a reload.
+  const home = () => { crashed = false; if ((location.hash || '#home') !== '#home') location.hash = '#home'; else safeRender(); };
   try {
     mount(h('main', { class: 'wrap narrow' }, h('section', { class: 'card', role: 'alert' }, h('h1', {}, lbl(T.errorTitle)), h('p', {}, lbl(T.errorNote)),
-      h('div', { class: 'actions wrap-row' }, h('button', { class: 'btn primary', onclick: () => location.reload() }, lbl(T.reload))))));
+      h('div', { class: 'actions wrap-row' }, h('button', { class: 'btn primary', onclick: home }, lbl(T.backHome)), h('button', { class: 'btn', onclick: () => location.reload() }, lbl(T.reload))))));
   } catch { /* nothing more can be done */ }
 }
+// Every screen change goes through here, so one broken screen never takes the whole app down.
+function safeRender() { try { render(); } catch (e) { crash(e); } }
 window.addEventListener('error', e => { if (e.error) crash(e.error); }); // ignores cross-origin noise from browser extensions
 window.addEventListener('unhandledrejection', e => crash(e.reason));
 document.addEventListener('keydown', e => {
@@ -1095,7 +1190,8 @@ document.addEventListener('keydown', e => {
   const b = i >= 0 ? document.querySelector(`.opt[data-i="${i}"]`) : null;
   if (b && !b.disabled) b.click();
 });
-try { render(); } catch (e) { crash(e); }
+// The deeper fact rows open first (a few ms); if that fails the app still runs on the core banks.
+loadDeep().finally(safeRender);
 // A document upgraded from schema 2 is written under the current key once, after the first
 // screen exists, so a failed write cannot leave the child on a blank page.
 if (boot.migrated && state.profile) persist();

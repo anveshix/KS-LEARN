@@ -11,7 +11,7 @@ rule: **the outcome is non-negotiable, the library is not.**
 2. Content-Security-Policy is `default-src 'none'` plus one hashed inline script and style —
    no CDN, no runtime fetch, no `unsafe-inline`.
 3. `tools/verify-dist.mjs` fails the release if the script calls `fetch`, uses `eval` or
-   `innerHTML`, loads an external host, or grows past 1200 KB (raised from 1100 KB for diagrams on encyclopedia cards) (raised from 900 KB for the encyclopedia and again for learning memory, coins and certificates; its text is gzip-packed, so 66 bilingual entries cost about 26 KB).
+   `innerHTML`, loads an external host, or grows past 1540 KB (raised from 1460 KB in v2.15 for My notes: an on-device PDF reader with its own inflate, and the rules that turn English or Hindi notes into a mind map, flip cards and a quiz, about 57 KB with no runtime dependency) (raised from 1400 KB in v2.14 for the rest of the enrichment: 130 more Word Garden words, 18 graded readings and a 60-question Explorer quiz, gzip-packed at about 43 KB) (raised from 1350 KB in v2.13 for the Explore enrichment: six more story paths, the Think Trail, three new labs and 24 Talk Time cards; the story graphs ship gzip-packed at about 49 KB) (raised from 1200 KB in v2.12 for Story Time: 24 bilingual fables with listening and speaking checks, gzip-packed at about 73 KB) (raised from 1100 KB for diagrams on encyclopedia cards) (raised from 900 KB for the encyclopedia and again for learning memory, coins and certificates; its text is gzip-packed, so 66 bilingual entries cost about 26 KB). Since v2.9.0 the bundle ships Hindi as UTF-8 text rather than `\u` escapes (esbuild `charset: 'utf8'`), which took the single file from about 1222 KB to about 938 KB with no content removed; `verify-dist` checks it stays that way.
 4. Zero runtime dependencies; one pinned build tool.
 
 Any library that needs a network fetch, a worker/asset pipeline or a multi-megabyte payload
@@ -50,7 +50,7 @@ document or a hand-edited file.
 | **Tailwind** | Design tokens instead: one `:root` scale for colour, spacing, radius, elevation and motion in `src/ui/style.css` | Tailwind is a compile-time tool, not a runtime capability. The bento grid, glass surfaces, dark mode, reduced-motion and reduced-transparency support are all delivered as tokens and small utilities. No build dependency, no purge step, identical result. |
 | **Glassmorphism / bento** | Implemented (`--glass`, `backdrop-filter`, `.bento`, `.b-*`, responsive 4/2/1 columns) | Matches the brief and stays legible at 320 px and in dark mode. |
 | **Framer Motion** | CSS keyframes with a shared `--ease`, plus `prefers-reduced-motion` opt-out | The dopamine micro-animations (star pop, confetti, rise, pulse) are already CSS. A React animation runtime would add ~40 KB and a renderer for no visual gain. |
-| **React / React Three Fiber** | Implemented as a purpose-built renderer in Phase 4 (`src/ui/gl.js`) | R3F needs React plus three.js (~600 KB minified), which alone would pass the 900 KB gate before any content. The four Curiosity Labs therefore use a small WebGL renderer (plus a software canvas fallback) inside the same single file, adding ~52 KB. Scene graph, camera, meshes, points and fallback are documented in [LABS.md](LABS.md). |
+| **React / React Three Fiber** | Implemented as a purpose-built renderer in Phase 4 (`src/ui/gl.js`) | R3F needs React plus three.js (~600 KB minified), which alone would pass the 900 KB gate before any content. The Curiosity Labs (seven since v2.13) therefore use a small WebGL renderer (plus a software canvas fallback) inside the same single file, adding ~52 KB. Scene graph, camera, meshes, points and fallback are documented in [LABS.md](LABS.md). |
 | **transformers.js (voice)** | Phase 3, with an honest split | The library runs on WASM/WebGPU, but model weights are tens of megabytes and would have to be downloaded, defeating offline-first. Phase 3 therefore: (a) uses the browser's own speech engine where it is on-device, and (b) offers a downloadable voice pack for a separate build so transformers.js can run with **zero network at runtime** and no telemetry. Audio never leaves the device in either path. |
 | **Registration / login** | Device-local guardian account (PBKDF2 via WebCrypto + JS fallback), recovery code, 15-minute guardian session | A server-side email/password flow would break offline-first and create a children's database to protect, breach-notify and delete. The brief's privacy intent is met with a credential that never leaves the device; no OAuth, no email, no SMS. |
 | **DPDP consent** | Fully implemented now (`src/core/consent.js`, `src/ui/consent-ui.js`) | See [DPDP.md](DPDP.md): purpose-by-purpose notice, guardian ceremony or issuer-signed token, digest-checked record, 12-month re-consent, withdrawal, erasure, grievance route. |
@@ -113,3 +113,16 @@ Full design and the exact stored fields: [WELLBEING.md](WELLBEING.md).
 - Anything that touches a child's data gets a purpose in `POLICY` and a line in DPDP.md
   before it ships.
 - Every phase ends with `npm run check` green: content audit, unit tests, build, dist verify.
+
+## Every save is a commit (v2.14.1)
+
+`persist()` in `src/ui/app.js` is the one place a change reaches storage, so it also finishes
+whatever the change completed, in the same call: the chosen daily quest is paid the moment its
+goal is met (`autoClaimQuest`, with a "Quest complete!" toast, no Claim press needed), badges,
+levels and the weekly passport are settled, and the result is written to `localStorage` before
+the function returns. Nothing waits for a visit to Home or the quest screen, so a reload or a
+closed tab keeps it. Rewards that a screen does not show itself are celebrated as soon as no
+practice session is running; `settleNow()` hands any unshown rewards to the screen that asks.
+During a practice session only the quest is paid, so the end-of-session summary keeps its own
+mission bonus. Leaving the page (`visibilitychange` to hidden, `pagehide`) saves once more, but only from the tab that already holds the writer lease, so a reload never opens read-only. The
+once-a-15-seconds wellbeing clock save is light and skips this work.

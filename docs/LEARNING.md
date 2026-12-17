@@ -177,6 +177,34 @@ and how many skills need a re-teach. It also states how many skills have their o
 slip/learning rates. Strand-level averages are available from `learningModel()` for future
 views. No ranking, no comparison with other children.
 
+## 3. The domain coach and harder-work stars (v2.10)
+
+`core/drive.js` reads the child's own recent log, on this device only, and keeps every domain
+in play. Nothing here is a grade or a rank; it only changes what today's mission holds and how
+stars are paid.
+
+| Status | Rule (last 14 days, first-try answers, help excluded) | What the coach does |
+|---|---|---|
+| weak | accuracy under 60% over 6+ answers | joins today's mission first; answers there earn a **brave** star |
+| strong | 85%+ over 10+ answers | up to 2 **challenge** steps at the own class (never a new topic) |
+| idle | not practised for 5+ days | joins today's mission |
+| new | no answers yet | joins when the weekly passport needs it |
+
+- **Must-do domains**: up to 3 a day, weak first, then idle or unstamped ones. Maths and a
+  language stay; the rotating domain gives way so a mission keeps its length.
+- **Weekly passport**: 4 right first-try answers in every available domain, Monday to Sunday.
+  A full passport pays 30 stars once a week and counts toward the all-rounder badges.
+- **Stars per right first-try answer** (`starsFor`): 1, +1 challenge, +1 ahead of class,
+  +1 brave (weak domain), +2 every 5 in a row; mastering a skill pays 5 (8 in a weak domain).
+  A wrong or second try pays nothing, so stars stay honest.
+- Home shows the coach card: passport stamps, today's must-do line, the strong domain, and a
+  "How to earn more stars" list. Each right answer says why its stars were paid.
+- **Error guard**: a question that cannot be made sets that skill aside for the session and the
+  session goes on; a screen error shows "Back home" and "Reload" with progress saved.
+
+A simulated fortnight (child strong in maths, weak in Hindi) gave Hindi a place every day with
+brave stars, two maths challenge steps a day, and a full passport by day 5 of each week.
+
 ## Files
 
 | File | Responsibility |

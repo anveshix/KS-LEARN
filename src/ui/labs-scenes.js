@@ -1,4 +1,4 @@
-// The four Curiosity Lab worlds, built from primitives. Each builder returns plain data:
+// The Curiosity Lab worlds, built from primitives. Each builder returns plain data:
 // parts (mesh + model matrix + colour) and optional animated point clouds.
 import { mat4, box, plane, cylinder, cone, sphere, norm } from './gl.js';
 
@@ -157,7 +157,106 @@ function plant(model) {
   return { name: 'plant', light: LIGHT, parts, points: [] };
 }
 
+// Sun and shadows: the Sun rides an arc from east (+x) to west (-x). A pole's shadow falls
+// away from the Sun, and its length is height / tan(Sun's height in the sky).
+export const SHADOW_POLE = 2.2;
+export function sunAt(hour) {
+  const h = Math.min(18, Math.max(6, hour == null ? 9 : hour));
+  const a = (Math.PI * (h - 6)) / 12;                     // 0 at sunrise, PI at sunset
+  const elev = Math.max(0.14, Math.sin(a) * 1.22);        // radians above the ground
+  const dir = [Math.cos(a), 0, -0.35];                    // east in the morning, a little south
+  const d = Math.hypot(dir[0], dir[2]) || 1;
+  return { elev, flat: [dir[0] / d, dir[2] / d] };
+}
+export function shadowLength(hour) {
+  return Math.min(7, SHADOW_POLE / Math.tan(sunAt(hour).elev));
+}
+
+function shadow(model) {
+  const { elev, flat } = sunAt(model.hour);
+  const len = shadowLength(model.hour);
+  const R = 6.2;
+  const sun = [flat[0] * Math.cos(elev) * R, 0.2 + Math.sin(elev) * R, flat[1] * Math.cos(elev) * R];
+  const away = [-flat[0], -flat[1]];
+  const turn = Math.atan2(-away[1], away[0]);
+  const mid = [away[0] * len / 2, away[1] * len / 2];
+  const parts = [
+    ground([0.86, 0.9, 0.8], 14),
+    { mesh: box(len, 0.03, 0.26), color: [0.28, 0.3, 0.34], model: mat4.multiply(mat4.translation(mid[0], 0.02, mid[1]), mat4.rotationY(turn)) },
+    { mesh: cylinder(0.08, SHADOW_POLE, 12), color: [0.55, 0.38, 0.24], model: mat4.translation(0, SHADOW_POLE / 2, 0) },
+    { mesh: box(0.7, 0.42, 0.04), color: [0.95, 0.5, 0.18], model: mat4.translation(0.36, SHADOW_POLE - 0.24, 0) },
+    { mesh: cylinder(0.5, 0.12, 20), color: [0.62, 0.62, 0.6], model: mat4.translation(0, 0.06, 0) },
+    { mesh: sphere(0.5, 12, 16), color: [1, 0.82, 0.26], model: mat4.translation(sun[0], sun[1], sun[2]), emissive: 1 },
+    // East and west markers, so "the Sun rises in the east" can be seen and checked.
+    { mesh: box(0.5, 0.5, 0.5), color: [0.95, 0.72, 0.3], model: mat4.translation(5.4, 0.25, 0) },
+    { mesh: box(0.5, 0.5, 0.5), color: [0.45, 0.45, 0.8], model: mat4.translation(-5.4, 0.25, 0) },
+  ];
+  return { name: 'shadow', light: norm(sun), parts, points: [] };
+}
+
+// A wall clock: the hour hand turns once in 12 hours, the minute hand once in 60 minutes.
+export function handAngles(minutes) {
+  const m = ((Math.round(minutes || 0) % 720) + 720) % 720;
+  return { hour: (m / 720) * Math.PI * 2, minute: ((m % 60) / 60) * Math.PI * 2 };
+}
+
+function clockFace(model) {
+  const { hour, minute } = handAngles(model.min == null ? 180 : model.min);
+  const C = [0, 2.2, 0];
+  const face = mat4.multiply(mat4.translation(C[0], C[1], C[2]), mat4.rotationX(Math.PI / 2));
+  const hand = (angle, len, w, z, color) => ({
+    mesh: box(w, len, 0.05), color,
+    model: mat4.multiply(mat4.multiply(mat4.translation(C[0], C[1], C[2] + z), mat4.rotationZ(-angle)), mat4.translation(0, len / 2 - 0.12, 0)),
+  });
+  const parts = [
+    ground([0.9, 0.9, 0.88], 10),
+    { mesh: cylinder(2.05, 0.2, 40), color: [0.3, 0.42, 0.75], model: mat4.multiply(face, mat4.translation(0, -0.06, 0)) },
+    { mesh: cylinder(1.86, 0.2, 40), color: [0.99, 0.98, 0.94], model: face },
+    { mesh: box(0.3, 0.7, 0.3), color: [0.5, 0.52, 0.56], model: mat4.translation(0, 0.35, -0.1) },
+  ];
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2, big = i % 3 === 0;
+    parts.push({
+      mesh: box(big ? 0.16 : 0.09, big ? 0.34 : 0.2, 0.04), color: big ? [0.85, 0.3, 0.25] : [0.25, 0.27, 0.32],
+      model: mat4.multiply(mat4.multiply(mat4.translation(C[0], C[1], C[2] + 0.12), mat4.rotationZ(-a)), mat4.translation(0, 1.6, 0)),
+    });
+  }
+  parts.push(
+    hand(hour, 1.05, 0.16, 0.16, [0.18, 0.2, 0.26]),
+    hand(minute, 1.5, 0.09, 0.2, [0.2, 0.5, 0.9]),
+    { mesh: sphere(0.12, 8, 10), color: [0.85, 0.3, 0.25], model: mat4.translation(C[0], C[1], C[2] + 0.24) },
+  );
+  return { name: 'clock', light: norm([0.3, 0.6, 1]), parts, points: [] };
+}
+
+// Fractions: one bar cut into equal pieces, some of them coloured, with a whole bar behind
+// it of the same length so pieces can be compared by eye.
+export const FRACTION_PARTS = [2, 3, 4, 6, 8];
+export function fractionModel(model = {}) {
+  const parts = FRACTION_PARTS.includes(model.parts) ? model.parts : 4;
+  const shaded = Math.min(parts, Math.max(0, Math.round(model.shaded == null ? 1 : model.shaded)));
+  return { parts, shaded };
+}
+
+function fraction(model) {
+  const { parts: n, shaded } = fractionModel(model);
+  const W = 6, gap = 0.08, w = (W - gap * (n - 1)) / n;
+  const parts = [
+    ground([0.92, 0.9, 0.86], 11),
+    { mesh: box(W, 0.36, 0.9), color: [0.78, 0.8, 0.84], model: mat4.translation(0, 0.18, -1.4) },
+  ];
+  for (let i = 0; i < n; i++) {
+    const x = -W / 2 + w / 2 + i * (w + gap);
+    const on = i < shaded;
+    parts.push({ mesh: box(w, on ? 0.46 : 0.4, 1.1), color: on ? [0.92, 0.48, 0.16] : [0.98, 0.9, 0.72], model: mat4.translation(x, on ? 0.23 : 0.2, 0.4) });
+  }
+  return { name: 'fraction', light: LIGHT, parts, points: [] };
+}
+
 export function buildScene(name, model = {}) {
+  if (name === 'shadow') return shadow(model);
+  if (name === 'clock') return clockFace(model);
+  if (name === 'fraction') return fraction(model);
   if (name === 'water') return water(model);
   if (name === 'earth') return earth(model);
   if (name === 'plant') return plant(model);

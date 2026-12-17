@@ -104,6 +104,7 @@ export function freshWellbeing(day = dayKey()) {
   return {
     day, activeMs: 0, limitMin: DEFAULT_LIMIT_MIN, breaks: 0, breaksToday: 0,
     lastBreak: null, lastTick: 0, layers: Object.fromEntries(KOSHA_IDS.map(id => [id, 0])),
+    remind: true, snoozeAt: 0, asks: 0,
   };
 }
 
@@ -111,7 +112,7 @@ export function freshWellbeing(day = dayKey()) {
 export function ensureWellbeing(state, day = dayKey()) {
   if (!state.wellbeing || typeof state.wellbeing !== 'object') state.wellbeing = freshWellbeing(day);
   const w = state.wellbeing;
-  if (w.day !== day) { w.day = day; w.activeMs = 0; w.breaksToday = 0; w.lastTick = 0; }
+  if (w.day !== day) { w.day = day; w.activeMs = 0; w.breaksToday = 0; w.lastTick = 0; w.snoozeAt = 0; w.asks = 0; }
   return w;
 }
 
@@ -151,8 +152,22 @@ export function setLimit(state, minutes) {
   return true;
 }
 
+// The break reminder (Dec 2026): it never interrupts a question or an activity. It waits for a calm
+// spot (Home, a finished session), "Later" means 10 more active minutes, and it asks at most twice a day.
+// A parent can switch it off; the timer bar on the Grow screen keeps counting either way.
+export const SNOOZE_MS = 10 * 60000;
+export const ASKS_PER_DAY = 2;
+export function shouldAsk(state, { calm = false, day = dayKey() } = {}) {
+  const w = ensureWellbeing(state, day), sm = summary(state);
+  return calm && w.remind !== false && sm.due && (w.asks || 0) < ASKS_PER_DAY && (w.activeMs || 0) >= (w.snoozeAt || 0);
+}
+export function noteAsk(state, { day = dayKey() } = {}) { const w = ensureWellbeing(state, day); w.asks = Math.min(99, (w.asks || 0) + 1); }
+export function snooze(state, { day = dayKey() } = {}) { const w = ensureWellbeing(state, day); w.snoozeAt = Math.min(MAX_ACTIVE_MS, (w.activeMs || 0) + SNOOZE_MS); }
+export function setRemind(state, on) { ensureWellbeing(state).remind = !!on; }
+
 export function noteBreak(state, { day = dayKey(), layer = 'prana' } = {}) {
   const w = ensureWellbeing(state, day);
+  w.snoozeAt = 0;
   w.breaks = Math.min(1e6, (w.breaks || 0) + 1);
   w.breaksToday = Math.min(1e4, (w.breaksToday || 0) + 1);
   w.activeMs = 0;

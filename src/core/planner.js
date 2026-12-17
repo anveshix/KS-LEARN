@@ -63,7 +63,8 @@ export const gapDays = (a, b) => {
 const dayIndex = day => Math.floor(Date.UTC(...day.split('-').map((x, i) => (i === 1 ? x - 1 : +x))) / 864e5);
 
 // Mission = [{ kind:'review', skill } | { kind:'learn', strand }], one entry per question.
-export function buildMission(skills, st, profile, date, day) {
+// drive (optional, see drive.js): { mustDo: strands that must appear today, stretch: strands ready for challenge }.
+export function buildMission(skills, st, profile, date, day, drive = null) {
   const cls = classNow(profile, date);
   const on = s => !(profile.off || []).includes(s);
   const has = s => on(s) && (frontier(skills, st, s, cls).length > 0 || aheadFrontier(skills, st, s, cls).length > 0);
@@ -85,8 +86,11 @@ export function buildMission(skills, st, profile, date, day) {
   const picks = [];
   if (has('m')) picks.push('m');
   if (lang.length) picks.push(lang[di % lang.length]);
-  if (rot.length) picks.push(rot[di % rot.length]);
-  if (rot.length > 1 && total >= 24) picks.push(rot[(di + 1) % rot.length]);
+  // Coach: weak, idle or unstamped domains join today's mission first, so none is skipped for long.
+  if (drive) for (const s of drive.mustDo || []) if (has(s) && !picks.includes(s) && picks.length < 5) picks.push(s);
+  const rotPick = (k, cap) => { const s = rot[(di + k) % rot.length]; if (rot.length && !picks.includes(s) && picks.length < cap) picks.push(s); };
+  rotPick(0, drive ? 4 : 5);
+  if (rot.length > 1 && total >= 24) rotPick(1, drive ? 4 : 5);
   const hf = HARD_FROM[cls];
   const due = dueReviews(skills, st, day).filter(sk => on(sk.strand));
   const nReview = Math.min(due.length, Math.max(2, Math.round(total * 0.25)));
@@ -111,6 +115,8 @@ export function buildMission(skills, st, profile, date, day) {
   if (!picks.length) { const p = plan.concat(hardSteps(Math.round(total * 0.4)), due.slice(nReview, nReview + left).map(rv)).slice(0, total); return p.length ? p : mixed(); }
   const hs = hardSteps(Math.round(total * 0.35)).slice(0, Math.max(0, left - 4));
   plan.push(...hs); left -= hs.length;
+  // Coach: challenge questions in strong domains at the learner's own class (more stars, never a new topic).
+  if (drive && !hf) { const cs = challengeSteps(skills, st, cls, drive.stretch || [], di, Math.round(total * 0.2), on).slice(0, Math.max(0, left - 2 * picks.length)); plan.push(...cs); left -= cs.length; }
   const left0 = left;
   const weights = picks.map((s, i) => (s === 'm' ? 1.4 : 1));
   const wsum = weights.reduce((a, b) => a + b, 0);
@@ -121,6 +127,18 @@ export function buildMission(skills, st, profile, date, day) {
     left -= Math.min(n, left);
   });
   return plan;
+}
+
+// Up to two challenge steps per strong strand: own-class skills already started, weakest first, rotated by day.
+export function challengeSteps(skills, st, cls, strands, di, n, on = () => true) {
+  const out = [];
+  for (const s of strands) {
+    if (!on(s)) continue;
+    const pool = skills.filter(sk => sk.strand === s && sk.grade <= cls && sk.grade >= cls - 1 && st[sk.id] && st[sk.id].seen && unlocked(sk, st))
+      .sort((a, b) => st[a.id].p - st[b.id].p || a.id.localeCompare(b.id));
+    for (let k = 0; k < Math.min(2, pool.length); k++) out.push({ kind: 'skill', skill: pool[(k + di) % pool.length].id, hard: true, challenge: true });
+  }
+  return out.slice(0, Math.max(0, n));
 }
 
 export function strandProgress(skills, st, strand, cls) {

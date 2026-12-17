@@ -46,3 +46,33 @@ test('gallery keeps programs, caps at 8, and survives sanitize with junk removed
 test('every linked coding skill and mission exists', () => {
   for (const [sk, m] of Object.entries(SKILL_MISSION)) { assert.ok(SKILLS.some(s => s.id === sk), sk); assert.ok(missionById(m), m); }
 });
+
+import { rate, recordBest, parFor } from '../src/core/blocks.js';
+test('trace has one pose per block run, ends where the sprite ends, and is bounded', () => {
+  const o = compile([{ t: 'repeat', v: 4, b: [{ t: 'move', v: 50 }, { t: 'turn', v: 90 }] }]);
+  assert.equal(o.trace.length, 1 + 4 * 2);
+  const last = o.trace[o.trace.length - 1];
+  assert.ok(Math.abs(last.x - o.end.x) < 1e-9 && Math.abs(last.y - o.end.y) < 1e-9 && last.a === 0);
+  assert.equal(last.n, o.cmds.length);
+  assert.ok(o.trace.every((p, i) => i === 0 || p.n >= o.trace[i - 1].n), 'drawing count never goes back');
+  const big = compile([{ t: 'repeat', v: 60, b: [{ t: 'repeat', v: 60, b: [{ t: 'turn', v: 5 }] }] }]);
+  assert.ok(big.trace.length <= LIMITS.trace);
+});
+test('rating: par or shorter is 3 stars, a few more is 2, long is 1; best only goes up and survives sanitize', () => {
+  const sq = MISSIONS.find(m => m.id === 'square');
+  assert.equal(parFor('square'), countBlocks(sq.sol));
+  assert.equal(rate(sq.sol, 'square'), 3);
+  const longer = [{ t: 'color', v: 'red' }, ...sq.sol];
+  assert.equal(rate(longer, 'square'), 2);
+  const padded = [...Array.from({ length: 6 }, () => ({ t: 'size', v: 4 })), ...sq.sol];
+  assert.equal(rate(padded, 'square'), 1);
+  assert.equal(rate(sq.sol, 'nope'), 0);
+  const st = freshState(); st.profile = { name: 'A', pin: 'x', cls: 5 };
+  assert.ok(recordBest(st, 'square', 2)); assert.ok(!recordBest(st, 'square', 1)); assert.ok(recordBest(st, 'square', 3));
+  assert.ok(!recordBest(st, 'square', 9) && !recordBest(st, 'nope', 2));
+  st.code.quiet = true;
+  const raw = JSON.parse(JSON.stringify(st)); raw.code.best.evil = 3; raw.code.best.line = 99;
+  const o = sanitize(raw);
+  assert.deepEqual(o.code.best, { square: 3, line: 3 }); assert.equal(o.code.quiet, true);
+  assert.equal(sanitize({ ...raw, code: { done: {}, gallery: [], quiet: 'yes' } }).code.quiet, false);
+});

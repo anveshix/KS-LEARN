@@ -6,6 +6,7 @@ import { rankFrontier, aheadFrontier, classNow } from './planner.js';
 import { evidenceFor } from './scaffold.js';
 import { hardest, difficulty } from './challenge.js';
 import { practicePattern, questionTags, targetedDraw } from './adaptive.js';
+import { starsFor, STAR } from './drive.js';
 
 // Question history for measurement sessions lives in memory only: a test must not write
 // anything, not even its own recent-question list, into the saved document.
@@ -36,7 +37,9 @@ export function makeQuestion(sk, st, seed, track = true, hard = false, target = 
 export function createSession(app, plan, opts = {}) {
   const st = app.state.skills;
   let i = 0, cur = null, t0 = 0, firstTry = true;
-  const stats = { asked: 0, correct: 0, assisted: 0, mastered: [], stuck: [], nearly: [], stars: 0 };
+  const stats = { asked: 0, correct: 0, assisted: 0, mastered: [], stuck: [], nearly: [], stars: 0, hard: 0, brave: 0, best: 0 };
+  let run = 0; // first-try correct answers in a row (combo)
+  const brave = new Set(opts.brave || []); // domains the coach marked weak: answers there earn a brave star
   let seed = (opts.seed || (Date.now() & 0x7fffffff)) >>> 0;
   const skip = new Set(); // skills the learner got stuck on in this session: move on, a parent is flagged
   let focus = null;       // stay with one skill until it is mastered or set aside: depth before breadth
@@ -64,12 +67,17 @@ export function createSession(app, plan, opts = {}) {
       const s = sk && st[sk.id];
       if (!s) { i++; continue; }
       if (!s.seen && (step.kind === 'learn' || step.teach) && !opts.test) {
+        let ex;
+        try { ex = sk.gen(rng(seed += 101)); } catch { skip.add(sk.id); if (focus === sk.id) focus = null; if (step.kind !== 'learn') i++; continue; }
         s.seen = true;
-        const ex = sk.gen(rng(seed += 101));
         return (cur = { type: 'lesson', skill: sk, example: ex, index: i, total: plan.length });
       }
-      const target = opts.test ? null : practicePattern(app.state.log, sk.id).target;
-      const q = makeQuestion(sk, st, (seed += 104729), !opts.test, picked.hard === true, target);
+      // Error guard: a question that cannot be made never stops the session; that skill is set aside today.
+      let q;
+      try {
+        const target = opts.test ? null : practicePattern(app.state.log, sk.id).target;
+        q = makeQuestion(sk, st, (seed += 104729), !opts.test, picked.hard === true, target);
+      } catch { skip.add(sk.id); if (focus === sk.id) focus = null; if (step.kind !== 'learn') i++; continue; }
       t0 = app.now().getTime(); firstTry = true;
       return (cur = { type: 'q', skill: sk, q, review: step.kind === 'review', ahead: picked.ahead, hard: picked.hard === true, index: i, total: plan.length });
     }
@@ -92,8 +100,21 @@ export function createSession(app, plan, opts = {}) {
     }
     const p0 = st[sk.id].p;
     const ev = update(st[sk.id], res.ok, guessRate(q), day, res.trap, ms);
-    stats.asked++; if (res.ok) { stats.correct++; stats.stars++; app.state.stars = (app.state.stars || 0) + 1; }
-    if (ev.includes('mastered')) { stats.mastered.push(sk.id); stats.stars += 5; app.state.stars += 5; focus = null; }
+    // Stars: harder work earns more (challenge, ahead, a domain the coach marked weak, a combo of 5 in a row).
+    run = res.ok ? run + 1 : 0; stats.best = Math.max(stats.best, run);
+    const isBrave = brave.has(sk.strand);
+    const gain = starsFor({ ok: res.ok, hard: cur.hard, ahead: cur.ahead, brave: isBrave, streak: run });
+    stats.asked++;
+    if (res.ok) {
+      stats.correct++; stats.stars += gain.stars; app.state.stars = (app.state.stars || 0) + gain.stars;
+      const rw = app.state.rw; if (rw) { if (cur.hard) rw.hard = (rw.hard || 0) + 1; if (isBrave) rw.brave = (rw.brave || 0) + 1; }
+      if (cur.hard) stats.hard++; if (isBrave) stats.brave++;
+    }
+    if (ev.includes('mastered')) {
+      const m = STAR.mastery + (isBrave ? STAR.masteryBrave : 0);
+      stats.mastered.push(sk.id); stats.stars += m; app.state.stars = (app.state.stars || 0) + m; focus = null;
+      gain.stars += m; gain.why.push('mastered');
+    }
     if (ev.includes('nearly') && !stats.nearly.includes(sk.id)) stats.nearly.push(sk.id);
     if (ev.includes('stuck')) {
       stats.stuck.push(sk.id); skip.add(sk.id);
@@ -107,7 +128,7 @@ export function createSession(app, plan, opts = {}) {
     app.state.log.push({ d: day, s: sk.id, ok: res.ok ? 1 : 0, ms, m: res.trap || undefined, ...(tags.length ? { tags } : {}), w: 1, lv: 0, p0: Math.round(p0 * 1000) / 1000 });
     if (app.state.log.length > 6000) app.state.log.splice(0, app.state.log.length - 6000);
     i++;
-    return { ...res, events: ev, q, skill: sk, remedy: res.trap ? app.misc[res.trap] : null };
+    return { ...res, events: ev, q, skill: sk, remedy: res.trap ? app.misc[res.trap] : null, gain, combo: run };
   }
   // A scaffold answer: it counts as practice, moves the estimate with a weight below 1,
   // but is not graded evidence and never earns a star. `level` is the ladder rung (1..4).

@@ -153,6 +153,7 @@ test('saving and exporting never write a heartbeat timestamp', () => {
 
 test('the wellbeing store is a clock and a count, not a diary', () => {
   const w = freshWellbeing(D1);
-  assert.deepEqual(Object.keys(w).sort(), ['activeMs', 'breaks', 'breaksToday', 'day', 'lastBreak', 'lastTick', 'layers', 'limitMin'].sort());
+  assert.deepEqual(Object.keys(w).sort(), ['activeMs', 'breaks', 'breaksToday', 'day', 'lastBreak', 'lastTick', 'layers', 'limitMin', 'remind', 'snoozeAt', 'asks'].sort());
+  // remind: a parent switch; snoozeAt and asks: when the reminder may ask again. Still no record of activity.
   assert.equal(dayKey(new Date(2026, 10, 7)), '2026-11-07');
 });

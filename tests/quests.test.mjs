@@ -3,10 +3,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   QUESTS, QUEST_IDS, questById, offerFor, freshQuests, ensureQuests, metricValue,
-  questProgress, pickQuest, claimQuest, questTotal,
+  questProgress, pickQuest, claimQuest, questTotal, autoClaimQuest,
 } from '../src/core/quests.js';
 import { freshState, sanitize } from '../src/core/store.js';
-import { settle } from '../src/core/rewards.js';
+import { settle, mergeRewards, isEmpty } from '../src/core/rewards.js';
 import { freshWellbeing, noteBreak } from '../src/core/wellbeing.js';
 
 const D1 = '2026-11-17', D2 = '2026-11-18';
@@ -17,15 +17,19 @@ const blank = () => {
   return st;
 };
 
-test('five quests cover five different ways of taking part', () => {
-  assert.equal(QUESTS.length, 5);
-  assert.equal(new Set(QUEST_IDS).size, 5);
-  assert.deepEqual([...new Set(QUESTS.map(q => q.metric))].sort(), ['calm', 'labs', 'mastered', 'questions', 'stories']);
+test('twelve quests cover every way of taking part, with brave quests worth more', () => {
+  assert.equal(QUESTS.length, 12);
+  assert.equal(new Set(QUEST_IDS).size, 12);
+  assert.deepEqual([...new Set(QUESTS.map(q => q.metric))].sort(),
+    ['calm', 'encq', 'fables', 'labs', 'mastered', 'questions', 'reading', 'stories', 'talk', 'talkBrave', 'words']);
   for (const q of QUESTS) {
     assert.ok(q.title.en && q.title.hi && q.desc.en && q.desc.hi);
-    assert.ok(q.goal >= 1 && q.stars >= 1 && q.stars <= 5);
+    assert.ok(q.goal >= 1 && q.stars >= 1 && q.stars <= 6);
     assert.ok(q.icon);
+    assert.doesNotMatch(q.desc.en, /breath/i, 'no quest asks for a breathing exercise');
   }
+  const brave = QUESTS.filter(q => q.brave), plain = QUESTS.filter(q => !q.brave);
+  assert.ok(brave.length >= 2 && Math.min(...brave.map(q => q.stars)) > Math.max(...plain.filter(q => q.metric !== 'mastered').map(q => q.stars)));
   assert.equal(questById('q.questions').goal, 12);
   assert.equal(questById('q.master').stars, 5);
   assert.equal(questById('nope'), null);
@@ -44,7 +48,7 @@ test('three distinct offers rotate predictably and every quest appears', () => {
     if (previous) assert.notDeepEqual(a.map(q => q.id), previous, 'offers do move');
     previous = a.map(q => q.id);
   }
-  assert.equal(seen.size, 5, 'every quest is offered at some point in a month');
+  assert.equal(seen.size, 12, 'every quest is offered at some point in a month');
 });
 
 test('a quest is picked before progress, and cannot be taken away after it', () => {
@@ -151,4 +155,43 @@ test('quest badges fire from the total, not from chaining days', () => {
   const five = settle(st, { day, streakNow: 0 });
   assert.ok(five.badges.includes('quest5'));
   assert.equal(st.quests.total, 5);
+});
+
+test('new quest metrics count only today', () => {
+  const st = blank(), day = D1;
+  st.talk = { me: { said: day, brave: day }, pet: { said: '2026-01-01' } };
+  st.fables = { 'f.a': { read: day, heard: day, spoke: day }, 'f.b': { read: day } };
+  st.wg = { read: { garden: { best: 2, day } }, known: { a: day, b: day, c: '2026-01-01' }, wod: '' };
+  st.enc = { pend: {}, seen: {}, quiz: { sp: { best: 3, day } } };
+  assert.equal(metricValue(st, 'talk', day), 1);
+  assert.equal(metricValue(st, 'talkBrave', day), 1);
+  assert.equal(metricValue(st, 'fables', day), 1);
+  assert.equal(metricValue(st, 'reading', day), 1);
+  assert.equal(metricValue(st, 'words', day), 2);
+  assert.equal(metricValue(st, 'encq', day), 1);
+  assert.equal(metricValue({}, 'encq', day), 0);
+});
+
+test('auto-claim pays the chosen quest the moment it is complete, once', () => {
+  const st = blank(), day = D1;
+  assert.equal(autoClaimQuest(st, day).ok, false, 'nothing picked');
+  st.quests.id = 'q.questions';
+  const def = questById('q.questions');
+  assert.equal(autoClaimQuest(st, day).ok, false, 'not complete yet');
+  st.days[day] = { ...(st.days[day] || {}), q: def.goal };
+  const before = st.stars;
+  const r = autoClaimQuest(st, day);
+  assert.equal(r.ok, true);
+  assert.equal(st.stars, before + def.stars);
+  assert.equal(st.quests.done, true);
+  assert.equal(autoClaimQuest(st, day).ok, false, 'paid once');
+  assert.equal(st.stars, before + def.stars);
+});
+
+test('rewards earned in two saves merge into one celebration', () => {
+  const a = { gold: 1, bonus: 0, passport: 0, badges: ['x'], levelUp: { from: 1, to: 2 } };
+  const b = { gold: 0, bonus: 5, passport: 3, badges: ['x', 'y'], levelUp: { from: 2, to: 3 } };
+  assert.deepEqual(mergeRewards(a, b), { gold: 1, bonus: 5, passport: 3, badges: ['x', 'y'], levelUp: { from: 1, to: 3 } });
+  assert.equal(mergeRewards(null, b), b);
+  assert.equal(isEmpty(mergeRewards({ gold: 0, bonus: 0, passport: 0, badges: [], levelUp: null }, null)), true);
 });

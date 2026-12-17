@@ -25,9 +25,44 @@ export const QUESTS = [
     desc: L('Finish one moral story and its reflection.', 'एक नैतिक कहानी और उसका चिंतन पूरा करो।'),
   },
   {
-    id: 'q.calm', metric: 'calm', goal: 1, stars: 2, icon: '🌬️',
-    title: L('One calm round', 'एक शांत चक्कर'),
-    desc: L('Take one breathing break today, before the timer asks.', 'आज समय से पहले एक साँस का विराम लो।'),
+    id: 'q.calm', metric: 'calm', goal: 1, stars: 2, icon: '🪷',
+    title: L('One good pause', 'एक अच्छा विराम'),
+    desc: L('Take one pause of your choice today: a riddle, a stretch or resting your eyes.', 'आज अपनी पसंद का एक विराम लो: पहेली, स्ट्रेचिंग या आँखों को आराम।'),
+  },
+  {
+    id: 'q.talk', metric: 'talk', goal: 1, stars: 3, icon: '🗣️',
+    title: L('Speak up', 'बोलकर दिखाओ'),
+    desc: L('Finish one Talk Time card in your own words.', 'टॉक टाइम का एक कार्ड अपने शब्दों में पूरा करो।'),
+  },
+  {
+    id: 'q.brave', metric: 'talkBrave', goal: 1, stars: 5, icon: '🦁', brave: true,
+    title: L('The brave voice', 'निडर आवाज़'),
+    desc: L('Do the brave step of one Talk Time card. Feeling nervous is part of it.', 'टॉक टाइम के एक कार्ड का निडर कदम करो। घबराहट होना भी इसी का हिस्सा है।'),
+  },
+  {
+    id: 'q.fable', metric: 'fables', goal: 1, stars: 3, icon: '🦊',
+    title: L('A fable, all the way', 'एक पूरी कथा'),
+    desc: L('Read one fable, pass its listening check and tell it in your words.', 'एक कथा पढ़ो, सुनने की जाँच पूरी करो और उसे अपने शब्दों में सुनाओ।'),
+  },
+  {
+    id: 'q.read', metric: 'reading', goal: 1, stars: 3, icon: '🌻',
+    title: L('Read and check', 'पढ़ो और जाँचो'),
+    desc: L('Read one Word Garden story and answer its three checks.', 'शब्द उद्यान की एक कहानी पढ़ो और उसके तीन प्रश्न हल करो।'),
+  },
+  {
+    id: 'q.words', metric: 'words', goal: 5, stars: 4, icon: '🔤',
+    title: L('Five new words', 'पाँच नए शब्द'),
+    desc: L('Make five new words your own in the Word challenge.', 'शब्द चुनौती में पाँच नए शब्द अपने बनाओ।'),
+  },
+  {
+    id: 'q.quiz', metric: 'encq', goal: 1, stars: 4, icon: '🧭',
+    title: L('Explorer quiz', 'खोजी प्रश्नोत्तरी'),
+    desc: L('Finish one Encyclopedia explorer quiz. Open the cards to find the answers.', 'ज्ञानकोश की एक खोजी प्रश्नोत्तरी पूरी करो। उत्तर ढूँढने के लिए कार्ड खोलो।'),
+  },
+  {
+    id: 'q.marathon', metric: 'questions', goal: 20, stars: 6, icon: '🏔️', brave: true,
+    title: L('Twenty brave tries', 'बीस निडर कोशिशें'),
+    desc: L('Answer twenty questions today. Harder, so it gives double stars.', 'आज बीस प्रश्न हल करो। कठिन है, इसलिए दुगने सितारे।'),
   },
 ];
 export const QUEST_IDS = QUESTS.map(q => q.id);
@@ -47,7 +82,8 @@ const dayNumber = day => {
   return Number.isFinite(n) ? n : hash(day);
 };
 
-// Three offers, rotating with the date, always distinct. Over five days every quest appears.
+// Three offers, rotating with the date, always distinct (step 2 over an even list of 12).
+// The window moves one place a day, so over twelve days every quest appears.
 export function offerFor(day) {
   const n = dayNumber(day);
   const start = ((n % QUESTS.length) + QUESTS.length) % QUESTS.length;
@@ -68,6 +104,13 @@ export function metricValue(state, metric, day) {
   if (metric === 'mastered') return Object.values(state.skills || {}).filter(s => s && s.mst === day).length;
   if (metric === 'labs') return Object.values(state.labs || {}).filter(r => r && r.done === day).length;
   if (metric === 'stories') return Object.values(state.stories || {}).filter(r => r && r.done === day).length;
+  const onDay = (obj, key) => Object.values(obj || {}).filter(r => r && r[key] === day).length;
+  if (metric === 'talk') return onDay(state.talk, 'said');
+  if (metric === 'talkBrave') return onDay(state.talk, 'brave');
+  if (metric === 'fables') return onDay(state.fables, 'spoke');
+  if (metric === 'reading') return onDay(state.wg && state.wg.read, 'day');
+  if (metric === 'words') return Object.values((state.wg && state.wg.known) || {}).filter(d => d === day).length;
+  if (metric === 'encq') return onDay(state.enc && state.enc.quiz, 'day');
   if (metric === 'calm') return state.wellbeing && state.wellbeing.day === day ? state.wellbeing.breaksToday || 0 : 0;
   return 0;
 }
@@ -105,6 +148,12 @@ export function claimQuest(state, day) {
   q.total = Math.min(1e6, (q.total || 0) + 1);
   state.stars = (state.stars || 0) + prog.def.stars;
   return { ok: true, stars: prog.def.stars, quest: prog.def, total: q.total };
+}
+
+// The moment the chosen quest's goal is reached, pay it: no trip back to a Claim button.
+export function autoClaimQuest(state, day) {
+  const prog = questProgress(state, day);
+  return prog.picked && prog.complete && !prog.done ? claimQuest(state, day) : { ok: false };
 }
 
 export const questTotal = state => (state.quests && state.quests.total) || 0;

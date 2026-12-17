@@ -15,15 +15,21 @@ fails if the bundle gains a `fetch`, a socket or an external resource
 | Data | Why | Purpose id | Retention | Shared with |
 |---|---|---|---|---|
 | Nickname, class, language, subject choices | Choose suitable questions | `teach` | Until erased | Nobody |
-| Answers, timing, mastery estimate, help taken (scaffold count and rung), review dates, streak, stars | Spaced revision, the mission and the parent's learning card | `memory` | Until erased | Nobody |
+| Answers, timing, mastery estimate, help taken (scaffold count and rung), review dates, streak, stars (with counts of challenge and brave answers, and the week of the last full passport) | Spaced revision, the mission and the parent's learning card | `memory` | Until erased | Nobody |
 | Parent PIN (salted SHA-256, 4000 rounds) | Keep the parent area away from the child | `teach` | Until changed or erased | Nobody |
 | Consent record: guardian name, relation, child's age and age band, purposes, verification method, digest, audit trail | Prove consent was given and keep it checkable | legal basis for all of the above | Until erased; re-checked every 12 months | Nobody, unless the guardian exports the receipt |
 | Guardian account: display name, PBKDF2/SHA-256 passphrase hashes, recovery-code hash, login times | Only the guardian can change privacy settings or erase data; the passphrase is never stored | `account` | Until erased; removed with the learning data | Nobody |
 | Voice | The device's own text-to-speech reads a question aloud | `readaloud` | Not stored at all | Nobody |
 | Curiosity Labs: which model was opened or finished, the day, and a try count | The child can return to a model and a parent can see it was explored | `memory` | Until erased | Nobody |
-| Wellbeing rhythm: active seconds today, the guardian's pause limit, pause counts, day of the last pause, and counts of moments with each of the five layers | Show a gentle pause bar and let a parent set the rhythm; no activity names or wall-clock surveillance | `memory` | Until erased | Nobody |
+| Wellbeing rhythm: active seconds today, the guardian's pause limit, pause counts, day of the last pause, counts of moments with each of the five layers, whether break reminders are on, the active minute a "Later" snooze ends, and how many reminders were shown today | Show a gentle pause bar and let a parent set the rhythm; no activity names or wall-clock surveillance | `memory` | Until erased | Nobody |
 | Daily quest: the day, the chosen quest id, whether it was claimed, and the lifetime number of claimed quests | Keep a self-chosen goal and pay its stars once | `memory` | Until erased | Nobody |
 | Story progress: which story was seen or finished, the day, and how many reflections were completed | Let the child revisit a story and a parent see that it was read | `memory` | Until erased | Nobody |
+| Talk Trail stamps: for each of 8 stops, the first date play, build and try-it were finished | Show the child their stamps, order the ways they like best, and show a parent which stops are done | `memory` | Until erased | Nobody |
+| Talk Time (v2.13): for each of the 24 English talk cards, the first date it was said and the first date it was said in the brave voice. The self-check ticks and anything said aloud are never stored (there is no microphone) | Pay stars once and show which talks are done | `talk` | Until erased | Nobody |
+| Word Garden (v2.14): for each reading, the best first-try score (0 to 3) and the day; for each word, the date it became known; the last word-of-the-day date. The child's own sentence is never stored | Pay stars only for improvement and show progress | `wg` | Until erased | Nobody |
+| My notes (v2.15): for each set the child makes (at most 8), its name, the mind map and up to 30 flip cards made from the text, for each card the date of the last "knew it / not yet" and a count of "not yet", and the best first-try quiz score with its date. The pasted text, the opened file and the PDF are never stored; they stay in the text box until the set is made | Let the child study a set again, put "not yet" cards first, and pay quiz stars only for improvement | `memory` | Until erased, or when the child deletes the set | Nobody |
+| Explorer quiz (v2.14): for each of 15 encyclopedia topics, the best first-try score (0 to 4) and the day | Pay stars only for improvement and show progress | `enc.quiz` | Until erased | Nobody |
+| Story Time (v2.12): for each fable, the first date it was read, the first date the listening check was done, the best first-try listening score (0 to 4), the first date the speaking step was finished, and a count of brave tries | Pick a new story of the day, pay stars once, and show a parent listening and speaking progress | `memory` | Until erased | Nobody |
 
 The learning model itself (BKT estimates, personal slip/learn rates and recent practice
 patterns) is arithmetic on those local records. Graded log rows can include the authored
@@ -47,6 +53,16 @@ was finished and reflected on, never **which** option the child chose, which fee
 named, or what they said in a reflection. Those are the most sensitive things a child could
 produce in this app, and they never leave the screen. A restore or backup cannot put them back:
 `sanitize()` rebuilds each story record from a whitelist of `seen`, `done` and `reflections`.
+
+The Talk Trail follows the same rule. It keeps the first date each of play, build and try-it
+was finished at each stop, and nothing else: not the option picked, not the sentence built,
+not what happened in the real-world mission. `sanitizeLife()` rebuilds the record from the
+eight stop ids, the three ways and real dates.
+
+Story Time keeps the same line. The listening check stores only the best first-try score, never
+which option was tapped. The speaking step uses no microphone and records nothing: the child
+ticks a three-line rubric on screen, and the ticks are not stored. `sanitizeFables()` rebuilds
+each record from the known fable ids, real dates and whole numbers in range.
 
 ## 2. Notice (Sec 6(3))
 
@@ -209,6 +225,7 @@ learning continues. Every renewal appends to `audit`.
 ## Code Studio gallery
 
 - **Purpose:** let the child keep up to 8 of their own block programs (name, date, blocks; never pictures or screenshots) and replay them. Stored on-device in `state.code.gallery`, rebuilt by `sanitize`, included in exports and erased with "delete all data". Nothing is shared or sent. Names are free text typed by the child, so the parent area's export is the only way they leave the device.
+- **Game settings:** the best 1–3 star rating per mission (`state.code.best`, mission ids and numbers only) and the sound on/off choice (`state.code.quiet`) are kept on-device so the quest path can show progress; both are rebuilt by `sanitize` and erased with "delete all data".
 
 ## Encyclopedia "Think" questions
 

@@ -4,27 +4,52 @@
 //   dist/artifact.html   body-only page for publishing as a claude.ai artifact
 // The app makes no network requests. Each page carries a Content-Security-Policy that
 // allows only its own inline script and style (by hash) and nothing else.
-import { build } from 'esbuild';
+import { build, transform } from 'esbuild';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, mkdirSync, rmSync, copyFileSync } from 'node:fs';
 import { ICON } from './icon.mjs';
 import { packEncyclopedia } from './enc-pack.mjs';
+import { packLife } from './life-pack.mjs';
+import { packFables } from './fable-pack.mjs';
+import { packStories } from './story-pack.mjs';
+import { packGarden, packEncQuiz } from './extra-pack.mjs';
+import { gzipSync } from 'node:zlib';
+import DEEP from '../src/content/deep-rows-data.js';
+const packDeep = () => gzipSync(Buffer.from(JSON.stringify(DEEP)), { level: 9 }).toString('base64');
 
 const VERSION = JSON.parse(readFileSync('package.json', 'utf8')).version;
 const sha = (s, enc = 'base64') => createHash('sha256').update(s).digest(enc);
 const encPlugin = { name: 'enc-packed', setup(b) {
   b.onResolve({ filter: /enc-packed\.js$/ }, () => ({ path: 'enc-packed', namespace: 'enc' }));
   b.onLoad({ filter: /.*/, namespace: 'enc' }, () => ({ contents: `export default ${JSON.stringify(packEncyclopedia())};`, loader: 'js' }));
+  b.onResolve({ filter: /life-packed\.js$/ }, () => ({ path: 'life-packed', namespace: 'life' }));
+  b.onLoad({ filter: /.*/, namespace: 'life' }, () => ({ contents: `export default ${JSON.stringify(packLife())};`, loader: 'js' }));
+  b.onResolve({ filter: /fables-packed\.js$/ }, () => ({ path: 'fables-packed', namespace: 'fables' }));
+  b.onLoad({ filter: /.*/, namespace: 'fables' }, () => ({ contents: `export default ${JSON.stringify(packFables())};`, loader: 'js' }));
+  b.onResolve({ filter: /stories-packed\.js$/ }, () => ({ path: 'stories-packed', namespace: 'stories' }));
+  b.onLoad({ filter: /.*/, namespace: 'stories' }, () => ({ contents: `export default ${JSON.stringify(packStories())};`, loader: 'js' }));
+  b.onResolve({ filter: /wg-packed\.js$/ }, () => ({ path: 'wg-packed', namespace: 'wg' }));
+  b.onLoad({ filter: /.*/, namespace: 'wg' }, () => ({ contents: `export default ${JSON.stringify(packGarden())};`, loader: 'js' }));
+  b.onResolve({ filter: /encq-packed\.js$/ }, () => ({ path: 'encq-packed', namespace: 'encq' }));
+  b.onLoad({ filter: /.*/, namespace: 'encq' }, () => ({ contents: `export default ${JSON.stringify(packEncQuiz())};`, loader: 'js' }));
+  // Deep fact rows: ship packed, open at start (src/content/deep-store.js).
+  b.onResolve({ filter: /deep-rows-(data|packed)\.js$/ }, a => ({ path: a.path.includes('data') ? 'data' : 'packed', namespace: 'deep' }));
+  b.onLoad({ filter: /.*/, namespace: 'deep' }, a => ({ contents: `export default ${a.path === 'data' ? 'null' : JSON.stringify(packDeep())};`, loader: 'js' }));
 } };
+// charset utf8: Hindi ships as UTF-8 (3 bytes a letter) instead of \u escapes (6 bytes a letter).
+// Every page declares <meta charset="utf-8"> first, and the CSP hash covers the same UTF-8 bytes.
 const bundle = async pwa => {
   const { outputFiles } = await build({
-    entryPoints: ['src/ui/app.js'], bundle: true, minify: true, format: 'iife', write: false, target: ['es2020'], legalComments: 'none',
+    entryPoints: ['src/ui/app.js'], bundle: true, minify: true, format: 'iife', write: false, target: ['es2020'], legalComments: 'none', charset: 'utf8',
     define: { __PWA__: String(pwa) }, plugins: [encPlugin],
   });
   return outputFiles[0].text.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
 };
-const css = readFileSync('src/ui/style.css', 'utf8');
-if (/url\(|@import|https?:/i.test(css)) throw new Error('style.css must not load anything external');
+const cssSource = readFileSync('src/ui/style.css', 'utf8');
+if (/url\(|@import|https?:/i.test(cssSource)) throw new Error('style.css must not load anything external');
+// Keep the offline single-file budget without dropping learning content. The CSP hashes
+// the exact minified CSS emitted below, and the source remains readable for maintenance.
+const css = (await transform(cssSource, { loader: 'css', minify: true })).code;
 
 const csp = (js, extra) => [
   "default-src 'none'", `script-src 'sha256-${sha(js)}'`, `style-src 'sha256-${sha(css)}'`,

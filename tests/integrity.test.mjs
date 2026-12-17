@@ -213,6 +213,6 @@ for (const [grade, LESSONS] of [[4, LESSONS_C4], [5, LESSONS_C5]]) {
       assert.equal(sk.grade, grade, `${id} is not Class ${grade}`);
       for (const f of [v.rule, v.trap]) assert.ok(f.en.length > 10 && f.hi.length > 5, id);
     }
-    assert.equal(ALL_SKILLS.filter(s => s.grade === grade && !LESSONS[s.id]).length, 0, `every Class ${grade} skill has a lesson rule`);
+    assert.equal(ALL_SKILLS.filter(s => s.grade === grade && !LESSONS[s.id] && !s.rule).length, 0, `every Class ${grade} skill has a lesson rule`);
   });
 }

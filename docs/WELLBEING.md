@@ -61,10 +61,19 @@ The timer measures **active use in seconds**, not wall-clock time:
 The default limit is **20 minutes**, chosen by the guardian from 15 / 20 / 30 in the parent
 area (behind the PIN, like every other setting there). The child cannot change it.
 
-When the limit is reached the app offers a pause sheet: **breathe**, **move**, or **a little
-later**. "A little later" closes the sheet and asks again after two minutes. Learning is never
-blocked. This is a nudge with an off-switch, which is the only version of a screen-time rule a
-child can actually learn from.
+When the limit is reached the app offers a **brain break**: a riddle, 20 seconds of resting the
+eyes, a stretch, or a slow breath, with **Later** beside them. The child picks; breathing is
+one choice, not the default. Learning is never blocked. This is a nudge with an off-switch,
+which is the only version of a screen-time rule a child can actually learn from.
+
+Since v2.10 the reminder is careful about when it speaks (`shouldAsk` in `core/wellbeing.js`),
+because the old two-minute re-ask kept interrupting:
+
+- **never mid-activity**: only on calm screens (home, map, progress, quests, grow, wellbeing),
+  never during a question, lab or story;
+- **Later means later**: it waits 10 *active* minutes (`SNOOZE_MS`), not wall-clock time;
+- **twice a day at most** (`ASKS_PER_DAY`); a finished break resets the clock;
+- **a parent can switch it off** in the parent area (the bar and badges still work).
 
 The bar on the wellbeing screen updates every second while it is open; the rest of the app
 only needs the heartbeat. The counter is persisted every 15 seconds so a reload does not lose
@@ -116,7 +125,13 @@ in one place. The card also states, in plain language, exactly what fills that p
 ## 5. Story paths
 
 `src/content/stories.js` contains four graphs (`story.purse`, `story.paratha`,
-`story.cricket`, `story.message`), 8–10 nodes each, with 4–6 endings. A node either:
+`story.cricket`, `story.message`), 8–10 nodes each, with 4–6 endings. v2.13 adds six more in
+`src/content/stories-more.js`, written to build courage and keep a sensitive child trying:
+`story.stage` (stage fright at assembly), `story.puzzle` (a sum that will not open),
+`story.lost` (separated at a mela: stay put, choose a safe helper, know a number),
+`story.vase` (telling the truth after breaking something), `story.teased` (standing up kindly)
+and `story.race` (losing well after training hard). Each has a brave or try-again route and
+gentle second chances; no ending calls the child bad. 10–11 nodes, 6 endings each. A node either:
 
 - has 2–3 bilingual choices pointing at other nodes, or
 - is an ending with `end: true`, a bilingual **lesson**, and a **reflection** question with
