@@ -292,7 +292,7 @@ function bar(frac, cls = '', label = '') {
 }
 function nav(active) {
   const item = (id, label, ico) => h('a', { href: '#' + id, class: 'tab' + (active === id ? ' on' : ''), 'aria-current': active === id ? 'page' : false }, h('span', { class: 'ico', 'aria-hidden': 'true' }, ico), h('span', {}, u(label)));
-  return h('nav', { class: 'tabs', 'aria-label': 'Main' }, item('home', T.home, '🏠'), item('map', T.map, '🗺️'), item('labs', T.labs, '🧪'), item('grow', T.grow, '🌱'), item('parent', T.parent, '👨‍👩‍👧'));
+  return h('nav', { class: 'tabs', 'aria-label': 'Main' }, item('home', T.home, '🏠'), item('map', L('Map', 'नक्शा'), '🗺️'), item('labs', T.labs, '🧪'), item('grow', T.grow, '🌱'), item('parent', T.parent, '👨‍👩‍👧'));
 }
 function header() {
   const p = state.profile, cls = classNow(p, now());

@@ -794,7 +794,7 @@ body { -webkit-tap-highlight-color: transparent; }
 @media (min-width: 720px) { .xgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); } .enc-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } .enc-list > .btn { grid-column: 1 / -1; } }
 @media (min-width: 1200px) { .xgrid { grid-template-columns: repeat(5, minmax(0, 1fr)); } .enc-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 /* Reading text is justified, not centred, so the lines fill the card. */
-.card p, .enc-card p, .mission p, .lesson p, .tip, .enc-think p { text-align: justify; text-justify: inter-word; hyphens: auto; -webkit-hyphens: auto; }
+@media (min-width: 560px) { .card p, .enc-card p, .mission p, .lesson p, .tip, .enc-think p { text-align: justify; text-justify: inter-word; hyphens: auto; -webkit-hyphens: auto; } }
 .card .muted.small, .eyebrow, .mstat, .big-stats p { text-align: start; }
 
 /* Study tools: a readable, keyboard-friendly graph that reflows on small screens. */

@@ -57,7 +57,8 @@ export function startHomeScene(canvas) {
     ? (parseInt(bgHex.slice(1, 3), 16) * 0.3 + parseInt(bgHex.slice(3, 5), 16) * 0.6 + parseInt(bgHex.slice(5, 7), 16) * 0.1) < 128 : false;
   gl.uniform1f(uDark, dark ? 1 : 0);
 
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // One still frame for reduced motion and for Save-Data (slow or metered connections, often low-end phones).
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches || !!(navigator.connection && navigator.connection.saveData);
   const mouse = [0.5, 0.5];
   const onMove = e => { mouse[0] = e.clientX / innerWidth; mouse[1] = 1 - e.clientY / innerHeight; };
   if (!still) addEventListener('pointermove', onMove, { passive: true });
