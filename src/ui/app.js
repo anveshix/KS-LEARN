@@ -36,6 +36,7 @@ import { createWellbeingUI } from './wellbeing-ui.js';
 import { createQuestsUI } from './quests-ui.js';
 import { createStoriesUI } from './stories-ui.js';
 import { labSummary } from '../core/labs.js';
+import { startHomeScene } from './home-scene.js';
 import { verifyConsent, purposeOn, setChildDetails } from '../core/consent.js';
 
 // ---------- environment ----------
@@ -368,6 +369,7 @@ function viewHome() {
   const remaining = Math.max(1, p.dailyQ - (td.mq || 0));
   const due = dueReviews(skills, state.skills, day).length;
   const mission = h('section', { class: 'card mission hero' + (td.done ? ' complete' : '') },
+    h('span', { class: 'hero-mascot', 'aria-hidden': 'true' }, avatarIcon(state) || '🚀'),
     h('div', { class: 'eyebrow' }, u(T.todayMission)),
     td.done
       ? [h('h2', {}, u(T.missionDone)), h('p', {}, u(T.missionDoneNote))]
@@ -396,9 +398,12 @@ function viewHome() {
         h('button', { class: 'btn', disabled: masteredN < 5, onclick: () => startTest() }, u(T.start))),
       h('div', {}, h('div', { class: 'eyebrow' }, u(T.offscreen)), h('p', {}, t(offscreenToday()))),
       badgeShelf()));
-  mount(header(), h('main', { class: 'wrap home' }, !storage.ok && h('p', { class: 'warn' }, u(T.storageWarn)), boot.recovered && h('p', { class: 'warn' }, u(T.recovered)),
+  mount(header(), h('main', { class: 'wrap home home-v2' }, h('canvas', { class: 'home-bg', 'aria-hidden': 'true' }),
+    !storage.ok && h('p', { class: 'warn' }, u(T.storageWarn)), boot.recovered && h('p', { class: 'warn' }, u(T.recovered)),
     h('div', { class: 'hello-row' }, h('h1', { class: 'hello' }, `${u(T.hello)}, ${p.name}`), h('span', { class: 'program-chip' }, ui(T.program, 'bi'))),
     mission, progressStrip(), progUI.coachLineCard(), subjects, gapCard, explore, more), nav('home'));
+  const bg = document.querySelector('.home-v2 .home-bg');
+  if (bg) startHomeScene(bg);   // null without WebGL: the CSS gradient behind the page stays
   if (!isEmpty(pending)) celebrate(pending);
 }
 
