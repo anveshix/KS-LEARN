@@ -1172,3 +1172,17 @@ body { -webkit-tap-highlight-color: transparent; }
 .grow-grid .card:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
 .grow-grid .card .btn:focus-visible { outline: none; }
 .grow-grid .card:hover { transform: translateY(-2px); }
+
+/* The lab remains readable without animation or external assets. */
+.olympiad .oly-domains { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+.olympiad .oly-domain { display: grid; align-content: start; gap: 8px; border: 1px solid var(--line); border-radius: 14px; padding: 12px; background: var(--surface); }
+.olympiad label { display: block; font-weight: 600; margin: 12px 0 5px; }
+.olympiad select { max-width: 100%; min-height: 44px; margin: 0 8px 10px 0; }
+.oly-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 16px 0; }
+.oly-option { text-align: left; overflow-wrap: anywhere; }
+.oly-option[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.oly-prompt { font-size: 1.25rem; margin-top: 12px; }
+.oly-visual { display: block; width: min(100%, 300px); height: auto; fill: var(--ink); font: 34px sans-serif; }
+.oly-hints, .oly-feedback { margin: 10px 0; }
+.oly-bar { margin-top: 10px; }
+@media (max-width: 400px) { .oly-options { grid-template-columns: 1fr; } }

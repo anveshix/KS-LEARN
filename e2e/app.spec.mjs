@@ -314,7 +314,7 @@ test('home shows real mission progress, forgiving streak, stars and mini quests'
   await expect(page.locator('.streak-tile')).toContainText('23 Stars');
   await expect(page.locator('.streak-tile')).toContainText('One missed day is allowed');
   await expect(page.locator('.subj-grid .subj')).toHaveCount(8);
-  await expect(page.locator('.xgrid .xtile')).toHaveCount(11);
+  await expect(page.locator('.xgrid .xtile')).toHaveCount(12);
   await expect(page.locator('.xgrid a[href="#notes"]')).toContainText('My notes');
   await expect(page.locator('.xgrid .xtile').first()).toContainText('Story Time');
   for (const colorScheme of ['light', 'dark']) {
@@ -611,4 +611,96 @@ test('Home fits one screen on small and tall phones, in English and bilingual', 
       const over = await page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight);
       expect(over, `${lang} ${width}x${height}`).toBeLessThanOrEqual(0);
     }
+});
+
+
+test('Olympiad Lab gates tracks, saves checks and practice, shows SWOC, and runs an illustrative timed mock', async ({ page }) => {
+  test.setTimeout(120_000);
+  const state = await learnerState(); state.profile.cls = 4;
+  await page.addInitScript(({ key, state }) => {
+    if (!sessionStorage.getItem('olySeeded')) { localStorage.setItem(key, JSON.stringify(state)); sessionStorage.setItem('olySeeded', 'yes'); }
+  }, { key: STORE_KEY, state });
+  await page.goto('/ks-learn.html');
+  await page.locator('a[href="#olympiad"]').click();
+  await expect(page.getByRole('heading', { name: 'Olympiad & Future Lab' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Daily 1% mission' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Start mini mock' })).toBeDisabled();
+  for (const width of [320, 390, 768, 1280]) { await page.setViewportSize({ width, height: 800 }); await assertNoOverflow(page); }
+  async function answer(count, hint = false) {
+    for (let i = 0; i < count; i++) {
+      await expect(page.locator('.oly-prompt')).toBeVisible();
+      if (hint && i === 0) await page.getByRole('button', { name: 'Show a hint' }).click();
+      await page.locator('.oly-option').first().click();
+      await page.getByRole('button', { name: 'Check answer' }).click();
+      await page.getByRole('button', { name: i === count - 1 ? 'Finish' : 'Next question' }).click();
+    }
+    await expect(page.getByRole('heading', { name: 'You completed a practice round' })).toBeVisible();
+    await expect(page.getByText('Your completed round was saved on this device.')).toBeVisible();
+  }
+  for (let i = 0; i < 4; i++) {
+    await page.getByRole('button', { name: 'Start check' }).first().click();
+    await answer(4);
+    await page.getByRole('button', { name: 'Back to lab' }).click();
+  }
+  expect(Object.keys((await stateOf(page)).olympiad.baseline)).toHaveLength(4);
+  await page.locator('#oly-mode').selectOption('gentle');
+  await page.getByRole('button', { name: 'Daily 1% mission' }).click();
+  await expect(page.getByRole('progressbar', { name: 'Pacing' })).toBeVisible();
+  await page.emulateMedia({ colorScheme: 'dark' });
+  for (const width of [320, 390, 768, 1280]) { await page.setViewportSize({ width, height: 800 }); await assertNoOverflow(page); }
+  await answer(10, true);
+  await page.getByRole('button', { name: 'SWOC & coach team' }).click();
+  await expect(page.getByRole('heading', { name: 'SWOC & coach team' })).toBeVisible();
+  expect((await stateOf(page)).olympiad.rows.filter(x => !x.baseline)).toHaveLength(10);
+  await page.getByRole('button', { name: 'Back to lab' }).click();
+  await page.locator('#oly-exam').selectOption('JNVST');
+  await page.getByRole('button', { name: 'Start mini mock' }).click();
+  await expect(page.getByRole('timer')).toContainText('10:00');
+  await expect(page.getByRole('button', { name: 'Show a hint' })).toHaveCount(0);
+  await answer(10);
+  const before = (await stateOf(page)).olympiad;
+  expect(before.sessions).toBe(6); expect(before.rows).toHaveLength(36);
+  expect(JSON.stringify(before)).not.toContain('prompt');
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Olympiad & Future Lab' })).toBeVisible();
+  expect((await stateOf(page)).olympiad).toEqual(before);
+});
+
+test('Olympiad mock ends at the time limit without grading unanswered questions', async ({ page }) => {
+  test.setTimeout(100_000);
+  const state = await learnerState(); state.profile.cls = 4;
+  for (const d of ['mental_ability', 'math', 'science', 'language']) state.olympiad.baseline[d] = { complete: true, tier: 1 };
+  const noon = new Date(); noon.setHours(12, 0, 0, 0);
+  await page.clock.install({ time: noon });
+  await page.addInitScript(({ key, state }) => localStorage.setItem(key, JSON.stringify(state)), { key: STORE_KEY, state });
+  await page.goto('/ks-learn.html'); await page.locator('a[href="#olympiad"]').click();
+  await page.getByRole('button', { name: 'Start mini mock' }).click();
+  await page.locator('.oly-option').first().click();
+  await page.getByRole('button', { name: 'Check answer' }).click();
+  await page.getByRole('button', { name: 'Next question' }).click();
+  await page.clock.runFor(600_000);
+  await expect(page.getByText('Practice time is up. Unanswered questions were not graded.')).toBeVisible();
+  await expect(page.getByText('Review answers and explanations')).toBeVisible();
+  expect((await stateOf(page)).olympiad.rows).toHaveLength(1);
+  expect((await stateOf(page)).olympiad.growth).toBe(0);
+});
+
+test('Olympiad SWOC one-tap practice targets an observed weak topic without saving a quit round', async ({ page }) => {
+  const day = iso(new Date());
+  await boot(page, state => {
+    state.olympiad.baseline.math = { complete: true, tier: 1 };
+    state.olympiad.rows = Array.from({ length: 4 }, () => ({ domain: 'math', subskill: 'perimeter', ok: false, ratio: 1, help: false, day, baseline: false }));
+  });
+  await page.locator('a[href="#olympiad"]').click();
+  await page.getByRole('button', { name: 'SWOC & coach team' }).click();
+  await expect(page.getByText('Perimeter: Needs practice (4)')).toBeVisible();
+  await page.getByRole('button', { name: 'Fix my weak spot' }).click();
+  for (let i = 0; i < 2; i++) {
+    await page.locator('.oly-option').first().click();
+    await page.getByRole('button', { name: 'Check answer' }).click();
+    await page.getByRole('button', { name: 'Next question' }).click();
+  }
+  await expect(page.locator('.olympiad .muted.small').filter({ hasText: /3\/10.*Perimeter/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Leave without saving' }).click();
+  expect((await stateOf(page)).olympiad.rows).toHaveLength(4);
 });

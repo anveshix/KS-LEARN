@@ -29,6 +29,7 @@ import { createAccountFlow } from './account-ui.js';
 import { createLabsUI } from './labs-ui.js';
 import { createEncyclopediaUI } from './encyclopedia-ui.js';
 import { createStudyUI } from './study-ui.js';
+import { createOlympiadUI } from './olympiad-ui.js';
 import { createNotesUI } from './notes-ui.js';
 import { createEnglishUI } from './english-ui.js';
 import { createWordGardenUI } from './word-garden-ui.js';
@@ -97,7 +98,7 @@ rebuildSkills();
 const app = { get skills() { return skills; }, get byId() { return byId; }, get state() { return state; }, now, day: today, misc: MISC };
 let saveWarned = 0;
 // A session is running (practice or test). Safe before `run` is declared further down.
-function busy() { try { return !!run; } catch { return false; } }
+function busy() { try { return !!run || olympiadUI.isActive(); } catch { return false; } }
 // Rewards earned by a save but not shown yet. A screen that calls settleNow() takes them
 // and shows them its own way; otherwise they are celebrated as soon as no session runs.
 let unshown = null, showQueued = false;
@@ -148,6 +149,7 @@ const encUI = createEncyclopediaUI(uiCtx());
 const fablesUI = createFablesUI({ ...uiCtx(), speak: x => voice.speak(x), canSpeak: () => voice.available(), stopSpeak: () => voice.stop() });
 const notesUI = createNotesUI(uiCtx());
 const studyUI = createStudyUI({ ...uiCtx(), getSkills: () => skills, unlocked, strandName: s => strandName(s) });
+const olympiadUI = createOlympiadUI({ ...uiCtx(), writable });
 const studioUI = createStudioUI({ ...uiCtx(), getSkills: () => skills });
 const progUI = createProgressUI({ ...uiCtx(), getSkills: () => skills });
 const engUI = createEnglishUI({ ...uiCtx(), getSkills: () => skills, T, skillStatus, unlocked, startCheck: () => startEnglishCheck(), startBooster: w => startEnglishBooster(w),
@@ -468,7 +470,7 @@ function viewHome() {
       h('p', { class: 'muted small' }, t(offscreenToday())),
       h('a', { class: 'btn', href: '#quests' }, bi(u(L('Choose a quest', 'लक्ष्य चुनो'))))));
   const explore = h('section', { class: 'home-sec', 'aria-label': u(L('Explore', 'खोजो')) }, h('h2', { class: 'sec-h' }, u(L('Explore', 'खोजो'))),
-    h('div', { class: 'xgrid' }, fablesUI.homeTile(), xtile('study', '🧠', u(L('Study cards & mind map', 'अध्ययन कार्ड और माइंड मैप')), u(L('Concepts and recall', 'अवधारणाएँ और याद करना'))), notesUI.homeTile(), progUI.homeTile(), studioUI.homeTile(), engUI.homeTile(), encUI.homeTile(), xtile('labs', '🔭', u(T.labs), `${labSum.done}/${labSum.total}`), storiesUI.homeTile(), lifeUI.homeTile(), wellbeingUI.homeTile()));
+    h('div', { class: 'xgrid' }, fablesUI.homeTile(), olympiadUI.tile(), xtile('study', '🧠', u(L('Study cards & mind map', 'अध्ययन कार्ड और माइंड मैप')), u(L('Concepts and recall', 'अवधारणाएँ और याद करना'))), notesUI.homeTile(), progUI.homeTile(), studioUI.homeTile(), engUI.homeTile(), encUI.homeTile(), xtile('labs', '🔭', u(T.labs), `${labSum.done}/${labSum.total}`), storiesUI.homeTile(), lifeUI.homeTile(), wellbeingUI.homeTile()));
   const masteredN = skills.filter(sk => state.skills[sk.id] && state.skills[sk.id].m).length;
   const got = Object.keys(state.rw.badges).length;
   const more = h('details', { class: 'card more' },
@@ -1124,6 +1126,7 @@ function render() {
   if (r.startsWith('cert/')) return progUI.viewCert(r.slice(5));
   if (r === 'encyclopedia') return encUI.viewEncyclopedia();
   if (r === 'study') return studyUI.viewStudy();
+  if (r === 'olympiad') return olympiadUI.hub();
   if (r === 'notes' || r.startsWith('notes/')) return notesUI.view(r.slice(5));
   if (r === 'grow') return viewGrow();
   if (r === 'wellbeing') return wellbeingUI.viewWellbeing();
@@ -1136,7 +1139,7 @@ function render() {
   if (r === 'parent') return viewParent();
   return viewHome();
 }
-window.addEventListener('hashchange', () => { crashed = false; try { if (run) { run.s.finish(); persist(); run = null; } } catch { run = null; } safeRender(); });
+window.addEventListener('hashchange', () => { olympiadUI.stop(); crashed = false; try { if (run) { run.s.finish(); persist(); run = null; } } catch { run = null; } safeRender(); });
 // The parent area also locks when left idle. (Not on backgrounding: the file picker hides the page on phones.)
 setInterval(() => { if (parentOpen && Date.now() - parentSeen > PARENT_IDLE_MS) { parentOpen = false; endGuardianSession(); if (!run && state.profile) render(); } }, 30000);
 document.addEventListener('pointerdown', () => { if (parentOpen) parentSeen = Date.now(); }, true);
@@ -1151,7 +1154,7 @@ setInterval(() => {
   const r = (location.hash || '#home').slice(1);
   const childScreen = r !== 'parent' && r !== 'login' && r !== 'consent';
   // A calm spot: no question or activity running (Home, the end of a session, Grow, progress).
-  wellbeingUI.beat(childScreen, !run && CALM_ROUTES.has(r));
+  wellbeingUI.beat(childScreen, !run && !olympiadUI.isActive() && CALM_ROUTES.has(r));
   if (++beats % 15 === 0) persist({ light: true }); // the clock only; completions commit on their own save
 }, 1000);
 // Lease heartbeat: keep this tab the writer, or notice (without touching the screen) that

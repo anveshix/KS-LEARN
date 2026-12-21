@@ -88,12 +88,22 @@ async function scan(context = window.document.body) {
 }
 
 test('every core route has zero axe violations', async () => {
-  for (const route of ['home', 'map', 'study', 'grow', 'labs', 'parent', 'wellbeing', 'quests', 'stories', 'stories/story.stage', 'labs/labs.clock', 'labs/labs.fraction', 'labs/labs.shadow', 'english/talk/me', 'encyclopedia', 'english', 'word-garden', 'progress', 'studio', 'life', 'life/talk', 'life/talk/listen', 'life/self', 'life/self/calm', 'life/think', 'fables', 'fables/fable.monkey_croc', 'notes']) {
+  for (const route of ['home', 'map', 'study', 'olympiad', 'grow', 'labs', 'parent', 'wellbeing', 'quests', 'stories', 'stories/story.stage', 'labs/labs.clock', 'labs/labs.fraction', 'labs/labs.shadow', 'english/talk/me', 'encyclopedia', 'english', 'word-garden', 'progress', 'studio', 'life', 'life/talk', 'life/talk/listen', 'life/self', 'life/self/calm', 'life/think', 'fables', 'fables/fable.monkey_croc', 'notes']) {
     await go(route);
     assert.ok(window.document.querySelector('#app').children.length > 0, `${route} rendered`);
     const found = await scan();
     assert.equal(found.length, 0, `route ${route}: ${found.join(' | ')}`);
   }
+});
+
+test('Olympiad starting check has accessible controls', async () => {
+  await go('olympiad');
+  const button = window.document.querySelector('.oly-domain button');
+  assert.ok(button); button.click();
+  assert.ok(window.document.querySelector('.oly-prompt'));
+  const found = await scan();
+  assert.equal(found.length, 0, found.join(' | '));
+  await go('home');
 });
 
 test('study mind map and flashcard have no axe violations', async () => {
@@ -310,8 +320,10 @@ test('optional feeling card is accessible, answers kindly and never writes state
   const { sessionFeedback } = await import('../src/ui/session-feedback.js');
   const node = sessionFeedback(h, label => label.en);
   window.document.querySelector('main').append(node);
-  const before = window.localStorage.length && JSON.stringify(window.localStorage);
   assert.equal((await scan(node)).length, 0, 'feedback has no axe violations');
+  // Compare only the synchronous interaction: the app's 15-second heartbeat may
+  // legitimately save during the asynchronous axe scan above.
+  const before = window.localStorage.length && JSON.stringify(window.localStorage);
   const buttons = node.querySelectorAll('button');
   assert.equal(buttons.length, 3);
   buttons[0].click(); buttons[2].click();
