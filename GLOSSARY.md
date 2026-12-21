@@ -41,3 +41,11 @@ A supportive practice step that helps a learner work toward retrying a missed qu
 
 **Scaffold ladder**:
 A short sequence of support after a miss, from a **Hint** through available **Scaffolds**, a reveal if needed, and a retry.
+
+## Olympiad & Future Lab
+
+**Starting check**: A short, tentative domain-specific sample which enables practice; it is not an exam prediction or a mastery verdict.
+
+**Practice cue (SWOC)**: A descriptive summary of recent independent responses. Categories are provisional and require several answers; they do not label a child.
+
+**Small-step index**: A bounded planning dial that can increase by one point per day when a completed practice round has sufficient evidence. It is not a measured percentage gain or guarantee of progress.

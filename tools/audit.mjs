@@ -3,6 +3,8 @@
 import { SKILLS, MISC, validateGraph } from '../src/content/index.js';
 import { rng } from '../src/core/rng.js';
 import { auditQuestion, auditQuestionKey } from '../src/core/audit.js';
+import { TOPICS } from '../src/content/olympiad-bank.js';
+import { olympiadQuestion } from '../src/content/olympiad-gen.js';
 
 export function auditAll(seeds = 300) {
   const problems = [...validateGraph().map(e => ({ skill: '-', err: e }))];
@@ -15,6 +17,22 @@ export function auditAll(seeds = 300) {
       if (!errs.length) { const collision = auditQuestionKey(q, keys); if (collision) errs.push(collision); }
       if (errs.length) { problems.push({ skill: sk.id, err: errs.join('; '), seed: s }); break; }
     }
+  }
+  // The lab uses its own small MCQ schema rather than curriculum skill generators.
+  for (const [id, meta] of Object.entries(TOPICS)) {
+    let problem = '';
+    for (let seed = 1; seed <= seeds && !problem; seed++) for (let tier = 1; tier <= 5 && !problem; tier++) {
+      try {
+        const q = olympiadQuestion(id, seed, tier, seed % 101);
+        if (!q || q.domain !== meta.domain || q.subskill !== id || q.tier !== tier || !(q.targetTimeSec > 0) ||
+            !q.prompt?.en || !q.prompt?.hi || !q.explanation?.en || !q.explanation?.hi ||
+            !Array.isArray(q.hintSteps) || q.hintSteps.length !== 2 || !q.hintSteps.every(h => h.en && h.hi) ||
+            !Array.isArray(q.examTag) || !q.examTag.length || !Array.isArray(q.options) || q.options.length !== 4 ||
+            !Number.isInteger(q.answer) || q.answer < 0 || q.answer > 3 ||
+            ['en', 'hi'].some(lang => q.options.some(o => !o[lang]) || new Set(q.options.map(o => o[lang])).size !== 4)) problem = 'invalid bilingual lab question';
+      } catch (e) { problem = 'lab generator throws: ' + e.message; }
+    }
+    if (problem) problems.push({ skill: `olympiad.${id}`, err: problem });
   }
   return problems;
 }
