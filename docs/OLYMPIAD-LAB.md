@@ -1,6 +1,6 @@
-# Olympiad & Future Lab
+# Olympiad Practice
 
-A separate offline practice space for a Class IV learner. It contains original questions,
+Open **Olympiad / ओलंपियाड** from the first tile on the learner home screen. This is a separate offline practice space for a Class IV learner. It contains original questions,
 not licensed papers, and makes no claim to reproduce current JNVST, Netarhat or CHS
 specifications, admission eligibility, official marking, cut-offs or exam conditions. The
 three mini-mocks are illustrative, 10 original questions over 10 minutes; they are not full

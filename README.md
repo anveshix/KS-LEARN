@@ -19,7 +19,7 @@ and a device-local guardian account (no email, no cloud) gate the privacy action
 - AI-era coach design: [`docs/COACH.md`](docs/COACH.md)
 - What the curriculum can honestly cover today: [`docs/CONTENT.md`](docs/CONTENT.md)
 - Quality checks and remaining review needs: [`docs/QUALITY.md`](docs/QUALITY.md)
-- Olympiad & Future Lab: [`docs/OLYMPIAD-LAB.md`](docs/OLYMPIAD-LAB.md)
+- Olympiad Practice: [`docs/OLYMPIAD-LAB.md`](docs/OLYMPIAD-LAB.md)
 - Study cards, mind map and personalised-learning gaps: [`docs/STUDY-TOOLS.md`](docs/STUDY-TOOLS.md)
 - English Coach (level check, booster, 20 new grammar and communication skills, Talk Time): [`docs/ENGLISH.md`](docs/ENGLISH.md)
 - Encyclopedia (66 bilingual entries, gzip-packed, search + daily fact): `src/content/encyclopedia.js`

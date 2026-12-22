@@ -42,7 +42,7 @@ A supportive practice step that helps a learner work toward retrying a missed qu
 **Scaffold ladder**:
 A short sequence of support after a miss, from a **Hint** through available **Scaffolds**, a reveal if needed, and a retry.
 
-## Olympiad & Future Lab
+## Olympiad Practice
 
 **Starting check**: A short, tentative domain-specific sample which enables practice; it is not an exam prediction or a mastery verdict.
 

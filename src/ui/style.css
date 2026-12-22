@@ -1086,6 +1086,10 @@ body { -webkit-tap-highlight-color: transparent; }
 .home-v2 .xt { gap: 0; justify-items: center; }
 .home-v2 .xt b { font-size: .7rem; line-height: 1.12; overflow-wrap: anywhere; }
 .home-v2 .xt small, .home-v2 .content-gap p { display: none; }
+/* Keep the Olympiad entry easy to spot even in the compact phone grid. */
+.home-v2 .olympiad-entry { border: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
+.home-v2 .olympiad-entry .xt b { font-size: .75rem; color: var(--ink); }
+
 .home-v2 .content-gap { padding: 6px 10px; }
 .home-v2 .more { padding: 4px 12px; }
 .home-v2 .more summary { min-height: 28px; }

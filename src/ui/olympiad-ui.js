@@ -6,7 +6,7 @@ import { swoc } from '../core/swoc.js';
 import { diagnosticPlan, buildPlan, makeItem, confidenceStep, commitSession, unlockedDomains, pacing } from '../core/olympiad-orchestrator.js';
 
 const W = {
-  title: L('Olympiad & Future Lab', 'ओलंपियाड और भविष्य लैब'),
+  title: L('Olympiad Practice', 'ओलंपियाड अभ्यास'),
   intro: L('Explore one small step at a time. These original practice questions are not official papers.', 'एक समय में एक छोटा कदम। ये मौलिक अभ्यास प्रश्न हैं, आधिकारिक प्रश्नपत्र नहीं।'),
   start: L('Friendly starting check', 'दोस्ताना शुरुआती जाँच'),
   check: L('Start check', 'जाँच शुरू करो'),
@@ -56,7 +56,7 @@ export function createOlympiadUI(ctx) {
   const label = id => u(DOMAIN_LABEL[id]);
   const button = (text, fn, cls = 'btn') => h('button', { type: 'button', class: cls, onclick: fn }, u(text));
   const page = (...content) => mount(header(), h('main', { class: 'wrap narrow olympiad' }, content), nav('home'));
-  const tile = () => xtile('olympiad', '🚀', u(W.title), u(L('Small steps and clever practice', 'छोटे कदम और समझदारी से अभ्यास')));
+  const tile = () => xtile('olympiad', '🏆', u(L('Olympiad', 'ओलंपियाड')), u(L('Practice and mini mocks', 'अभ्यास और छोटे मॉक')), 'olympiad-entry');
   const stopClock = () => { if (timer) clearInterval(timer); timer = null; };
   function stop() { stopClock(); run = null; }
   function hub() {
