@@ -316,7 +316,8 @@ test('home shows real mission progress, forgiving streak, stars and mini quests'
   await expect(page.locator('.subj-grid .subj')).toHaveCount(8);
   await expect(page.locator('.xgrid .xtile')).toHaveCount(12);
   await expect(page.locator('.xgrid a[href="#notes"]')).toContainText('My notes');
-  await expect(page.locator('.xgrid .xtile').first()).toContainText('Story Time');
+  await expect(page.locator('.xgrid .xtile').first()).toContainText('Olympiad');
+  await expect(page.locator('.xgrid .xtile').nth(1)).toContainText('Story Time');
   for (const colorScheme of ['light', 'dark']) {
     await page.emulateMedia({ colorScheme });
     for (const width of [320, 390, 768, 1280]) {
@@ -622,7 +623,7 @@ test('Olympiad Lab gates tracks, saves checks and practice, shows SWOC, and runs
   }, { key: STORE_KEY, state });
   await page.goto('/ks-learn.html');
   await page.locator('a[href="#olympiad"]').click();
-  await expect(page.getByRole('heading', { name: 'Olympiad & Future Lab' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Olympiad Practice' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Daily 1% mission' })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Start mini mock' })).toBeDisabled();
   for (const width of [320, 390, 768, 1280]) { await page.setViewportSize({ width, height: 800 }); await assertNoOverflow(page); }
@@ -662,7 +663,7 @@ test('Olympiad Lab gates tracks, saves checks and practice, shows SWOC, and runs
   expect(before.sessions).toBe(6); expect(before.rows).toHaveLength(36);
   expect(JSON.stringify(before)).not.toContain('prompt');
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Olympiad & Future Lab' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Olympiad Practice' })).toBeVisible();
   expect((await stateOf(page)).olympiad).toEqual(before);
 });
 
@@ -703,4 +704,20 @@ test('Olympiad SWOC one-tap practice targets an observed weak topic without savi
   await expect(page.locator('.olympiad .muted.small').filter({ hasText: /3\/10.*Perimeter/ })).toBeVisible();
   await page.getByRole('button', { name: 'Leave without saving' }).click();
   expect((await stateOf(page)).olympiad.rows).toHaveLength(4);
+});
+
+
+test('Olympiad entry is easy to find on the home screen in each language', async ({ page }) => {
+  for (const [lang, label] of [['en', 'Olympiad'], ['hi', 'ओलंपियाड'], ['bi', 'Olympiad']]) {
+    for (const [width, height] of [[320, 568], [390, 844], [1280, 800]]) {
+      await page.setViewportSize({ width, height });
+      await boot(page, state => { state.profile.lang = lang; });
+      const entry = page.locator('a[href="#olympiad"]');
+      await expect(entry).toHaveCount(1);
+      await expect(entry.locator('b')).toContainText(label);
+      await expect(entry).toBeInViewport({ ratio: 1 });
+      await entry.click();
+      await expect(page.locator('main.olympiad h1')).toContainText(label);
+    }
+  }
 });
