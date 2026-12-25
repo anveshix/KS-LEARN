@@ -137,3 +137,5 @@ saved answer; and nothing brought records back when the main key was missing. Fi
   (`kslearn.keep.YYYY-MM`), unreadable documents set aside in three never-overwritten slots.
 - A missing main key restores the newest copy. A profile-less start with copies on the device shows "bring these records back".
 - Parent > Backup lists every copy. Only the typed ERASE removes them (`wipeCopies`); `kslearn.undo` is kept.
+- v2.15.8 vault: `kslearn.vault1..8` hold the fullest copy of each child (name + profile date), filled at load and before any
+  overwrite, so daily rotation or a second profile cannot push records out. `dumpAll()` saves every key to a file.

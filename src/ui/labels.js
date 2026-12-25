@@ -139,6 +139,7 @@ export const T = {
   copiesTitle: L('Saved copies on this device', 'इस डिवाइस की सहेजी प्रतियाँ'),
   copiesNote: L('The app keeps copies before every update and every month, for at least six months. Pick one to bring the records back.', 'ऐप हर अपडेट से पहले और हर महीने प्रतियाँ रखता है, कम से कम छह महीने। रिकॉर्ड वापस लाने के लिए एक चुनिए।'),
   copiesNone: L('No saved copies found. If you have a backup file, use Restore below.', 'कोई सहेजी प्रति नहीं मिली। बैकअप फ़ाइल हो तो नीचे Restore कीजिए।'),
+  copyDump: L('Save everything on this device to a file', 'इस डिवाइस का सब कुछ एक फ़ाइल में सहेजो'),
   copyRestore: L('Bring these records back', 'ये रिकॉर्ड वापस लाओ'),
   copyRestored: L('Records are back.', 'रिकॉर्ड वापस आ गए।'),
   recoverTitle: L('We found your earlier records', 'तुम्हारे पुराने रिकॉर्ड मिल गए'),

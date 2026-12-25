@@ -213,7 +213,7 @@ export function sanitize(raw, repair = false) {
 // Every readable copy of the records, newest source first: [{ key, state, label }].
 export function copies(storage) {
   const read = k => { try { return storage.getItem(k); } catch { return null; } };
-  const keys = [...BACKUP_KEYS, PRE_KEY];
+  const keys = [...VAULT_KEYS, ...BACKUP_KEYS, PRE_KEY];
   let idx = [];
   try { idx = JSON.parse(read(KEEP_INDEX) || '[]'); } catch { /* none */ }
   for (const m of [...idx].sort().reverse()) keys.push(KEEP_PREFIX + m);
@@ -228,9 +228,47 @@ export function copies(storage) {
   }
   return out;
 }
+// The vault: the fullest copy of every child ever seen on this device (by name + the day the profile was made).
+// Rolling copies move on with each day; a vault slot is only replaced by a fuller copy of the same child, so a
+// second profile, a reset or a bad update can never push an earlier child's records out.
+export const VAULT_KEYS = Array.from({ length: 8 }, (_, i) => 'kslearn.vault' + (i + 1));
+const weight = o => (o.stars || 0) + Object.values(o.skills || {}).reduce((a, x) => a + ((x && x.n) || 0), 0);
+function keepSafe(storage, text) {
+  try {
+    if (text == null || text.length > MAX_COPY_CHARS) return;
+    const o = JSON.parse(text);
+    if (!o || !o.profile) return;
+    const id = p => `${p.name}|${p.created}`;
+    let free = null;
+    for (const key of VAULT_KEYS) {
+      const have = storage.getItem(key);
+      if (have == null) { free = free || key; continue; }
+      const h = JSON.parse(have);
+      if (id(h.profile) === id(o.profile)) { if (weight(o) >= weight(h)) storage.setItem(key, text); return; }
+    }
+    if (free) storage.setItem(free, text);
+  } catch { /* best effort */ }
+}
+// Put every copy that still exists into the vault before anything else can move it.
+export function sweep(storage) {
+  for (const key of [STORE_KEY, LEGACY_KEY, ...BACKUP_KEYS, PRE_KEY, STORE_KEY + '.undo']) {
+    try { keepSafe(storage, storage.getItem(key)); } catch { /* unreadable */ }
+  }
+}
+// Everything this app holds on the device, byte for byte, for a file the guardian can keep.
+export function dumpAll(storage) {
+  let idx = [];
+  try { idx = JSON.parse(storage.getItem(KEEP_INDEX) || '[]'); } catch { idx = []; }
+  const out = {};
+  for (const k of [STORE_KEY, LEGACY_KEY, ...BACKUP_KEYS, PRE_KEY, ...idx.map(m => KEEP_PREFIX + m), ...VAULT_KEYS, ...DAMAGED_KEYS, STORE_KEY + '.undo']) {
+    try { const v = storage.getItem(k); if (v != null) out[k] = v; } catch { /* unreadable */ }
+  }
+  return JSON.stringify({ app: 'ks-learn', kind: 'device-dump', keys: out });
+}
 // -> { state, recovered } recovered=true means unreadable or missing data was found and an earlier copy was used,
 // or none could be (the bytes are set aside and never silently overwritten).
 export function load(storage) {
+  sweep(storage);
   const read = k => { try { return storage.getItem(k); } catch { return null; } };
   let text = read(STORE_KEY), migrated = false;
   if (text == null) {
@@ -289,6 +327,7 @@ function monthly(storage, prev, day) {
 // Call once at start-up with the app version: the last records written by the old version are kept
 // before the new version touches them.
 export function markVersion(storage, version) {
+  sweep(storage);
   try {
     if (storage.getItem(VER_KEY) === version) return;
     const cur = storage.getItem(STORE_KEY);
@@ -302,7 +341,7 @@ export function wipeCopies(storage) {
     let idx = [];
     try { idx = JSON.parse(storage.getItem(KEEP_INDEX) || '[]'); } catch { idx = []; }
     for (const m of idx) storage.removeItem(KEEP_PREFIX + m);
-    for (const k of [KEEP_INDEX, PRE_KEY, ...BACKUP_KEYS, BACKUP_META, ...DAMAGED_KEYS]) storage.removeItem(k);
+    for (const k of [...VAULT_KEYS, KEEP_INDEX, PRE_KEY, ...BACKUP_KEYS, BACKUP_META, ...DAMAGED_KEYS]) storage.removeItem(k);
   } catch { /* best effort */ }
 }
 export function save(storage, state) {
@@ -312,13 +351,14 @@ export function save(storage, state) {
   try { prev = storage.getItem(STORE_KEY); } catch { /* unreadable */ }
   // A document that holds a child is never replaced by an empty one.
   if (prev != null && !(state && state.profile) && hasProfile(prev)) return false;
+  keepSafe(storage, prev);
   rotate(storage, text, day);
   if (prev != null && prev !== text) monthly(storage, prev, day);
   try { storage.setItem(STORE_KEY, text); return true; } catch { return false; }
 }
 // One-step undo for destructive actions (restore, erase): keeps the previous document.
 export function keepUndo(storage) {
-  try { const cur = storage.getItem(STORE_KEY); if (cur != null) storage.setItem(STORE_KEY + '.undo', cur); return true; } catch { return false; }
+  try { const cur = storage.getItem(STORE_KEY); keepSafe(storage, cur); if (cur != null) storage.setItem(STORE_KEY + '.undo', cur); return true; } catch { return false; }
 }
 export function readUndo(storage) {
   try { return sanitize(JSON.parse(storage.getItem(STORE_KEY + '.undo')), true); } catch { return null; }
