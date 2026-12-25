@@ -5,7 +5,7 @@ import { tx, ui, L } from '../core/i18n.js';
 import { iso, addDays } from '../core/mastery.js';
 import { ensureState, buildMission, classNow, academicYear, strandProgress, dueReviews, frontier, aheadFrontier, contentGaps, unlocked, STRANDS, SUPPORTED_CLASSES } from '../core/planner.js';
 import { createSession, streak } from '../core/session.js';
-import { load, save, freshState, exportText, parseImport, keepUndo, readUndo, copies, markVersion, wipeCopies, STORE_KEY, MAX_IMPORT_BYTES } from '../core/store.js';
+import { load, save, freshState, exportText, parseImport, keepUndo, readUndo, copies, markVersion, wipeCopies, dumpAll, STORE_KEY, MAX_IMPORT_BYTES } from '../core/store.js';
 import { createLease } from '../core/lease.js';
 import { trapFocus } from './dialog.js';
 import { makePin, verifyPin, needsUpgrade, validPin, recordAttempt, lockedFor } from '../core/pin.js';
@@ -1085,15 +1085,16 @@ function restoreCard() {
 
 // ---------- saved copies: records never silently disappear ----------
 let freshChoice = false;
-const COPY_NAME = k => k === 'kslearn.bak1' ? L('Latest daily copy', 'ताज़ा दैनिक प्रति') : k === 'kslearn.bak2' ? L('Older daily copy', 'पुरानी दैनिक प्रति')
+const COPY_NAME = k => k.startsWith('kslearn.vault') ? L('Fullest saved copy', 'सबसे भरी हुई सुरक्षित प्रति') : k === 'kslearn.bak1' ? L('Latest daily copy', 'ताज़ा दैनिक प्रति') : k === 'kslearn.bak2' ? L('Older daily copy', 'पुरानी दैनिक प्रति')
   : k === 'kslearn.pre' ? L('Just before the last update', 'पिछले अपडेट से ठीक पहले') : k.startsWith('kslearn.keep.') ? L('Monthly copy ' + k.slice(13), 'मासिक प्रति ' + k.slice(13))
   : k.endsWith('.undo') ? L('Before the last restore or erase', 'पिछले रीस्टोर या मिटाने से पहले') : k === 'kslearn.v2' ? L('Old app version', 'पुराना ऐप संस्करण') : L('Unreadable copy, repaired', 'न पढ़ी जा सकी प्रति, सुधारी हुई');
 function copiesList(onRestore) {
   const list = copies(storage);
-  if (!list.length) return h('p', { class: 'muted small' }, u(T.copiesNone));
-  return h('div', { class: 'copies' }, list.map(c => {
-    const st = c.state, answered = Object.values(st.skills || {}).reduce((a, x) => a + (x.n || 0), 0);
-    return h('div', { class: 'row card' }, h('div', {}, h('b', {}, u(COPY_NAME(c.key))), h('p', { class: 'muted small' }, `${st.profile.name} · ${u(T.classN)} ${st.profile.cls} · ⭐ ${st.stars || 0} · ${answered}`)),
+  const keepFile = h('button', { class: 'btn', onclick: () => offerFile(`ks-learn-device-records-${today()}.json`, dumpAll(storage)) }, u(T.copyDump));
+  if (!list.length) return h('div', {}, h('p', { class: 'muted small' }, u(T.copiesNone)), keepFile);
+  return h('div', { class: 'copies' }, keepFile, list.map(c => {
+    const st = c.state, answered = Object.values(st.skills || {}).reduce((a, x) => a + (x.n || 0), 0), lastDay = Object.keys(st.days || {}).sort().pop() || '—';
+    return h('div', { class: 'row card' }, h('div', {}, h('b', {}, u(COPY_NAME(c.key))), h('p', { class: 'muted small' }, `${st.profile.name} · ${u(T.classN)} ${st.profile.cls} · ⭐ ${st.stars || 0} · ${answered} · ${lastDay}`)),
       h('button', { class: 'btn primary', onclick: () => onRestore(c) }, u(T.copyRestore)));
   }));
 }

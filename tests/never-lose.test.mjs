@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { load, save, sanitize, freshState, copies, markVersion, wipeCopies, STORE_KEY, KEEP_MONTHS } from '../src/core/store.js';
+import { load, save, sanitize, freshState, copies, markVersion, wipeCopies, dumpAll, STORE_KEY, KEEP_MONTHS } from '../src/core/store.js';
 
 const mem = () => { const m = new Map(); return { m, getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; };
 const pin = { v: 2, s: 'a'.repeat(32), n: 4000, h: 'b'.repeat(64) };
@@ -64,4 +64,21 @@ test('only an explicit erase removes the copies', () => {
   st.m.delete(STORE_KEY); wipeCopies(st);
   assert.equal(copies(st).length, 0);
   assert.equal(load(st).state.profile, null);
+});
+
+test('a second child can never push the first child out, however many days pass', () => {
+  const st = mem();
+  const first = child('2026-06-01', 500); save(st, first);
+  for (let d = 2; d <= 28; d++) { const s = child(`2026-06-${String(d).padStart(2, '0')}`, d); s.profile.name = 'Other'; s.profile.created = '2026-06-02'; save(st, s); }
+  assert.ok(copies(st).some(c => c.state.profile.name === 'Meera' && c.state.stars === 500));
+});
+
+test('loading puts older copies in the vault before anything rotates them away', () => {
+  const st = mem(); st.m.set('kslearn.bak2', JSON.stringify(child('2026-06-01', 321)));
+  const now = child('2026-06-09', 1); now.profile.name = 'New'; st.m.set(STORE_KEY, JSON.stringify(now));
+  load(st);
+  for (let d = 10; d < 15; d++) { const s = child(`2026-06-${d}`, d); s.profile.name = 'New'; save(st, s); }
+  assert.ok(copies(st).some(c => c.state.stars === 321));
+  assert.ok(dumpAll(st).includes('321'));
+  st.m.delete(STORE_KEY); wipeCopies(st); assert.equal(copies(st).length, 0);
 });

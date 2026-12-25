@@ -166,7 +166,7 @@ test('backup round trip and refusal of foreign files', () => {
   save(stor, st); assert.deepEqual(load(stor).state.skills, st.skills);
   mem[STORE_KEY] = '{broken';
   const res = load(stor);
-  assert.equal(res.state.profile, null); assert.equal(res.recovered, true);
+  assert.equal(res.recovered, true); assert.deepEqual(res.state.skills, st.skills, 'the child comes back from the vault');
   assert.equal(mem[STORE_KEY + '.damaged'], '{broken', 'unreadable data is kept, not overwritten');
 });
 
