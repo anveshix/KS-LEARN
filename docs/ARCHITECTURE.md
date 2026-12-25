@@ -126,3 +126,14 @@ practice session is running; `settleNow()` hands any unshown rewards to the scre
 During a practice session only the quest is paid, so the end-of-session summary keeps its own
 mission bonus. Leaving the page (`visibilitychange` to hidden, `pagehide`) saves once more, but only from the tab that already holds the writer lease, so a reload never opens read-only. The
 once-a-15-seconds wellbeing clock save is light and skips this work.
+
+## Records are never lost (v2.15.7)
+A guardian reported all records gone after an app update and a login attempt. Cause found in code: `sanitize()` dropped a
+profile whose name or PIN record did not validate, so the app offered "create a learner" and that form replaced every
+saved answer; and nothing brought records back when the main key was missing. Fixes, all in `src/core/store.js`:
+- A profile on this device is repaired, not dropped (`sanitize(raw, true)`); imported files stay strict.
+- `save()` refuses to replace a document that holds a child with one that does not.
+- Copies: two daily snapshots, one before every app version (`kslearn.pre`), one per month for the newest 8 months
+  (`kslearn.keep.YYYY-MM`), unreadable documents set aside in three never-overwritten slots.
+- A missing main key restores the newest copy. A profile-less start with copies on the device shows "bring these records back".
+- Parent > Backup lists every copy. Only the typed ERASE removes them (`wipeCopies`); `kslearn.undo` is kept.

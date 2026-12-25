@@ -41,7 +41,7 @@ const encPlugin = { name: 'enc-packed', setup(b) {
 const bundle = async pwa => {
   const { outputFiles } = await build({
     entryPoints: ['src/ui/app.js'], bundle: true, minify: true, format: 'iife', write: false, target: ['es2020'], legalComments: 'none', charset: 'utf8',
-    define: { __PWA__: String(pwa) }, plugins: [encPlugin],
+    define: { __PWA__: String(pwa), __VERSION__: JSON.stringify(VERSION) }, plugins: [encPlugin],
   });
   return outputFiles[0].text.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
 };

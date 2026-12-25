@@ -5,7 +5,7 @@ import { tx, ui, L } from '../core/i18n.js';
 import { iso, addDays } from '../core/mastery.js';
 import { ensureState, buildMission, classNow, academicYear, strandProgress, dueReviews, frontier, aheadFrontier, contentGaps, unlocked, STRANDS, SUPPORTED_CLASSES } from '../core/planner.js';
 import { createSession, streak } from '../core/session.js';
-import { load, save, freshState, exportText, parseImport, keepUndo, readUndo, STORE_KEY, MAX_IMPORT_BYTES } from '../core/store.js';
+import { load, save, freshState, exportText, parseImport, keepUndo, readUndo, copies, markVersion, wipeCopies, STORE_KEY, MAX_IMPORT_BYTES } from '../core/store.js';
 import { createLease } from '../core/lease.js';
 import { trapFocus } from './dialog.js';
 import { makePin, verifyPin, needsUpgrade, validPin, recordAttempt, lockedFor } from '../core/pin.js';
@@ -60,6 +60,7 @@ const now = () => new Date();
 const today = () => iso(now());
 
 const boot = load(storage);
+if (!boot.recovered || boot.source) markVersion(storage, typeof __VERSION__ === 'string' ? __VERSION__ : 'dev');
 let state = boot.state;
 // One writer per device. A second tab is a reader until the learner explicitly takes over;
 // no storage event may replace the state of a tab that is mid-session.
@@ -480,7 +481,7 @@ function viewHome() {
         h('button', { class: 'btn', disabled: masteredN < 5, onclick: () => startTest() }, u(T.start))),
       badgeShelf()));
   mount(header(), h('main', { class: 'wrap home home-v2' }, h('canvas', { class: 'home-bg', 'aria-hidden': 'true' }),
-    !storage.ok && h('p', { class: 'warn' }, u(T.storageWarn)), boot.recovered && h('p', { class: 'warn' }, u(T.recovered)),
+    !storage.ok && h('p', { class: 'warn' }, u(T.storageWarn)), boot.recovered && h('p', { class: 'warn' }, u(boot.source ? T.recoveredCopy : T.recovered)),
     h('div', { class: 'hello-row' }, h('h1', { class: 'hello' }, `${u(T.hello)}, ${p.name}`), h('span', { class: 'program-chip' }, ui(T.program, 'bi'))),
     mission, progressStrip(), coachUI.card(drive()), progUI.coachLineCard(), subjects, h('div', { class: 'home-duo' }, streakTile, challenges), gapCard, explore, more), nav('home'));
   const bg = document.querySelector('.home-v2 .home-bg');
@@ -1040,12 +1041,13 @@ function backupCard() {
       h('button', { class: 'btn', onclick: async () => { const txt = exportText(state); try { await navigator.clipboard.writeText(txt); toast(u(T.copied)); } catch { area.value = txt; area.select(); } } }, u(T.copyB))),
     h('label', { for: 'b-file' }, u(T.importB)), file, area,
     preview, note, goBtn,
+    h('details', {}, h('summary', {}, u(T.copiesTitle)), h('p', { class: 'muted small' }, u(T.copiesNote)), copiesList(c => guardianAction(() => restoreCopy(c)))),
     undo && undo.profile && h('button', { class: 'btn ghost', onclick: () => { const prev = readUndo(storage); if (!prev) return; keepUndo(storage); state = prev; rebuildSkills(); persist(); toast(u(T.undone)); parentOpen = false; go('home'); } }, u(T.undo)),
     h('details', {}, h('summary', {}, u(T.reset)), h('label', { for: 'b-reset' }, u(T.resetConfirm)), confirm,
       h('button', { class: 'btn danger', onclick: () => {
         if (confirm.value.trim() !== 'ERASE') return;
         guardianAction(() => {
-          keepUndo(storage); storage.removeItem(STORE_KEY);
+          keepUndo(storage); storage.removeItem(STORE_KEY); wipeCopies(storage);
           state = freshState(); rebuildSkills(); endGuardianSession(); appUnlocked = false; parentOpen = false; render();
         });
       } }, u(T.reset))));
@@ -1081,6 +1083,30 @@ function restoreCard() {
   return h('details', { class: 'card' }, h('summary', {}, ui(T.restore, 'bi')), h('label', { for: 'r-file' }, ui(T.importB, 'bi')), file);
 }
 
+// ---------- saved copies: records never silently disappear ----------
+let freshChoice = false;
+const COPY_NAME = k => k === 'kslearn.bak1' ? L('Latest daily copy', 'ताज़ा दैनिक प्रति') : k === 'kslearn.bak2' ? L('Older daily copy', 'पुरानी दैनिक प्रति')
+  : k === 'kslearn.pre' ? L('Just before the last update', 'पिछले अपडेट से ठीक पहले') : k.startsWith('kslearn.keep.') ? L('Monthly copy ' + k.slice(13), 'मासिक प्रति ' + k.slice(13))
+  : k.endsWith('.undo') ? L('Before the last restore or erase', 'पिछले रीस्टोर या मिटाने से पहले') : k === 'kslearn.v2' ? L('Old app version', 'पुराना ऐप संस्करण') : L('Unreadable copy, repaired', 'न पढ़ी जा सकी प्रति, सुधारी हुई');
+function copiesList(onRestore) {
+  const list = copies(storage);
+  if (!list.length) return h('p', { class: 'muted small' }, u(T.copiesNone));
+  return h('div', { class: 'copies' }, list.map(c => {
+    const st = c.state, answered = Object.values(st.skills || {}).reduce((a, x) => a + (x.n || 0), 0);
+    return h('div', { class: 'row card' }, h('div', {}, h('b', {}, u(COPY_NAME(c.key))), h('p', { class: 'muted small' }, `${st.profile.name} · ${u(T.classN)} ${st.profile.cls} · ⭐ ${st.stars || 0} · ${answered}`)),
+      h('button', { class: 'btn primary', onclick: () => onRestore(c) }, u(T.copyRestore)));
+  }));
+}
+function restoreCopy(c) {
+  keepUndo(storage); state = c.state; rebuildSkills(); persist(); toast(u(T.copyRestored)); parentOpen = false; go('home');
+}
+function viewRecover() {
+  mount(h('header', { class: 'top' }), h('main', { class: 'wrap narrow' }, h('section', { class: 'card form' },
+    h('h1', {}, u(T.recoverTitle)), h('p', { class: 'muted' }, u(T.copiesNote)),
+    copiesList(c => { freshChoice = true; restoreCopy(c); }),
+    h('button', { class: 'btn ghost', onclick: () => { freshChoice = true; render(); } }, u(T.recoverFresh)))), nav('home'));
+}
+
 // ---------- routing ----------
 function go(route) { if (location.hash !== '#' + route) location.hash = route; else render(); }
 function render() {
@@ -1088,6 +1114,8 @@ function render() {
   labsUI.stopLab(); studioUI.stop();
   wellbeingUI.stop();
   if (!state.profile) {
+    // Earlier records still on this device (an update, a cleared key): offer them before any "new child" form.
+    if (!freshChoice && copies(storage).length) return viewRecover();
     // First run, in order: notice and consent, guardian account, child profile. A reload
     // between steps resumes at the first unfinished step instead of repeating a finished one.
     if (!verifyConsent(state.consent, now()).ok) return flow.start();
