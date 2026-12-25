@@ -25,6 +25,13 @@ export const VERSION = 3;
 export const LEGACY_VERSION = 2;
 export const MAX_IMPORT_BYTES = 3 * 1024 * 1024;
 export const BACKUP_KEYS = ['kslearn.bak1', 'kslearn.bak2'];
+// Never lose a child's records. Besides the two daily snapshots there is one copy kept before every
+// app update and one per month, the newest KEEP_MONTHS of them (8 months, so a gap of six months
+// always finds the records). Only a guardian's typed ERASE removes them (wipeCopies).
+export const PRE_KEY = 'kslearn.pre', VER_KEY = 'kslearn.ver', KEEP_PREFIX = 'kslearn.keep.', KEEP_INDEX = 'kslearn.keep.idx';
+export const KEEP_MONTHS = 8, MAX_COPY_CHARS = 700000;
+const DAMAGED_KEYS = [STORE_KEY + '.damaged', STORE_KEY + '.damaged2', STORE_KEY + '.damaged3'];
+const hasProfile = text => { try { const o = JSON.parse(text); return !!(o && typeof o === 'object' && o.profile); } catch { return false; } };
 const LIMITS = { log: 6000, days: 4000, asks: 60, packs: 20, skills: 3000 };
 
 export const freshState = () => ({ v: VERSION, profile: null, consent: null, account: null, skills: {}, log: [], days: {}, stars: 0, rw: freshRw(0), eco: freshEco(), code: { done: {}, gallery: [], best: {}, quiet: false }, enc: { pend: {}, seen: {} }, asks: [], packs: [], labs: {}, wellbeing: freshWellbeing(dayKey()), quests: freshQuests(dayKey()), stories: {}, fables: {}, talk: {}, wg: { read: {}, known: {}, wod: '' }, notes: freshNotes(), life: freshLife(), olympiad: freshOlympiad(), lock: { f: 0, until: 0 } });
@@ -43,9 +50,14 @@ function pinRecord(p) {
   if (typeof p === 'string' && (/^[0-9a-f]{64}$/.test(p) || /^p:\d{4,8}$/.test(p))) return p; // formats before 2.1, upgraded on next unlock
   return null;
 }
-function profile(p) {
+function profile(p, repair) {
   if (!obj(p)) return null;
-  const name = str(p.name, 20), pin = pinRecord(p.pin);
+  // A profile that exists is never dropped for a bad name or PIN record: dropping it made the app
+  // offer "create a learner" and the form replaced every saved answer. The name falls back and a PIN
+  // nobody can match is set, so the guardian resets it in the parent area and all progress stays.
+  // Strict for imported files; repaired only for this device's own saved document.
+  let name = str(p.name, 20), pin = pinRecord(p.pin);
+  if (repair) { name = name || 'Learner'; pin = pin || { v: 2, s: '0'.repeat(32), n: 4000, h: '0'.repeat(64) }; }
   if (!name || !pin) return null;
   return {
     name, pin, cls: int(p.cls, 1, 12, 4), ay0: int(p.ay0, 2020, 2100, new Date().getFullYear()),
@@ -89,12 +101,12 @@ function sanitizeEco(r, stars) {
 }
 
 // -> clean state, or null when the document is not a KS-LEARN state at all.
-export function sanitize(raw) {
+export function sanitize(raw, repair = false) {
   // v2 documents are migrated in place: the only change is the two new per-skill dates,
   // which sanitize() rebuilds from scratch anyway.
   if (!obj(raw) || (raw.v !== VERSION && raw.v !== LEGACY_VERSION) || !obj(raw.skills)) return null;
   const st = freshState();
-  st.profile = profile(raw.profile);
+  st.profile = profile(raw.profile, repair);
   // A consent record is kept even when its digest no longer matches: the app must be able
   // to say "this record is damaged" and ask again, instead of silently dropping it.
   st.consent = sanitizeConsent(raw.consent);
@@ -198,7 +210,26 @@ export function sanitize(raw) {
   return st;
 }
 
-// -> { state, recovered } recovered=true means unreadable data was found and set aside (never silently overwritten).
+// Every readable copy of the records, newest source first: [{ key, state, label }].
+export function copies(storage) {
+  const read = k => { try { return storage.getItem(k); } catch { return null; } };
+  const keys = [...BACKUP_KEYS, PRE_KEY];
+  let idx = [];
+  try { idx = JSON.parse(read(KEEP_INDEX) || '[]'); } catch { /* none */ }
+  for (const m of [...idx].sort().reverse()) keys.push(KEEP_PREFIX + m);
+  keys.push(...DAMAGED_KEYS, STORE_KEY + '.undo', LEGACY_KEY);
+  const out = [];
+  for (const key of keys) {
+    const text = read(key);
+    if (text == null) continue;
+    let st = null;
+    try { st = sanitize(JSON.parse(text), true); } catch { /* not JSON */ }
+    if (st && st.profile) out.push({ key, state: st });
+  }
+  return out;
+}
+// -> { state, recovered } recovered=true means unreadable or missing data was found and an earlier copy was used,
+// or none could be (the bytes are set aside and never silently overwritten).
 export function load(storage) {
   const read = k => { try { return storage.getItem(k); } catch { return null; } };
   let text = read(STORE_KEY), migrated = false;
@@ -207,19 +238,21 @@ export function load(storage) {
     const legacy = read(LEGACY_KEY);
     if (legacy != null) { text = legacy; migrated = true; }
   }
-  if (text == null) return { state: freshState(), recovered: false, migrated: false, source: null };
-  let st = null;
-  try { st = sanitize(JSON.parse(text)); } catch { /* not JSON */ }
-  if (st) return { state: st, recovered: false, migrated, source: migrated ? LEGACY_KEY : STORE_KEY };
-  // The main document is unreadable. Set it aside, then try the two rolling snapshots in turn.
-  try { storage.setItem(STORE_KEY + '.damaged', text.slice(0, MAX_IMPORT_BYTES)); } catch { /* best effort */ }
-  for (const key of BACKUP_KEYS) {
-    const snap = read(key);
-    if (snap == null) continue;
-    let alt = null;
-    try { alt = sanitize(JSON.parse(snap)); } catch { /* not JSON */ }
-    if (alt) return { state: alt, recovered: true, migrated: false, source: key };
+  if (text == null) {
+    // Nothing under the main key. If an earlier copy exists, the records were lost by something else
+    // (a cleared key, a failed write): bring the newest one back instead of starting empty.
+    const alt = copies(storage).find(c => c.key !== STORE_KEY + '.damaged' && !c.key.startsWith(STORE_KEY + '.damaged'));
+    if (alt) return { state: alt.state, recovered: true, migrated: false, source: alt.key };
+    return { state: freshState(), recovered: false, migrated: false, source: null };
   }
+  let st = null;
+  try { st = sanitize(JSON.parse(text), true); } catch { /* not JSON */ }
+  if (st) return { state: st, recovered: false, migrated, source: migrated ? LEGACY_KEY : STORE_KEY };
+  // The main document is unreadable. Set it aside in a key that is never overwritten, then try the copies.
+  const slot = DAMAGED_KEYS.find(k => read(k) == null) || DAMAGED_KEYS[2];
+  try { storage.setItem(slot, text.slice(0, MAX_IMPORT_BYTES)); } catch { /* best effort */ }
+  const alt = copies(storage).find(c => !c.key.startsWith(STORE_KEY + '.damaged'));
+  if (alt) return { state: alt.state, recovered: true, migrated: false, source: alt.key };
   return { state: freshState(), recovered: true, migrated: false, source: null };
 }
 // The heartbeat clock is a live-session detail. It is deliberately written as zero, so no
@@ -239,10 +272,48 @@ function rotate(storage, text, day) {
     storage.setItem(BACKUP_META, JSON.stringify({ day }));
   } catch { /* snapshots are best effort, never a reason to lose the save */ }
 }
+// One copy per month while the records are healthy; the oldest beyond KEEP_MONTHS go.
+function monthly(storage, prev, day) {
+  try {
+    if (!day || prev.length > MAX_COPY_CHARS || !hasProfile(prev)) return;
+    const month = String(day).slice(0, 7);
+    let idx = [];
+    try { idx = JSON.parse(storage.getItem(KEEP_INDEX) || '[]'); } catch { idx = []; }
+    if (idx.includes(month)) return;
+    storage.setItem(KEEP_PREFIX + month, prev);
+    idx = [...idx, month].sort();
+    while (idx.length > KEEP_MONTHS) { try { storage.removeItem(KEEP_PREFIX + idx[0]); } catch { /* ignore */ } idx.shift(); }
+    storage.setItem(KEEP_INDEX, JSON.stringify(idx));
+  } catch { /* copies are best effort, never a reason to lose the save */ }
+}
+// Call once at start-up with the app version: the last records written by the old version are kept
+// before the new version touches them.
+export function markVersion(storage, version) {
+  try {
+    if (storage.getItem(VER_KEY) === version) return;
+    const cur = storage.getItem(STORE_KEY);
+    if (cur != null && cur.length <= MAX_COPY_CHARS && hasProfile(cur)) storage.setItem(PRE_KEY, cur);
+    storage.setItem(VER_KEY, version);
+  } catch { /* best effort */ }
+}
+// Guardian-confirmed erase only: remove every automatic copy.
+export function wipeCopies(storage) {
+  try {
+    let idx = [];
+    try { idx = JSON.parse(storage.getItem(KEEP_INDEX) || '[]'); } catch { idx = []; }
+    for (const m of idx) storage.removeItem(KEEP_PREFIX + m);
+    for (const k of [KEEP_INDEX, PRE_KEY, ...BACKUP_KEYS, BACKUP_META, ...DAMAGED_KEYS]) storage.removeItem(k);
+  } catch { /* best effort */ }
+}
 export function save(storage, state) {
   const text = JSON.stringify(withoutClock(state));
   const day = (state && state.wellbeing && state.wellbeing.day) || null;
+  let prev = null;
+  try { prev = storage.getItem(STORE_KEY); } catch { /* unreadable */ }
+  // A document that holds a child is never replaced by an empty one.
+  if (prev != null && !(state && state.profile) && hasProfile(prev)) return false;
   rotate(storage, text, day);
+  if (prev != null && prev !== text) monthly(storage, prev, day);
   try { storage.setItem(STORE_KEY, text); return true; } catch { return false; }
 }
 // One-step undo for destructive actions (restore, erase): keeps the previous document.
@@ -250,7 +321,7 @@ export function keepUndo(storage) {
   try { const cur = storage.getItem(STORE_KEY); if (cur != null) storage.setItem(STORE_KEY + '.undo', cur); return true; } catch { return false; }
 }
 export function readUndo(storage) {
-  try { return sanitize(JSON.parse(storage.getItem(STORE_KEY + '.undo'))); } catch { return null; }
+  try { return sanitize(JSON.parse(storage.getItem(STORE_KEY + '.undo')), true); } catch { return null; }
 }
 
 // Canonical JSON: sorted keys, so the same state always produces the same checksum in

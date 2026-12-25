@@ -721,3 +721,27 @@ test('Olympiad entry is easy to find on the home screen in each language', async
     }
   }
 });
+
+test('records come back from an automatic copy when the main key is missing', async ({ page }) => {
+  const state = await learnerState();
+  await page.addInitScript(({ state }) => { if (!localStorage.getItem('kslearn.seeded')) { localStorage.setItem('kslearn.seeded', '1'); localStorage.setItem('kslearn.bak1', JSON.stringify(state)); localStorage.removeItem('kslearn.v3'); } }, { state });
+  await page.goto('/ks-learn.html');
+  await expect(page.locator('.mission')).toBeVisible();
+  await expect(page.locator('.warn')).toBeVisible();
+  const saved = await stateOf(page);
+  expect(saved.profile.name).toBe('Meera');
+});
+
+test('an empty document with copies on the device offers to bring the records back, not a new child form', async ({ page }) => {
+  const state = await learnerState();
+  await page.addInitScript(({ state }) => {
+    if (localStorage.getItem('kslearn.seeded')) return;
+    localStorage.setItem('kslearn.seeded', '1');
+    localStorage.setItem('kslearn.v3', JSON.stringify({ ...state, profile: null }));
+    localStorage.setItem('kslearn.pre', JSON.stringify(state));
+  }, { state });
+  await page.goto('/ks-learn.html');
+  await page.getByRole('button', { name: /Bring these records back/ }).first().click();
+  await expect(page.locator('.mission')).toBeVisible();
+  expect((await stateOf(page)).profile.name).toBe('Meera');
+});

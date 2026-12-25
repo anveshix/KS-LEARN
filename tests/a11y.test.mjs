@@ -30,7 +30,7 @@ async function boot() {
   globalThis.matchMedia = window.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
   window.scrollTo = () => {};
   globalThis.scrollTo = () => {};
-  globalThis.__PWA__ = false;
+  globalThis.__PWA__ = false; globalThis.__VERSION__ = 'test';
 
   const { freshState, save } = await import('../src/core/store.js');
   const { makePin } = await import('../src/core/pin.js');
