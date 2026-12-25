@@ -745,3 +745,12 @@ test('an empty document with copies on the device offers to bring the records ba
   await expect(page.locator('.mission')).toBeVisible();
   expect((await stateOf(page)).profile.name).toBe('Meera');
 });
+
+test('guardian sign-in fits a narrow phone, bilingual', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await boot(page, state => { state.profile.lang = 'bi'; });
+  await page.evaluate(() => { location.hash = 'login'; });
+  await expect(page.locator('#login-submit')).toBeVisible();
+  const right = await page.locator('#login-form').evaluate(e => e.getBoundingClientRect().right);
+  expect(right).toBeLessThanOrEqual(360);
+});
