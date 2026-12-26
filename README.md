@@ -25,3 +25,7 @@ and a device-local guardian account (no email, no cloud) gate the privacy action
 - Encyclopedia (66 bilingual entries, gzip-packed, search + daily fact): `src/content/encyclopedia.js`
 - Class 6 focus: missions add hard class-5 practice across every strand (`HARD_FROM` in `src/core/planner.js`, `src/core/challenge.js`)
 - Rebuild the logo, icons, sharing card and poster: `npm run brand`
+
+## Licence (लाइसेंस)
+
+All rights reserved by Paras Pranav (PP Developers). See [LICENSE](LICENSE). Third-party packages keep their own licences.
